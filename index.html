@@ -1533,7 +1533,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
     const completed=levelLessons.filter(lesson=>state.completed.includes(lesson.id)).length;
     const levelPercent=levelLessons.length?Math.round(completed/levelLessons.length*100):null;
     const nextLesson=levelLessons.find(lesson=>!state.completed.includes(lesson.id));
-    const start=recommendation?.nodeId?'window.deutschaiStartEducation()':nextLesson?`openLesson(${JSON.stringify(nextLesson.id)})`:"setPage('lessons')";
+    const start=!vocabFirstPreference()?"setPage('lessons')":recommendation?.nodeId?'window.deutschaiStartEducation()':nextLesson?`openLesson(${JSON.stringify(nextLesson.id)})`:"setPage('lessons')";
     const account=window.DeutschAI?.user;
     const firstName=String(account?.firstName||'').trim();
     const shortcuts=[['writing','Konuşma Pratiği','pink'],['words','Kelime Kartları','blue'],['practice','Alıştırmalar','green'],['community','Topluluk','purple'],['placement','Seviye Tespiti','gold']];
@@ -1564,6 +1564,21 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   }
   function concept1Home(){
     shell('Ana sayfa',educationCard());
+    if(!vocabFirstPreference()){
+      const level=placement?.level||profile.level||state.level||'A1',memory=vocabMemory(),norm=x=>String(x||'').toLowerCase().replace(/^(der|die|das)\s+/,'').trim();
+      const pool=(Array.isArray(DATA.vocabulary)?DATA.vocabulary:[]).filter(w=>w.level===level&&w.de&&w.tr);
+      const word=pool.find(w=>!memory.some(m=>norm(m.de)===norm(w.de)))||pool[0]||{de:'Hallo',tr:'Merhaba',example_de:'Hallo, wie geht es dir?',example_tr:'Merhaba, nasılsın?'};
+      const w={...word,exampleDe:word.exampleDe||word.example_de,exampleTr:word.exampleTr||word.example_tr};
+      const de=[w.article&&!String(w.de).startsWith(w.article+' ')?w.article:'',w.de].filter(Boolean).join(' ');
+      const section=document.createElement('section');section.className='card';section.id='hl-vocab-welcome';
+      section.style.cssText='margin:12px 0;padding:18px;display:grid;gap:10px;text-align:center';
+      section.innerHTML='<span class="badge">'+esc(level)+' · GÜNÜN İLK KELİMESİ</span><h2>Almancaya kelimelerle başla</h2>'+vocabVisual(w)+'<strong style="font-size:32px">'+esc(de)+'</strong><span style="font-size:20px">'+esc(w.tr)+'</span><span>'+esc(w.exampleDe||'')+'</span><small>'+esc(w.exampleTr||'')+'</small><button class="btn ghost" data-welcome-speak>♪ Telaffuz</button><button class="btn" data-welcome-start>Kelime öğrenmeye başla →</button><button class="btn ghost" data-welcome-skip>Bu kelimeleri zaten biliyorum, atla</button>';
+      document.querySelector('#view').prepend(section);
+      section.querySelector('[data-welcome-speak]').onclick=()=>{if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(de);u.lang='de-DE';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u);};
+      section.querySelector('[data-welcome-start]').onclick=()=>setPage('lessons');
+      section.querySelector('[data-welcome-skip]').onclick=()=>{profile={...profile,skipVocabulary:true};saveProfile();render();};
+    }
+
     const pending=document.querySelectorAll('.hl-tasks [data-done="false"]').length;
     phoneUpdates.querySelector('summary i').hidden=!pending;
     phoneUpdates.querySelector('[data-phone-tasks]').textContent=pending
