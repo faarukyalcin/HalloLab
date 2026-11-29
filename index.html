@@ -640,7 +640,7 @@ body .placement-exam textarea{font-size:16px!important}
 .c1-deck{display:grid;gap:15px;max-width:520px;margin:12px auto}.c1-deck-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.c1-deck-stats>div{padding:12px 6px;text-align:center;background:var(--lg-surface);border:1px solid var(--line);border-radius:16px}.c1-deck-stats b{display:block;font-size:23px}.c1-deck-stats small{color:var(--muted);font-size:11px}.c1-deck-progress{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--muted)}.c1-deck-progress progress{width:100%;height:6px;accent-color:var(--accent)}
 body .c1-flashcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;min-height:245px;padding:18px;border:1px solid var(--line);border-radius:27px;background:linear-gradient(145deg,var(--mint),color-mix(in srgb,var(--paper) 70%,var(--accent-soft)));color:var(--ink);box-shadow:0 8px 23px #21164a12,inset 0 1px 0 #fff7;text-align:center}.c1-flashcard strong{font-size:clamp(25px,6vw,36px);overflow-wrap:anywhere}.c1-flashcard[data-article=der]{border-color:#6399d4}.c1-flashcard[data-article=die]{border-color:#d482a6}.c1-flashcard[data-article=das]{border-color:#75b6a3}.c1-card-top{display:flex;justify-content:space-between;width:100%;color:var(--muted);font-size:13px;margin-bottom:12px}.c1-card-top i{font-style:normal;font-size:21px}.c1-card-bottom{font-size:12px;color:var(--muted);margin-top:12px}.c1-example{font-size:16px;line-height:1.5}.c1-deck-tools,.c1-deck-nav{display:grid;grid-template-columns:1fr 1fr;gap:9px}.c1-deck-tools button,.c1-deck-nav button{min-width:0;min-height:45px;font-size:13px}.c1-deck-edit{width:100%;min-height:48px}.c1-deck-summary{text-align:center;padding:25px 10px}.c1-deck-summary button{margin:5px}.c1-deck #c1-deck-status:empty{display:none}
 @media(max-width:600px){body #adaptive-ai-words .adaptive-ai-head{display:flex;flex-wrap:wrap;gap:10px}body #adaptive-ai-words .adaptive-ai-head h2{font-size:19px}body #adaptive-ai-words .adaptive-ai-head p{font-size:12px}}
-</style><script src="./api-config.js"></script><script src="./deutschai-auth.js?v=hologram-sync-2"></script><style id="hallolab-neon-reference">
+</style><script src="./api-config.js"></script><script src="./deutschai-auth.js?v=learning-path-1"></script><style id="hallolab-neon-reference">
 html body:has(.study-app){color-scheme:dark;--bg:#0d1128!important;--paper:#181d38!important;--ink:#f5f0fc!important;--muted:#c8c1d9!important;--green:#c194ff!important;--blue:#ab83ff!important;--accent:#995bfa!important;--accent-deep:#7945f4!important;--accent-soft:#c89afc!important;--line:#343656!important;--mint:#30274e!important;background:radial-gradient(ellipse at 72% 0,#201938 0,transparent 420px),linear-gradient(140deg,#121733,#0a0f25 60%,#121630)!important}
 body .scene-ribbons{opacity:.035!important}
 body .app.study-app .main{color:var(--ink)}
@@ -1565,7 +1565,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   function concept1Home(){
     shell('Ana sayfa',educationCard());
     if(!vocabFirstPreference()){
-      const level=placement?.level||profile.level||state.level||'A1',memory=vocabMemory(),norm=x=>String(x||'').toLowerCase().replace(/^(der|die|das)\s+/,'').trim();
+      const level=profile.learningPath==='zero'?'A1':placement?.level||profile.level||state.level||'A1',memory=vocabMemory(),norm=x=>String(x||'').toLowerCase().replace(/^(der|die|das)\s+/,'').trim();
       const pool=(Array.isArray(DATA.vocabulary)?DATA.vocabulary:[]).filter(w=>w.level===level&&w.de&&w.tr);
       const word=pool.find(w=>!memory.some(m=>norm(m.de)===norm(w.de)))||pool[0]||{de:'Hallo',tr:'Merhaba',example_de:'Hallo, wie geht es dir?',example_tr:'Merhaba, nasılsın?'};
       const w={...word,exampleDe:word.exampleDe||word.example_de,exampleTr:word.exampleTr||word.example_tr};
@@ -1749,8 +1749,31 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   // Vocabulary-first learning: each generated study owns its prerequisite deck.
   const vocabFirstKinds=['lessons','grammar','practice','exam','writing'];
   function vocabFirstRows(content){return (Array.isArray(content?.vocabulary)?content.vocabulary:[]).filter(w=>w&&String(w.de||'').trim()&&String(w.tr||'').trim()).slice(0,12);}
+
+  function learningPathChosen(){return ['zero','experienced'].includes(profile.learningPath);}
+  function showLearningPath(){
+    if(document.getElementById('hl-learning-path'))return true;
+    const d=document.createElement('dialog');d.id='hl-learning-path';
+    d.style.cssText='width:min(460px,calc(100% - 32px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:26px;padding:22px;background:var(--paper);color:var(--ink);box-shadow:0 24px 80px #0008;box-sizing:border-box';
+    d.innerHTML='<style>#hl-learning-path::backdrop{background:#0a0c22b8;backdrop-filter:blur(8px)}#hl-learning-path button{width:100%;text-align:left;white-space:normal;min-height:68px;margin:8px 0;padding:14px;border-radius:16px}#hl-learning-path button small{display:block;margin-top:6px;font-weight:400}</style><span class="badge">HALLOLAB · ÖĞRENME YOLUN</span><h1>Almancayı ne kadar biliyorsun?</h1><p>Edith eğitimini bu seçime göre hazırlayacak.</p><button class="btn" data-path="zero">🌱 Hiç Almanca bilmiyorum<small>Sıfırdan başla: ilk kelimeler, sesler, basit cümleler. Seviye sınavı zorunlu değil.</small></button><button class="btn ghost" data-path="experienced">🎓 Biraz veya iyi Almanca biliyorum<small>Seviye tespiti ile bilgine uygun eğitim ve eksiklerine yönelik çalışmalar.</small></button><p class="muted">Bu tercihi profilinden daha sonra değiştirebilirsin.</p>';
+    document.body.append(d);d.addEventListener('cancel',e=>e.preventDefault());d.querySelectorAll('[data-path]').forEach(btn=>btn.onclick=()=>{const path=btn.dataset.path;d.close();d.remove();window.deutschaiChooseLearningPath(path);});d.showModal();return true;
+  }
+  window.deutschaiShowLearningPath=()=>showLearningPath();
+  window.deutschaiMaybeLearningPath=()=>learningPathChosen()?false:showLearningPath();
+  function starterWords(){
+    const list=[['Hallo','Merhaba','Hallo!','Merhaba!','👋'],['Danke','Teşekkürler','Danke schön!','Çok teşekkürler!','🙏'],['Ja','Evet','Ja, bitte.','Evet, lütfen.',''],['Nein','Hayır','Nein, danke.','Hayır, teşekkürler.',''],['ich','ben','Ich bin hier.','Ben buradayım.',''],['du','sen','Du bist hier.','Sen buradasın.',''],['das Wasser','su','Ich trinke Wasser.','Su içiyorum.','💧'],['das Brot','ekmek','Ich esse Brot.','Ekmek yiyorum.','🍞']];
+    return list.map(([de,tr,exampleDe,exampleTr,emoji])=>({de,tr,exampleDe,exampleTr,emoji}));
+  }
+  window.deutschaiChooseLearningPath=path=>{
+    if(!['zero','experienced'].includes(path))return;
+    profile={...profile,learningPath:path,skipVocabulary:path==='experienced'};
+    if(path==='zero'){profile.level='A1';state.level='A1';profile.onboardingComplete=true;save();const data=adaptiveData();data.latest=data.latest||{};const old=data.latest.lessons;if(old&&old.content?.source!=='starter')data.previousLearningPathLesson=old;data.latest.lessons={date:localDate(),at:new Date().toISOString(),content:{source:'starter',title:'İlk Almanca kelimelerim',vocabulary:starterWords()},goalRevision:window.deutschaiGetLearningGoal?.()?.updatedAt||null,selected:{}};window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(data));}
+    saveProfile();dailyPack=null;adaptiveAutoRequested.clear();
+    if(path==='zero')setPage('lessons');else setPage(placement?'home':'placement');
+  };
+
   function vocabFirstPreference(){return profile.skipVocabulary===true;}
-  function vocabFirstSetting(){return '<section class="card"><h3>Öğrenme tercihlerim</h3><label><input type="checkbox" '+(vocabFirstPreference()?'checked':'')+' onchange="window.deutschaiVocabularyPreference(this.checked)"> Kelimeleri zaten biliyorum, kelime eğitimini atla.</label><p class="muted">Varsayılan olarak her çalışma önce kelimeleri öğretir.</p></section>';}
+  function vocabFirstSetting(){return '<section class="card"><h3>Öğrenme tercihlerim</h3><label><input type="checkbox" '+(vocabFirstPreference()?'checked':'')+' onchange="window.deutschaiVocabularyPreference(this.checked)"> Kelimeleri zaten biliyorum, kelime eğitimini atla.</label><p class="muted">Varsayılan olarak her çalışma önce kelimeleri öğretir.</p><button class="btn ghost" onclick="window.deutschaiShowLearningPath()">Öğrenme yolumu değiştir</button></section>';}
   window.deutschaiVocabularyPreference=value=>{profile={...profile,skipVocabulary:!!value};saveProfile();render();};
 
   const vocabIcons={apfel:'🍎',birne:'🍐',banane:'🍌',brot:'🍞',wasser:'💧',milch:'🥛',kaffee:'☕',tee:'🍵',ei:'🥚',käse:'🧀',fisch:'🐟',haus:'🏠',schule:'🏫',buch:'📖',auto:'🚗',bus:'🚌',zug:'🚆',hund:'🐕',katze:'🐈',baum:'🌳',sonne:'☀️',uhr:'⌚',telefon:'📱',bett:'🛏️',schlüssel:'🔑',tür:'🚪',fenster:'🪟',essen:'🍽️',trinken:'🥤',lesen:'📖',schreiben:'✍️',laufen:'🏃',schlafen:'😴',kochen:'🍳'};
@@ -1775,6 +1798,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   window.deutschaiVocabularySkip=kind=>{const data=adaptiveData(),b=data.latest?.[kind];if(!b)return;b.vocabFirst={...b.vocabFirst,skipped:true};window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(data));render();};
 
   function adaptiveMarkup(kind, batch) {
+    if(batch?.content?.source==='starter'&&(batch.vocabFirst?.done||batch.vocabFirst?.skipped||vocabFirstPreference()))return '<section class="card"><h2>İlk kelimeler tamamlandı!</h2><p>Şimdi bu temelleri cümlelerle kullanmayı öğrenelim.</p><button class="btn" onclick="window.deutschaiGenerateAdaptiveContent(&quot;lessons&quot;)">İlk kişisel dersimi hazırla →</button></section>';
     if(batch?.content&&vocabFirstKinds.includes(kind)&&!vocabFirstPreference()&&!batch.vocabFirst?.done&&!batch.vocabFirst?.skipped&&!batch.result)return vocabFirstMarkup(kind,batch);
     const title = {lessons:'Edit ile kişisel ders',words:'AI kelime kartların',grammar:'Sana özel gramer çalışması',practice:'Kişisel alıştırmalar',exam:'Kişisel deneme sınavı',writing:'Edit ile yazma ve konuşma'}[kind];
     const content = batch?.content;
@@ -1825,7 +1849,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   const scheduled=plannedStudy?.route===kind?plannedStudy:null;
   const goal=window.deutschaiGetLearningGoal?.();
   const instruction=requestText[kind]+' '+((kind==='words'||!vocabFirstPreference())?vocabFields:'')+(vocabFirstKinds.includes(kind)&&!vocabFirstPreference()?' ZORUNLU: vocabulary:[{de,article,tr,exampleDe,exampleTr}] alanında 6-12 temel kelimeyi Türkçe anlamlarıyla öğret. Sorular ve örnekler bu kelimelere dayanmalı; bilinmeyen kelime kullanma veya anlamını ver. A1 öğrencisini sıfırdan başlat. ':'')+(kind==='words'?'':'questions:[{question,options (4 farklı metin),answer (0-3 tamsayı),explanation,skill,topic,hint}]. ')+
-   'Seviye '+(placement?.level||profile.level||state.level)+'. '+(goal?'Hedef: '+String(goal.label).slice(0,100)+'; '+String(goal.details||'').slice(0,130)+'. ':'')+
+   'Seviye '+(profile.learningPath==='zero'?'A1':placement?.level||profile.level||state.level)+'. '+(profile.learningPath==='zero'?'Öğrenci sıfırdan başlıyor; önce temel sözcükleri ve basit günlük cümleleri öğret. ':'')+(goal?'Hedef: '+String(goal.label).slice(0,100)+'; '+String(goal.details||'').slice(0,130)+'. ':'')+
    (selectedNode?'ZORUNLU MÜFREDAT KONUSU: '+selectedNode.topic+'. Düzey '+selectedNode.level+'. Beceri '+selectedNode.skill+'. topic alanını aynen '+selectedNode.topic+' yaz. '+(selectedNode.skill==='reading'?'Her soruda özgün Almanca okuma metni passage alanında bulunmalı. ':selectedNode.skill==='listening'?'Dinleme metni ve çalışma önerisi oluştur, metin sorusunu gerçek dinleme sınavı sayma. ':'')+' ':grammarFocus?'ZORUNLU YENİ GRAMER KONUSU: '+grammarFocus+'. Önceki konu: '+String(previous?.title||'').slice(0,100)+'. Konu anlatımını ve tüm örnekleri değiştir. topic alanı tam olarak '+grammarFocus+'. ':scheduled?'Görev: '+String(scheduled.topic+' '+scheduled.activity).slice(0,150)+'. ':reviewFocus?'Tekrar konusu: '+String(reviewFocus.topic).slice(0,100)+'. ':'Eksikler: '+topic.slice(0,160)+'. ')+
    'Yeni üretim '+variation+'. Aynı konu olabilir; fakat cümleler, soru kökleri ve seçenekler farklı olmalı. Şunları kopyalama: '+JSON.stringify(priorItems.map(x=>x.question||x.prompt||x.de||x.word)).slice(0,700)+'; son geçmiş: '+seen.slice(-10).join(' | ').slice(0,350)+'. '+(attempt?'Önceki üretim reddedildi; yeni örnekler oluştur.':'');
 
@@ -2132,7 +2156,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
     else { document.body.classList.remove('welcome-mode'); if (liveActive || liveConnecting) liveRelease(); if(adaptiveKinds.includes(page)){exclusiveStudy(page,{lessons:'Dersler',words:'Kelime kartları',grammar:'Gramer',practice:'Alıştırmalar',exam:'Deneme sınavı',writing:'Yazma & konuşma'}[page]);}else if(page==='progress'){progress();document.querySelector('#view')?.insertAdjacentHTML('beforeend',vocabFirstSetting()+vocabReviewPanel());}else baseRender(); }
   };
   async function ensureDailyPlan(force = false) {
-    if (!placement || !profile.onboardingComplete || (!force && dailyPack?.date === localDate() && dailyPack?.content?.source !== 'local-fallback')) return;
+    if ((!placement && profile.learningPath!=='zero') || !profile.onboardingComplete || (!force && dailyPack?.date === localDate() && dailyPack?.content?.source !== 'local-fallback')) return;
     const text='Bugünün tarihi '+localDate()+'. Öğrencinin seviye, günlük süre, son cevap ve yanlışlarına göre kişisel hedefe uygun Almanca programını hazırla. Goethe yalnız öğrencinin hedefiyse kullanılmalı. Okuma, yazma, konuşma ve gramer görevleri koy; toplam süre hedefini aşma.';
     const answer=await requestDailyPlan(text);const schedule=Array.isArray(answer.schedule)?answer.schedule:[],target=Number(profile.dailyMinutes)||30,total=schedule.reduce((sum,item)=>sum+Math.max(0,Number(item.minutes)||0),0);
     if(total>target&&total>0){let used=0;schedule.forEach((item,index)=>{item.minutes=index===schedule.length-1?Math.max(0,target-used):Math.floor((Number(item.minutes)||0)*target/total);used+=item.minutes;});}
