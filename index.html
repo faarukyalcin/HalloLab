@@ -640,7 +640,7 @@ body .placement-exam textarea{font-size:16px!important}
 .c1-deck{display:grid;gap:15px;max-width:520px;margin:12px auto}.c1-deck-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.c1-deck-stats>div{padding:12px 6px;text-align:center;background:var(--lg-surface);border:1px solid var(--line);border-radius:16px}.c1-deck-stats b{display:block;font-size:23px}.c1-deck-stats small{color:var(--muted);font-size:11px}.c1-deck-progress{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--muted)}.c1-deck-progress progress{width:100%;height:6px;accent-color:var(--accent)}
 body .c1-flashcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;min-height:245px;padding:18px;border:1px solid var(--line);border-radius:27px;background:linear-gradient(145deg,var(--mint),color-mix(in srgb,var(--paper) 70%,var(--accent-soft)));color:var(--ink);box-shadow:0 8px 23px #21164a12,inset 0 1px 0 #fff7;text-align:center}.c1-flashcard strong{font-size:clamp(25px,6vw,36px);overflow-wrap:anywhere}.c1-flashcard[data-article=der]{border-color:#6399d4}.c1-flashcard[data-article=die]{border-color:#d482a6}.c1-flashcard[data-article=das]{border-color:#75b6a3}.c1-card-top{display:flex;justify-content:space-between;width:100%;color:var(--muted);font-size:13px;margin-bottom:12px}.c1-card-top i{font-style:normal;font-size:21px}.c1-card-bottom{font-size:12px;color:var(--muted);margin-top:12px}.c1-example{font-size:16px;line-height:1.5}.c1-deck-tools,.c1-deck-nav{display:grid;grid-template-columns:1fr 1fr;gap:9px}.c1-deck-tools button,.c1-deck-nav button{min-width:0;min-height:45px;font-size:13px}.c1-deck-edit{width:100%;min-height:48px}.c1-deck-summary{text-align:center;padding:25px 10px}.c1-deck-summary button{margin:5px}.c1-deck #c1-deck-status:empty{display:none}
 @media(max-width:600px){body #adaptive-ai-words .adaptive-ai-head{display:flex;flex-wrap:wrap;gap:10px}body #adaptive-ai-words .adaptive-ai-head h2{font-size:19px}body #adaptive-ai-words .adaptive-ai-head p{font-size:12px}}
-</style><script src="./api-config.js"></script><script src="./deutschai-auth.js?v=maya-overview-1"></script><style id="hallolab-neon-reference">
+</style><script src="./api-config.js"></script><script src="./deutschai-auth.js?v=maya-voice-2"></script><style id="hallolab-neon-reference">
 html body:has(.study-app){color-scheme:dark;--bg:#0d1128!important;--paper:#181d38!important;--ink:#f5f0fc!important;--muted:#c8c1d9!important;--green:#c194ff!important;--blue:#ab83ff!important;--accent:#995bfa!important;--accent-deep:#7945f4!important;--accent-soft:#c89afc!important;--line:#343656!important;--mint:#30274e!important;background:radial-gradient(ellipse at 72% 0,#201938 0,transparent 420px),linear-gradient(140deg,#121733,#0a0f25 60%,#121630)!important}
 body .scene-ribbons{opacity:.035!important}
 body .app.study-app .main{color:var(--ink)}
@@ -1395,7 +1395,7 @@ function finishExam(button){
 
 render();
 requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.notifyStartupReady?.()));
-</script><script src="./learning-engine.js?v=engine-2"></script><script src="./curriculum-engine.js?v=engine-2"></script><script src="./gemini-web.js?v=fresh-questions-3"></script><script>(() => {
+</script><script src="./learning-engine.js?v=engine-2"></script><script src="./curriculum-engine.js?v=engine-2"></script><script src="./gemini-web.js?v=word-decks-4"></script><script>(() => {
   const desk = window.deutschaiDesktop || window.deutschaiWeb;
   if (!desk) {console.error('Maya öğrenme bağlantısı yüklenemedi.');return;}
   const profileKey = 'deutschai-ai-profile-v1';
@@ -1478,8 +1478,9 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   const adaptiveErrors={};
   let plannedStudy=null;
   window.deutschaiStartPlannedStudy=context=>{if(!context||!adaptiveKinds.includes(context.route)||adaptiveBusy)return false;plannedStudy={...context};if(page!==context.route)setPage(context.route);else render();const host=document.querySelector('#adaptive-ai-root');if(!host||host.dataset.kind!==context.route)return false;if(!adaptiveBusy)void window.deutschaiGenerateAdaptiveContent(context.route);return true;};
-  function currentGeneratedStudy(kind){const batch=adaptiveData().latest?.[kind],goal=window.deutschaiGetLearningGoal?.();return batch?.content&&batch.content.source!=='local-fallback'&&(!goal||batch.goalRevision===goal.updatedAt)?batch:null;}
+  function currentGeneratedStudy(kind){const batch=adaptiveData().latest?.[kind],goal=window.deutschaiGetLearningGoal?.();return batch?.content&&(kind==='words'||batch.content.source!=='local-fallback')&&(!goal||batch.goalRevision===goal.updatedAt)?batch:null;}
   let adaptiveBusy = false;
+  let adaptiveBusyKind = null;
   function adaptiveData() {
     try { return JSON.parse(window.deutschaiStore.getItem(adaptiveKey) || '{"version":1,"latest":{},"seen":{},"results":[]}'); }
     catch { return { version:1, latest:{}, seen:{}, results:[] }; }
@@ -1493,20 +1494,50 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
     if (kind === 'grammar') return content.questions || content.exercises || [];
     return content.questions || content.exercises || [];
   }
-  function localAdaptiveFallback(kind, seen) {
-    const level = placement?.level || profile.level || 'A1';
-    const pool = Array.isArray(DATA.exercises) ? DATA.exercises : [];
-    const words = Array.isArray(DATA.vocabulary) ? DATA.vocabulary : [];
-    const unseen = item => !seen.includes(adaptiveFingerprint(item,kind,{}));
-    if (kind === 'words') {
-      const vocabulary = words.filter(w=>w.level===level).map(w=>({de:((w.article||'')+' '+w.de).trim(),tr:w.tr,category:w.category,exampleDe:w.example_de,exampleTr:w.example_tr})).filter(unseen).slice(0,10);
-      return { source:'local-fallback', notice:'Gemini şu anda yeni kelime üretemedi; bu seviye için soru/kelime havuzundan tekrar etmeyen kartlar seçildi.', title:level+' kelime kartları', vocabulary };
+  function vocabularyKey(value){
+    return String(value||'').normalize('NFKC').trim().toLocaleLowerCase('de')
+      .replace(/^(der|die|das)\s+/,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  }
+  function shouldContinueDeck(batch){
+    if(!batch?.deck?.done||batch.content.source==='review')return false;
+    return !Object.values(batch.deck.repeat||{}).some(Boolean);
+  }
+  async function nextVocabularyDeck(old,seen){
+    const level=profile.learningPath==='zero'?'A1':placement?.level||profile.level||state.level||'A1';
+    const previous=old.latest?.words;
+    const prior=deckWords(previous);
+    const exclude=new Set([...seen,...prior.map(word=>word.de||word.word),...vocabMemory().map(word=>word.de)].map(vocabularyKey));
+    const picked=new Map();
+    const add=items=>{
+      for(const word of Array.isArray(items)?items:[]){
+        const de=String(word?.de||word?.word||'').trim();
+        const tr=String(word?.tr||word?.translation||'').trim();
+        const key=vocabularyKey(de);
+        if(de&&tr&&key&&!exclude.has(key)&&!picked.has(key))picked.set(key,{...word,de,tr});
+        if(picked.size===10)break;
+      }
+    };
+    let generated;
+    try{
+      const excluded=[...seen.slice(-20),...prior.map(word=>word.de||word.word)];
+      const text=level+' düzeyinde 10 yeni Almanca kelime kartı hazırla. JSON: {title,vocabulary:[{de,article,tr,exampleDe,exampleTr,emoji}]}. Türkçe anlam ve seviyeye uygun örnek cümle ekle. Şu kelimeleri yeniden kullanma: '+excluded.join(', ').slice(0,600);
+      generated=await desk.geminiTutor({task:'lesson',profile:learnerSnapshot(),history:[],text,signal:AbortSignal.timeout(10000)});
+      add(adaptiveItems('words',generated));
+    }catch{
+      // The built-in curriculum remains available during Gemini outages.
     }
-    const allowed = new Set([level]);
-    const skillFilter = (kind === 'grammar'||kind==='lessons') ? q => q.skill === 'grammatik' : kind === 'practice' ? q => ['lesen','horen','grammatik','wortschatz'].includes(q.skill) : () => true;
-    const questions = pool.filter(q=>allowed.has(q.level)&&skillFilter(q)&&unseen({question:q.prompt,skill:q.skill})).sort(()=>Math.random()-.5).slice(0,kind==='exam'?10:8).map(q=>({question:q.prompt,options:q.options,answer:Number.isInteger(q.answer)?q.answer:Math.max(0,q.options.indexOf(q.answer)),explanation:q.explanation||'',skill:q.skill,passage:q.passage||''}));
-    const topic = (kind === 'grammar'||kind==='lessons') ? (DATA.grammar||[]).find(x=>x.level===level) : null;
-    return {source:'local-fallback',notice:'Gemini şu anda yeni çalışma üretemedi; seviyene uygun soru havuzundan tekrar etmeyen sorular seçildi.',title:topic?.title||(kind==='exam'?'Goethe mini denemesi':'Kişisel alıştırmalar'),level,explanation:topic?.explanation_tr||'',examples:topic?.comparisons||[],questions,readingText:questions.find(q=>q.passage)?.passage||'',writingPrompt:kind==='exam'?'Goethe sınavına uygun kısa bir Almanca e-posta yaz.':'',speakingPrompt:kind==='exam'?'Kendini ve günlük rutinini Almanca tanıt.':''};
+    const generatedCount=picked.size;
+    if(picked.size<10)add(DATA.vocabulary.filter(word=>word.level===level).map(word=>({
+      de:word.de,article:word.article,tr:word.tr,category:word.category,
+      exampleDe:word.example_de,exampleTr:word.example_tr
+    })));
+    if(!picked.size)throw Error('Şu anda bu seviyede yeni kelime bulunamadı. Tekrar deneyebilir veya kayıtlı kartları çalışabilirsin.');
+    return {
+      title:generatedCount&&generated?.title?generated.title:level+' kelime kartları',
+      source:generatedCount?'gemini':'local-fallback',
+      notice:picked.size>generatedCount?'Bu destede seviyene uygun hazır kelime kartları da var.':'',
+      vocabulary:[...picked.values()]
+    };
   }
   const learningEngine=window.DilLearningEngine?.create(window.deutschaiStore);
   window.deutschaiMasterySummary=()=>learningEngine?.summary()||{topics:[],priority:[],next:null,observations:0};
@@ -1755,7 +1786,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
     const batch=adaptiveData().latest?.[kind];
     return questions.map((q,i)=>'<article class="adaptive-question" data-adaptive-kind="'+kind+'" data-adaptive-index="'+i+'" '+(batch?.selected?.[i]!==undefined?'data-answered="1"':'')+'>'+(q.passage||q.text?'<p class="muted">'+esc(q.passage||q.text)+'</p>':'')+'<b>'+esc(q.question||q.prompt||('Soru '+(i+1)))+'</b>'+(q.skill?'<span class="badge">'+esc(q.skill)+'</span>':'')+(Array.isArray(q.options)?q.options.map((option,j)=>'<button class="adaptive-option"'+(locked||batch?.selected?.[i]!==undefined?' disabled':'')+(batch?.selected?.[i]===j?' aria-pressed="true" style="outline:2px solid var(--green)"':'')+' data-option="'+j+'" onclick="window.deutschaiAnswerAdaptive(this)">'+esc(option)+'</button>').join(''):'')+'<div class="adaptive-feedback"></div></article>').join('');
   }
-  function deckWords(batch){return adaptiveItems('words',batch?.content||{});}
+  function deckWords(batch){const items=adaptiveItems('words',batch?.content||{});return Array.isArray(items)?items:[];}
   function deckState(batch){const count=deckWords(batch).length;const d=batch.deck||{};return {index:Math.max(0,Math.min(count-1,Number(d.index)||0)),flipped:!!d.flipped,known:d.known||{},repeat:d.repeat||{},done:!!d.done};}
   function wordDeckMarkup(batch){
     const words=deckWords(batch),d=deckState(batch),n=words.length;if(!n)return '<p>Henüz kelime yok.</p>';
@@ -1775,7 +1806,10 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
       if(action==='known'||action==='repeat'){const k='adaptive-'+adaptiveFingerprint(w,'words',{});if(action==='known'){vocabRemember(w,true);d.known[d.index]=true;delete d.repeat[d.index];state.learned[k]=Date.now();}else{vocabRemember(w,false);delete d.known[d.index];d.repeat[d.index]=true;delete state.learned[k];}save();history.push({task:action==='known'?'adaptive-word-learned':'adaptive-word-review',word:w.de||w.word,at:new Date().toISOString()});saveHistory();}
       if(d.index===words.length-1){const pending=words.findIndex((_,i)=>d.repeat[i]&&!d.known[i]&&i!==d.index);if(action==='repeat'&&pending<0)d.index=0;else if(pending>=0)d.index=pending;else d.done=true;}else d.index++;d.flipped=false;
     }else return;
-    batch.deck=d;window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(data));const host=document.querySelector('#adaptive-ai-root');if(host?.dataset.kind==='words')host.innerHTML=adaptiveMarkup('words',batch);
+    batch.deck=d;window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(data));
+    const host=document.querySelector('#adaptive-ai-root');
+    if(host?.dataset.kind==='words')host.innerHTML=adaptiveMarkup('words',batch);
+    if(shouldContinueDeck(batch))void window.deutschaiGenerateAdaptiveContent('words',true);
   };
 
   // Vocabulary-first learning: each generated study owns its prerequisite deck.
@@ -1834,7 +1868,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
     if(batch?.content&&vocabFirstKinds.includes(kind)&&!vocabFirstPreference()&&!batch.vocabFirst?.done&&!batch.vocabFirst?.skipped&&!batch.result)return vocabFirstMarkup(kind,batch);
     const title = {lessons:'Maya ile kişisel ders',words:'AI kelime kartların',grammar:'Sana özel gramer çalışması',practice:'Kişisel alıştırmalar',exam:'Kişisel deneme sınavı',writing:'Maya ile yazma ve konuşma'}[kind];
     const content = batch?.content;
-    if(batch?.content?.source==='local-fallback')return adaptiveMarkup(kind,null);
+    if(kind!=='words'&&content?.source==='local-fallback')return adaptiveMarkup(kind,null);
     let body = (kind==='words'?vocabReviewPanel():'')+'<p class="adaptive-loading">Maya, seviyene ve son cevaplarına göre bu çalışmayı hazırlayabilir. Başlamak için yeni çalışma oluştur.</p>';
     if (content) {
       if (kind === 'words') body = vocabReviewPanel()+wordDeckMarkup(batch);
@@ -1844,7 +1878,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
       if (batch.result) body = '<div class="adaptive-result"><b>Sonuç: '+batch.result.score+'%</b><span> '+batch.result.correct+'/'+batch.result.total+' doğru · tekrar konuları: '+esc((batch.result.weak||[]).join(', ')||'çok iyi ilerleme')+'</span></div>'+body;
     }
     if(adaptiveErrors[kind])body='<p class="adaptive-notice" role="alert">Yeni çalışma oluşturulamadı. '+esc(adaptiveErrors[kind])+(batch?' Önceki çalışma aşağıda korunuyor; bu yeni içerik değil.':'')+'</p>'+body;
-    return '<section class="adaptive-ai-panel" id="adaptive-ai-'+kind+'"><div class="adaptive-ai-head"><div><span>GEMINI · KİŞİYE ÖZEL</span><h2>'+title+'</h2><p>'+esc((profile.level||placement?.level||'A1')+' · Son yanlışların ve tekrar konuların dikkate alınır.')+'</p></div><button class="btn" onclick="window.deutschaiGenerateAdaptiveContent(&quot;'+kind+'&quot;)">'+(adaptiveBusy?'Hazırlanıyor…':'✦ '+(kind==='grammar'?'Yeni gramer konusu':'Yeni içerik üret')+'')+'</button></div>'+(content?.title&&kind!=='lessons'&&kind!=='grammar'?'<h3>'+esc(content.title)+'</h3>':'')+body+'</section>';
+    return '<section class="adaptive-ai-panel" id="adaptive-ai-'+kind+'"><div class="adaptive-ai-head"><div><span>GEMINI · KİŞİYE ÖZEL</span><h2>'+title+'</h2><p>'+esc((profile.level||placement?.level||'A1')+' · Son yanlışların ve tekrar konuların dikkate alınır.')+'</p></div><button class="btn" onclick="window.deutschaiGenerateAdaptiveContent(&quot;'+kind+'&quot;)">'+(adaptiveBusyKind===kind?'Hazırlanıyor…':'✦ '+(kind==='grammar'?'Yeni gramer konusu':'Yeni içerik üret')+'')+'</button></div>'+(content?.title&&kind!=='lessons'&&kind!=='grammar'?'<h3>'+esc(content.title)+'</h3>':'')+body+'</section>';
   }
   function mountAdaptiveContent(kind) {
     if (!adaptiveKinds.includes(kind)) return;
@@ -1861,26 +1895,32 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   window.deutschaiMarkAdaptiveWord=(index,button)=>{const data=adaptiveData(),word=data.latest?.words?.content?.vocabulary?.[index];if(!word)return;state.learned['adaptive-'+adaptiveFingerprint(word,'words',{})]=Date.now();save();history.push({task:'adaptive-word-learned',word:word.de,at:new Date().toISOString()});saveHistory();if(button){button.textContent='Kaydedildi ✓';button.disabled=true;}};
   window.deutschaiAnswerAdaptive=button=>{const card=button.closest('.adaptive-question'),kind=card.dataset.adaptiveKind,index=Number(card.dataset.adaptiveIndex),choice=Number(button.dataset.option),data=adaptiveData(),batch=data.latest?.[kind],questions=batch?.content?.questions||batch?.content?.exercises||[],q=questions[index];if(!q||card.dataset.answered||batch.result||batch.selected?.[index]!==undefined)return;card.dataset.answered='1';const expected=q.answerIndex??q.answer,ok=typeof expected==='number'?choice===expected:Number.isFinite(Number(expected))&&String(Number(expected))===String(choice)?true:String(q.options?.[choice]||'').trim().toLocaleLowerCase('de')===String(expected||'').trim().toLocaleLowerCase('de');card.querySelectorAll('.adaptive-option').forEach((el,j)=>{el.disabled=true;if(kind!=='exam'&&j===(typeof expected==='number'?expected:q.options.indexOf(expected)))el.classList.add('correct');});if(kind!=='exam'&&!ok)button.classList.add('wrong');card.querySelector('.adaptive-feedback').textContent=kind==='exam'?'Cevap kaydedildi.':(ok?'Doğru. ':'Tekrar et. ')+(q.explanation||q.explanationTr||'');batch.selected=batch.selected||{};batch.selected[index]=choice;window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(data));save();if(kind!=='exam'){recordLearning(kind,batch,q,index,ok,lessonKinds.includes(kind)&&index===0);state.attempts.push({ok,skill:q.skill||kind,level:profile.level,adaptive:true,at:Date.now()});save();history.push({task:'adaptive-'+kind,ok,skill:q.skill||kind,question:q.question||q.prompt,topic:q.topic||batch.content.title,selected:q.options?.[choice],correctAnswer:q.options?.[typeof expected==='number'?expected:Number(expected)],explanation:q.explanation||'',at:new Date().toISOString()});saveHistory();}if(lessonKinds.includes(kind)){const next=document.querySelector('.lesson-stage-actions .btn:not(.ghost)');const step=Number(batch.lessonStep)||0;if(next&&((step===2&&batch.selected[0]!==undefined)||(step===3&&Object.keys(batch.selected).length>=questions.length)))next.disabled=false;}};
   window.deutschaiFinishAdaptive=kind=>{const data=adaptiveData(),batch=data.latest?.[kind];if(!batch||batch.result)return;const content=batch.content||{},questions=content.questions||content.exercises||[],selected=batch.selected||{};let correct=0,answered=0;const weak=[];questions.forEach((q,i)=>{if(selected[i]===undefined)return;answered++;const expected=q.answerIndex??q.answer,ok=(typeof expected==='number'||/^[0-3]$/.test(String(expected)))?Number(selected[i])===Number(expected):String(q.options?.[selected[i]]||'').trim().toLocaleLowerCase('de')===String(expected||'').trim().toLocaleLowerCase('de');if(ok)correct++;else weak.push(q.topic||content.title||q.skill||kind);if(kind==='exam')history.push({task:'personal-exam-answer',ok,topic:q.topic||q.skill||content.title,question:q.question||q.prompt,selected:q.options?.[selected[i]],correctAnswer:q.options?.[Number(expected)],explanation:q.explanation||'',at:new Date().toISOString()});});if(!questions.length||answered<questions.length){alert('Değerlendirmeden önce bütün soruları cevapla.');return;}if(kind==='exam')questions.forEach((q,i)=>recordLearning(kind,batch,q,i,Number(selected[i])===Number(q.answerIndex??q.answer)));const score=Math.round(correct/questions.length*100);const result={kind,score,correct,answered,total:questions.length,weak:[...new Set(weak)],at:new Date().toISOString(),level:profile.level};data.results=[...(data.results||[]),result].slice(-40);data.latest[kind].result=result;window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(data));state.attempts.push({ok:score>=60,exam:kind==='exam',adaptive:true,skill:kind,level:profile.level,score,correct,total:questions.length,at:Date.now()});if(kind==='lessons'&&questions.length>1&&questions.slice(1).filter((q,i)=>Number(selected[i+1])===Number(q.answerIndex??q.answer)).length/(questions.length-1)>=.8){const id='personal-'+batch.at;if(!state.completed.includes(id))state.completed.push(id);}save();if(weak.length){profile={...profile,focusAreas:[...new Set([...(profile.focusAreas||[]),...weak])].slice(-8)};saveProfile();}history.push({task:'adaptive-'+kind+'-result',score,weak,at:result.at});saveHistory();const root=document.querySelector('#adaptive-ai-root');if(root)root.innerHTML=adaptiveMarkup(kind,data.latest[kind]);};
-  window.deutschaiGenerateAdaptiveContent=async(kind,automatic=false)=>{if(!adaptiveKinds.includes(kind)||adaptiveBusy)return;const root=document.querySelector('#adaptive-ai-root');if(!root||root.dataset.kind!==kind)return;adaptiveBusy=true;delete adaptiveErrors[kind];const old=adaptiveData();root.innerHTML=adaptiveMarkup(kind,null);const loading=root.querySelector('.adaptive-loading');if(loading)loading.textContent='Maya yeni konu, örnek ve soruları hazırlıyor…';const button=root.querySelector('.adaptive-ai-head .btn');if(button){button.disabled=true;button.textContent='Seviyene göre hazırlanıyor…';}const seen=old.seen?.[kind]||[];const topic=[...new Set([...(window.deutschaiMasterySummary?.().priority||[]).map(x=>x.topic),...(profile.focusAreas||placement?.focusAreas||[])])].slice(0,12).join(', ')||'son yanlışlar';const excluded=seen.slice(-35).join(' | ');const prompts={lessons:'lesson',words:'lesson',grammar:'lesson',practice:'lesson',exam:'exam',writing:'lesson'};const requestText={writing:'4 hazırlık sorusu, title, writingPrompt, speakingPrompt. Yazma ve konuşma görevi Almanca olsun.',lessons:'Tek konu: title, topic, explanation (Türkçe), examples:[{de,tr}] (3-4 yeni örnek), questions (6).',words:'10 yeni kelime: vocabulary:[{de,article,tr,category,exampleDe,exampleTr}].',grammar:'Tek gramer konusu: title, topic, explanation (Türkçe), examples:[{de,tr}] (3-4 yeni örnek), questions (6).',practice:'10 yeni karma alıştırma: title, questions; varsa passage.',exam:'10 özgün çoktan seçmeli deneme sorusu: title, disclaimer, questions; varsa readingText. Öğrencinin gerçek sınav hedefini kullan, hedef yoksa genel Almanca. Resmi soru kopyalama.'};try{
+  window.deutschaiGenerateAdaptiveContent=async(kind,automatic=false)=>{if(!adaptiveKinds.includes(kind)||adaptiveBusy)return;const root=document.querySelector('#adaptive-ai-root');if(!root||root.dataset.kind!==kind)return;adaptiveBusy=true;adaptiveBusyKind=kind;delete adaptiveErrors[kind];const old=adaptiveData();root.innerHTML=adaptiveMarkup(kind,null);const loading=root.querySelector('.adaptive-loading');if(loading)loading.textContent=kind==='words'?'Yeni kelime kartları hazırlanıyor…':'Maya yeni konu, örnek ve soruları hazırlıyor…';const button=root.querySelector('.adaptive-ai-head .btn');if(button){button.disabled=true;button.textContent='Seviyene göre hazırlanıyor…';}const seen=old.seen?.[kind]||[];const topic=[...new Set([...(window.deutschaiMasterySummary?.().priority||[]).map(x=>x.topic),...(profile.focusAreas||placement?.focusAreas||[])])].slice(0,12).join(', ')||'son yanlışlar';const excluded=seen.slice(-35).join(' | ');const prompts={lessons:'lesson',grammar:'lesson',practice:'lesson',exam:'exam',writing:'lesson'};const requestText={writing:'4 hazırlık sorusu, title, writingPrompt, speakingPrompt. Yazma ve konuşma görevi Almanca olsun.',lessons:'Tek konu: title, topic, explanation (Türkçe), examples:[{de,tr}] (3-4 yeni örnek), questions (6).',grammar:'Tek gramer konusu: title, topic, explanation (Türkçe), examples:[{de,tr}] (3-4 yeni örnek), questions (6).',practice:'10 yeni karma alıştırma: title, questions; varsa passage.',exam:'10 özgün çoktan seçmeli deneme sorusu: title, disclaimer, questions; varsa readingText. Öğrencinin gerçek sınav hedefini kullan, hedef yoksa genel Almanca. Resmi soru kopyalama.'};try{
+ let content,fresh;
+ const selectedNode=engineFocus;
+ if(kind==='words'){
+   content=await nextVocabularyDeck(old,seen);
+   fresh=content.vocabulary;
+ }else{
  const previous=old.latest?.[kind]?.content;
  const normalize=s=>String(s||'').normalize('NFKC').toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const priorItems=previous?adaptiveItems(kind,previous):[];
- const priorKeys=new Set(priorItems.map(x=>normalize(kind==='words'?(x.de||x.word):(x.question||x.prompt))));
+ const priorKeys=new Set(priorItems.map(x=>normalize(x.question||x.prompt)));
  const priorExamples=new Set((previous?.examples||[]).map(x=>normalize(x.de)));
  const priorTitle=normalize(previous?.title);
  const previousTopic=normalize(previous?.topic||previous?.title);
- const selectedNode=engineFocus;const changeGrammarTopic=kind==='grammar'&&!automatic&&!reviewFocus&&!selectedNode&&plannedStudy?.route!==kind;
+ const changeGrammarTopic=kind==='grammar'&&!automatic&&!reviewFocus&&!selectedNode&&plannedStudy?.route!==kind;
  const grammarTopics={A1:['Kişi zamirleri','Präsens düzenli fiiller','sein ve haben','Belirli ve belirsiz artikeller','Nominativ ve Akkusativ','nicht ve kein','Ayrılabilen fiiller','Modal fiiller','Soru cümleleri','Çoğul isimler'],A2:['Perfekt','Dativ','Wechselpräpositionen','Nebensätze mit weil','Komparativ und Superlativ','Reflexive Verben','Präteritum von Modalverben','Adjektivdeklination'],B1:['Relativsätze','Konjunktiv II','Passiv','Infinitiv mit zu','Temporale Nebensätze','Plusquamperfekt','Genitiv'],B2:['Partizipialattribute','Nominalisierung','Konjunktiv I','Passiversatzformen','Konnektoren','Verben mit Präpositionen'],C1:['Nominalstil','Modalpartikeln','Indirekte Rede','Komplexe Satzgefüge','Funktionsverbgefüge'],C2:['Stilistische Satzvariation','Modalität und Evidentialität','Komplexe Informationsstruktur','Register und Satzverknüpfung']};
  const rotation=grammarTopics[placement?.level||profile.level||state.level]||grammarTopics.A1;
  const lastIndex=rotation.findIndex(t=>normalize(t)===previousTopic||normalize(t)===normalize(previous?.grammarFocus));
  const grammarFocus=changeGrammarTopic?rotation[(lastIndex+1)%rotation.length]:null;
- const required=kind==='words'?5:4;
- let content,fresh=[];
+ const required=4;
+ fresh=[];
  for(let attempt=0;attempt<3;attempt++){
   const variation=crypto.randomUUID?.()||String(Date.now());
   const scheduled=plannedStudy?.route===kind?plannedStudy:null;
   const goal=window.deutschaiGetLearningGoal?.();
-  const instruction=requestText[kind]+' '+((kind==='words'||!vocabFirstPreference())?vocabFields:'')+(vocabFirstKinds.includes(kind)&&!vocabFirstPreference()?' ZORUNLU: vocabulary:[{de,article,tr,exampleDe,exampleTr}] alanında 6-12 temel kelimeyi Türkçe anlamlarıyla öğret. Sorular ve örnekler bu kelimelere dayanmalı; bilinmeyen kelime kullanma veya anlamını ver. A1 öğrencisini sıfırdan başlat. ':'')+(kind==='words'?'':'questions:[{question,options (4 farklı metin),answer (0-3 tamsayı),explanation,skill,topic,hint}]. ')+
+  const instruction=requestText[kind]+' '+(!vocabFirstPreference()?vocabFields:'')+(vocabFirstKinds.includes(kind)&&!vocabFirstPreference()?' ZORUNLU: vocabulary:[{de,article,tr,exampleDe,exampleTr}] alanında 6-12 temel kelimeyi Türkçe anlamlarıyla öğret. Sorular ve örnekler bu kelimelere dayanmalı; bilinmeyen kelime kullanma veya anlamını ver. A1 öğrencisini sıfırdan başlat. ':'')+'questions:[{question,options (4 farklı metin),answer (0-3 tamsayı),explanation,skill,topic,hint}]. '+
    'Seviye '+(profile.learningPath==='zero'?'A1':placement?.level||profile.level||state.level)+'. '+(profile.learningPath==='zero'?'Öğrenci sıfırdan başlıyor; önce temel sözcükleri ve basit günlük cümleleri öğret. ':'')+(goal?'Hedef: '+String(goal.label).slice(0,100)+'; '+String(goal.details||'').slice(0,130)+'. ':'')+
    (selectedNode?'ZORUNLU MÜFREDAT KONUSU: '+selectedNode.topic+'. Düzey '+selectedNode.level+'. Beceri '+selectedNode.skill+'. topic alanını aynen '+selectedNode.topic+' yaz. '+(selectedNode.skill==='reading'?'Her soruda özgün Almanca okuma metni passage alanında bulunmalı. ':selectedNode.skill==='listening'?'Dinleme metni ve çalışma önerisi oluştur, metin sorusunu gerçek dinleme sınavı sayma. ':'')+' ':grammarFocus?'ZORUNLU YENİ GRAMER KONUSU: '+grammarFocus+'. Önceki konu: '+String(previous?.title||'').slice(0,100)+'. Konu anlatımını ve tüm örnekleri değiştir. topic alanı tam olarak '+grammarFocus+'. ':scheduled?'Görev: '+String(scheduled.topic+' '+scheduled.activity).slice(0,150)+'. ':reviewFocus?'Tekrar konusu: '+String(reviewFocus.topic).slice(0,100)+'. ':'Eksikler: '+topic.slice(0,160)+'. ')+
    'Yeni üretim '+variation+'. Aynı konu olabilir; fakat cümleler, soru kökleri ve seçenekler farklı olmalı. Şunları kopyalama: '+JSON.stringify(priorItems.map(x=>x.question||x.prompt||x.de||x.word)).slice(0,700)+'; son geçmiş: '+seen.slice(-10).join(' | ').slice(0,350)+'. '+(attempt?'Önceki üretim reddedildi; yeni örnekler oluştur.':'');
@@ -1890,28 +1930,45 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   const raw=adaptiveItems(kind,content);
   const items=(Array.isArray(raw)?raw:[]).map(item=>{
    if(!item||typeof item!=='object')return null;
-   if(kind==='words')return {...item,de:String(item.de||item.word||'').trim(),tr:String(item.tr||item.translation||'').trim()};
    const options=Array.isArray(item.options)?item.options.map(x=>String(x?.text??x?.label??x).trim()):[];
    const value=item.answerIndex??item.answer??item.correct_index??item.correctIndex??item.correctAnswer;
    let answer=Number.isInteger(value)?value:/^[0-3]$/.test(String(value).trim())?Number(value):/^[A-D]$/i.test(String(value).trim())?String(value).toUpperCase().charCodeAt(0)-65:options.findIndex(x=>normalize(x)===normalize(value));
    return {...item,question:String(item.question||item.prompt||'').trim(),options,answer,answerIndex:answer};
   }).filter(Boolean);
-  fresh=items.filter(item=>{const key=normalize(kind==='words'?item.de:item.question);return key&&!priorKeys.has(key)&&!seen.includes(adaptiveFingerprint(item,kind,content))&&(kind==='words'?!!item.tr:item.options.length===4&&new Set(item.options.map(normalize)).size===4&&item.answer>=0&&item.answer<4);});
-  fresh=[...new Map(fresh.map(item=>[normalize(kind==='words'?item.de:item.question),item])).values()];
+  fresh=items.filter(item=>{const key=normalize(item.question);return key&&!priorKeys.has(key)&&!seen.includes(adaptiveFingerprint(item,kind,content))&&item.options.length===4&&new Set(item.options.map(normalize)).size===4&&item.answer>=0&&item.answer<4;});
+  fresh=[...new Map(fresh.map(item=>[normalize(item.question),item])).values()];
   const teaching=kind==='lessons'||kind==='grammar';
   if(teaching){content.examples=(Array.isArray(content.examples)?content.examples:[]).filter(x=>x?.de&&x?.tr&&!priorExamples.has(normalize(x.de)));}
   if(fresh.length>=required&&(!vocabFirstKinds.includes(kind)||vocabFirstPreference()||vocabFirstRows(content).length>=4)&&(!teaching||(normalize(content.title)&&content.examples.length>=2&&String(content.explanation||content.explanationTr||'').trim()))&&(!grammarFocus||(normalize(content.topic)===normalize(grammarFocus)&&normalize(content.title)!==priorTitle)))break;
   fresh=[];
  }
  if(fresh.length<required)throw Error('Maya yeterli sayıda farklı ve geçerli içerik üretemedi. Önceki çalışma korundu.');
- if(kind==='words')content.vocabulary=fresh;else content.questions=fresh;
+ content.questions=fresh;
  if(grammarFocus)content.grammarFocus=grammarFocus;
+ }
  if(selectedNode)content.topic=selectedNode.topic;
  const fingerprints=fresh.map(item=>adaptiveFingerprint(item,kind,content)).filter(Boolean);
  const latest=adaptiveData();latest.latest=latest.latest||{};latest.latest[kind]={date:localDate(),at:new Date().toISOString(),content,selected:{},lessonStep:0,curriculum:selectedNode||null,goalRevision:window.deutschaiGetLearningGoal?.()?.updatedAt||null,planned:plannedStudy?.route===kind?{...plannedStudy}:null};latest.seen=latest.seen||{};latest.seen[kind]=[...seen,...fingerprints].slice(-80);window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(latest));history.push({task:'adaptive-'+kind,level:profile.level,items:fingerprints.slice(0,12),at:new Date().toISOString()});saveHistory();
- }catch(error){adaptiveErrors[kind]=String(error?.message||error).slice(0,160);}finally{adaptiveBusy=false;reviewFocus=null;engineFocus=null;const host=document.querySelector('#adaptive-ai-root');if(host&&host.dataset.kind===kind)host.innerHTML=adaptiveMarkup(kind,adaptiveErrors[kind]&&kind==='grammar'?null:currentGeneratedStudy(kind));}};
+ }catch(error){adaptiveErrors[kind]=String(error?.message||error).slice(0,160);}finally{
+   adaptiveBusy=false;adaptiveBusyKind=null;reviewFocus=null;engineFocus=null;
+   const host=document.querySelector('#adaptive-ai-root');
+   if(host?.dataset.kind===kind)host.innerHTML=adaptiveMarkup(kind,adaptiveErrors[kind]&&kind==='grammar'?null:currentGeneratedStudy(kind));
+   else if(host?.dataset.kind==='words')exclusiveStudy('words','Kelime kartları');
+ }};
   const baseWordsAdaptive=words,basePracticeAdaptive=practice,baseProgressAdaptive=progress;
-  function exclusiveStudy(kind,title){if(plannedStudy&&plannedStudy.route!==kind)plannedStudy=null;shell(title,'<div id="adaptive-ai-root" data-kind="'+kind+'"></div>');const host=document.querySelector('#adaptive-ai-root');host.innerHTML=adaptiveMarkup(kind,adaptiveErrors[kind]&&kind==='grammar'?null:currentGeneratedStudy(kind));if(!plannedStudy&&!reviewFocus&&!engineFocus&&!currentGeneratedStudy(kind)&&!adaptiveAutoRequested.has(kind)&&!adaptiveBusy){adaptiveAutoRequested.add(kind);void window.deutschaiGenerateAdaptiveContent(kind,true);}}
+  function exclusiveStudy(kind,title){
+    if(plannedStudy&&plannedStudy.route!==kind)plannedStudy=null;
+    shell(title,'<div id="adaptive-ai-root" data-kind="'+kind+'"></div>');
+    const host=document.querySelector('#adaptive-ai-root');
+    const batch=currentGeneratedStudy(kind);
+    host.innerHTML=adaptiveMarkup(kind,adaptiveErrors[kind]&&kind==='grammar'?null:batch);
+    if(adaptiveBusy||plannedStudy||reviewFocus||engineFocus)return;
+    const continuation=kind==='words'&&shouldContinueDeck(batch)&&!adaptiveErrors.words;
+    if(continuation||(!batch&&!adaptiveAutoRequested.has(kind))){
+      adaptiveAutoRequested.add(kind);
+      void window.deutschaiGenerateAdaptiveContent(kind,true);
+    }
+  }
   lessons=function(){exclusiveStudy('lessons','Dersler');};
   progress=function(){baseProgressAdaptive();const data=adaptiveData(),results=data.results||[],recent=results.slice(-10),weak={};for(const result of recent)for(const topic of result.weak||[])weak[topic]=(weak[topic]||0)+1;const focus=Object.entries(weak).sort((a,b)=>b[1]-a[1]).slice(0,5);const avg=recent.length?Math.round(recent.reduce((sum,r)=>sum+Number(r.score||0),0)/recent.length):null;const panel=document.createElement('section');panel.className='card';panel.innerHTML='<h2>Maya · Kişisel gelişim</h2><p>Seviye: '+esc(placement?.level||profile.level||state.level)+' · '+results.length+' kişisel çalışma</p><p>'+ (avg===null?'Henüz yeterli kişisel çalışma sonucu yok.':'Son çalışmaların ortalaması: %'+avg)+'</p><h3>Öncelikli tekrar konuların</h3>'+(focus.length?focus.map(([topic,count])=>'<div class="row"><span class="grow">'+esc(topic)+'</span><small>'+count+' çalışmada tekrar gerekli</small></div>').join(''):'<p>Yeni çalışmalar tamamlandıkça eksik konular burada görünecek.</p>')+'<button class="btn" onclick="setPage(&quot;lessons&quot;)">Kişisel dersime geç</button>';document.querySelector('#view').append(panel);document.querySelector('#view').insertAdjacentHTML('beforeend',masteryMarkup()+curriculumCard());};
 

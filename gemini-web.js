@@ -4,7 +4,7 @@
   let sessionKey = "";
   const brokerReady = () => Boolean(window.DEUTSCHAI_API_URL && window.DeutschAI?.ready);
 
-  async function geminiRequest(route, body, timeout) {
+  async function geminiRequest(route, body, timeout, signal) {
     const key = sessionKey;
     if (!key) throw new Error("Gemini için İlerleme sayfasından API anahtarını ekle.");
     let response;
@@ -13,7 +13,7 @@
         method: "POST",
         headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeout)
+        signal: signal ?? AbortSignal.timeout(timeout)
       });
     } catch (error) {
       throw new Error(error.name === "TimeoutError" ? "Gemini isteği zaman aşımına uğradı." : "Gemini sunucusuna bağlanılamadı.");
@@ -48,7 +48,7 @@
       const room=3000-head.length-40;
       const prompt=head+(request.length<=room-tail.length?request+tail:request.length<=room?request:request.slice(0,room))+'\nSadece JSON döndür.';
       const response = await window.DeutschAI.api('/ai/generate',{
-        method:'POST',body:JSON.stringify({task:prompt,profile:input.profile||{}})
+        method:'POST',body:JSON.stringify({task:prompt,profile:input.profile||{}}),signal:input.signal
       });
       const raw = String(response.text || '').trim();
       let answer;
@@ -63,7 +63,7 @@
         task, profile: input.profile, history: Array.isArray(input.history) ? input.history.slice(-12) : [], request: String(input.text || "")
       }) }] }],
       generationConfig: { responseMimeType: "application/json" }
-    }, 90000);
+    }, 90000, input.signal);
     const result = data.candidates?.[0]?.content?.parts?.filter(part => !part.thought).map(part => part.text || "").join("");
     let answer;
     try { answer = JSON.parse(result); } catch {}
