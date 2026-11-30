@@ -1189,21 +1189,27 @@ const editMemoryKey='deutschai-edit-memory-v1';
   const hologramMobileFix=document.createElement('style');hologramMobileFix.textContent=`
   #maya-voice-panel .maya-voice-status-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
   #maya-voice-panel .maya-voice-hologram{overflow:visible!important;display:block}
-  #maya-voice-panel .maya-voice-connecting{display:none;box-sizing:border-box;width:min(236px,72vw);padding:19px 20px 17px;border:1px solid #b99aff55;border-radius:22px;background:linear-gradient(150deg,#25203cf2,#161324f5);box-shadow:0 12px 40px #08051b55,0 0 22px #ab80ff22;color:#f2eaff;backdrop-filter:blur(16px);text-align:center;pointer-events:none}
-  #maya-voice-panel[data-state="connecting"] .maya-voice-hologram{display:none!important}
-  #maya-voice-panel[data-state="connecting"] .maya-voice-connecting{display:flex;flex-direction:column;align-items:center;gap:7px;animation:mayaConnectIn .25s ease-out both}
-  #maya-voice-panel .maya-voice-connecting strong{font-size:14px;font-weight:650;letter-spacing:.015em}
-  #maya-voice-panel .maya-voice-connecting small{font-size:11px;color:#c8bddf;line-height:1.4}
-  #maya-voice-panel .maya-connect-orb{display:flex;align-items:center;justify-content:center;gap:4px;width:54px;height:54px;margin-bottom:3px;border:1px solid #b69aff80;border-radius:50%;background:radial-gradient(circle,#a47cff44,#42305a30);box-shadow:0 0 20px #a47cff44}
-  #maya-voice-panel .maya-connect-orb i{display:block;width:3px;height:19px;border-radius:4px;background:#d4c1ff;transform:scaleY(.45);animation:mayaConnectWave 1.25s ease-in-out infinite alternate}
-  #maya-voice-panel .maya-connect-orb i:nth-child(2){animation-delay:.15s}#maya-voice-panel .maya-connect-orb i:nth-child(3){animation-delay:.3s}#maya-voice-panel .maya-connect-orb i:nth-child(4){animation-delay:.45s}#maya-voice-panel .maya-connect-orb i:nth-child(5){animation-delay:.6s}
-  #maya-voice-panel .maya-connect-progress{width:76px;height:2px;background:#b59aff24;overflow:hidden;border-radius:4px;margin-top:5px}
-  #maya-voice-panel .maya-connect-progress::after{content:'';display:block;width:36%;height:100%;background:#c0a4ff;border-radius:4px;animation:mayaConnectSlide 1.7s ease-in-out infinite}
-  @keyframes mayaConnectIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-  @keyframes mayaConnectWave{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-  @keyframes mayaConnectSlide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
-  @media(prefers-reduced-motion:reduce){#maya-voice-panel .maya-voice-connecting,#maya-voice-panel .maya-connect-orb i,#maya-voice-panel .maya-connect-progress::after{animation:none!important}}
 
+  html body #maya-voice-panel{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important}
+  #maya-voice-panel .maya-voice-connecting{display:none;box-sizing:border-box;width:160px;padding:4px;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ink,#e5d7ff);text-align:center;pointer-events:none;align-items:center;justify-content:center;flex-direction:column;gap:6px}
+  #maya-voice-panel[data-state="connecting"] .maya-voice-hologram{display:none!important}
+  #maya-voice-panel[data-state="connecting"] .maya-voice-connecting{display:flex;animation:mayaConnectIn .35s ease-out both}
+  #maya-voice-panel .maya-voice-connecting strong{font-size:12px;font-weight:550;letter-spacing:.04em;text-shadow:0 0 14px #ac87ff80}
+  #maya-voice-panel .maya-voice-connecting small,#maya-voice-panel .maya-connect-progress{display:none}
+  #maya-voice-panel .maya-connect-orb{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;width:66px;height:66px;margin:0 0 4px;border:0;border-radius:50%;background:radial-gradient(circle,#ae88ff22,transparent 72%);box-shadow:none}
+  #maya-voice-panel .maya-connect-orb::before,#maya-voice-panel .maya-connect-orb::after{content:'';position:absolute;inset:4px;border:1px solid #bda0ff33;border-top-color:#d2b7ff;border-bottom-color:#9f75ff;border-radius:50%;animation:mayaConnectOrbit 2.6s linear infinite;filter:drop-shadow(0 0 4px #ba90ff)}
+  #maya-voice-panel .maya-connect-orb::after{inset:11px;animation-direction:reverse;animation-duration:3.8s;opacity:.65}
+  #maya-voice-panel .maya-connect-orb i{display:block;width:3px;height:19px;border-radius:4px;background:#bda0ff;box-shadow:0 0 7px #bda0ff99;transform:scaleY(.45);animation:mayaConnectWave 1.25s ease-in-out infinite alternate}
+  #maya-voice-panel .maya-connect-orb i:nth-child(2){animation-delay:.15s}#maya-voice-panel .maya-connect-orb i:nth-child(3){animation-delay:.3s}#maya-voice-panel .maya-connect-orb i:nth-child(4){animation-delay:.45s}#maya-voice-panel .maya-connect-orb i:nth-child(5){animation-delay:.6s}
+  #maya-voice-panel .maya-voice-hologram{transform-origin:50% 100%;opacity:1;transform:translateY(0) scale(1);transition:opacity .38s ease,transform .52s cubic-bezier(.2,.7,.2,1)}
+  #maya-voice-panel[data-motion="rise"] .maya-voice-hologram{animation:mayaHologramRise .65s cubic-bezier(.16,1,.3,1) both}
+  #maya-voice-panel[data-motion="sink"] .maya-voice-hologram{animation:mayaHologramSink .45s ease-in both}
+  @keyframes mayaHologramRise{from{opacity:0;transform:translateY(65px) scale(.85)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes mayaHologramSink{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(65px) scale(.85)}}
+  @keyframes mayaConnectIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes mayaConnectOrbit{to{transform:rotate(360deg)}}
+  @keyframes mayaConnectWave{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+  @media(prefers-reduced-motion:reduce){#maya-voice-panel .maya-voice-connecting,#maya-voice-panel .maya-connect-orb i,#maya-voice-panel .maya-connect-orb::before,#maya-voice-panel .maya-connect-orb::after,#maya-voice-panel .maya-voice-hologram{animation:none!important;transition:none!important}}
   @media(max-width:780px){#maya-voice-panel .maya-voice-hologram{max-height:38dvh!important;max-width:58vw!important;height:auto!important}}
   `;document.head.append(hologramMobileFix);
   function animateMayaHologram(panel,speaking){
@@ -1243,18 +1249,31 @@ const editMemoryKey='deutschai-edit-memory-v1';
       if(label&&label.textContent!==text)label.textContent=text;
     }
   }
+  let mayaHologramHideTimer=0;
   function felcanVisual(state,message){
-    const changed=mayaVoiceState!==state||mayaVoiceMessage!==message;
+    const previous=mayaVoiceState;
+    const changed=previous!==state||mayaVoiceMessage!==message;
     mayaVoiceState=state;
     mayaVoiceMessage=message;
     const panel=document.getElementById('maya-voice-panel');
-    if(state==='idle'&&panel){
-      animateMayaHologram(panel,false);
-      panel.hidden=true;
-    }else if(mayaHologramRequested&&state!=='idle'){
+    if(state==='idle'||state==='paused'){
+      if(panel&&!panel.hidden){
+        animateMayaHologram(panel,false);
+        if(previous!==state||!mayaHologramHideTimer){
+          clearTimeout(mayaHologramHideTimer);
+          panel.dataset.motion='sink';
+          const delay=previous==='connecting'||matchMedia('(prefers-reduced-motion:reduce)').matches?0:460;
+          mayaHologramHideTimer=setTimeout(()=>{mayaHologramHideTimer=0;if(['idle','paused'].includes(mayaVoiceState)){panel.hidden=true;panel.dataset.state=state;delete panel.dataset.motion}},delay);
+        }
+      }
+    }else if(mayaHologramRequested){
+      clearTimeout(mayaHologramHideTimer);mayaHologramHideTimer=0;
+      const wasHidden=!panel||panel.hidden;
       const el=showMayaHologram();
       el.dataset.state=state;
-      const caption=({paused:'Konuşma duraklatıldı',connecting:'Bağlanıyor…',speaking:'Maya AI konuşuyor',listening:'Seni dinliyorum',muted:'Mikrofon kapalı',error:message||'Bağlantı hatası','audio-blocked':'Ses bekleniyor','mic-blocked':'Mikrofon izni gerekli'})[state]||message||'Maya AI';
+      if(state==='connecting')delete el.dataset.motion;
+      else if(wasHidden||['idle','paused','connecting'].includes(previous)||el.dataset.motion==='sink')el.dataset.motion='rise';
+      const caption=({connecting:'Bağlanıyor…',speaking:'Maya AI konuşuyor',listening:'Seni dinliyorum',muted:'Mikrofon kapalı',error:message||'Bağlantı hatası','audio-blocked':'Ses bekleniyor','mic-blocked':'Mikrofon izni gerekli'})[state]||message||'Maya AI';
       if(changed&&state==='audio-blocked'){
         const notice=document.querySelector('.hl-error-notice');if(notice&&/sesi açmak|ses bekleniyor/i.test(notice.textContent))notice.remove();
       }else if(changed&&['error','mic-blocked'].includes(state))window.hlNotice?.(message||caption);
