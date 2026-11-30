@@ -194,17 +194,18 @@ async function main(req,env){
   return answer({ok:true,revision:rev+1});
  }
  if(route==='/admin/claim'&&req.method==='POST'){
-  if(!(await throttle(env,'bootstrap:'+req.headers.get('CF-Connecting-IP'),5,3600)))return error('Yönetici kurulum denemesi sınırlandı',429);
+  if(!(await throttle(env,'bootstrap:'+req.headers.get('CF-Connecting-IP'),5,3600)))return error('Kurucu doğrulama sınırına ulaşıldı',429);
   const x=await body(req);
-  if(!env.ADMIN_BOOTSTRAP_SECRET||x.bootstrapSecret!==env.ADMIN_BOOTSTRAP_SECRET)return error('Yetkisiz',403);
-  if(user.role==='admin'){
-   const recovered=await env.DB.prepare("INSERT OR IGNORE INTO app_settings(key,value,updated_at) SELECT 'founder_user_id',id,? FROM users WHERE id=? AND role='admin'").bind(now(),user.id).run();
-   if(recovered.meta?.changes)return answer({ok:true});
-   return error('Kurucu zaten belirlenmiş',409);
-  }
-  const [changed]=await env.DB.batch([env.DB.prepare("UPDATE users SET role='admin' WHERE id=? AND NOT EXISTS (SELECT 1 FROM users WHERE role='admin') AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key='founder_user_id')").bind(user.id),env.DB.prepare("INSERT OR IGNORE INTO app_settings(key,value,updated_at) SELECT 'founder_user_id',id,? FROM users WHERE id=? AND role='admin' AND (SELECT COUNT(*) FROM users WHERE role='admin')=1").bind(now(),user.id)]);
-  if(!changed.meta?.changes)return error('Yönetici zaten oluşturulmuş',409);
-  return answer({ok:true});
+  if(!env.ADMIN_BOOTSTRAP_SECRET||x.bootstrapSecret!==env.ADMIN_BOOTSTRAP_SECRET)return error('Geçersiz kurucu anahtarı',403);
+  const existing=await env.DB.prepare("SELECT value FROM app_settings WHERE key='founder_user_id'").first();
+  if(existing&&existing.value!==user.id)return error('Ana kurucu hesabı zaten tanımlı',403);
+  await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO app_settings(key,value,updated_at) VALUES('founder_user_id',?,?)").bind(user.id,now()),
+   env.DB.prepare("UPDATE users SET role='admin' WHERE id=? AND EXISTS(SELECT 1 FROM app_settings WHERE key='founder_user_id' AND value=?)").bind(user.id,user.id)
+  ]);
+  const verified=await env.DB.prepare("SELECT value FROM app_settings WHERE key='founder_user_id'").first();
+  if(verified?.value!==user.id)return error('Ana kurucu hesabı zaten tanımlı',403);
+  return answer({ok:true,isRootFounder:true});
  }
  if(route.startsWith('/admin/')){
   if(user.role!=='admin')return error('Yönetici yetkisi gerekli',403);
@@ -212,6 +213,7 @@ async function main(req,env){
   const extraFounders=await env.DB.prepare("SELECT value FROM app_settings WHERE key LIKE 'founder_member:%'").all();
    const founderIds=new Set([founder?.value,...extraFounders.results.map(r=>r.value)]);
    const isFounder=founderIds.has(user.id);
+   const isRootFounder=founder?.value===user.id;
    if(route==='/admin/founder/visibility'&&req.method==='PUT'){
     if(!isFounder)return error('Yalnızca kurucular kullanabilir',403);
     const x=await body(req);if(typeof x.hidden!=='boolean')return error('Geçersiz görünürlük');
@@ -220,18 +222,19 @@ async function main(req,env){
     else await env.DB.prepare("DELETE FROM app_settings WHERE key=?").bind(key).run();
     return answer({ok:true,hidden:x.hidden});
    }
-   if(route==='/admin/founder/grant'&&req.method==='PUT'){
-    if(!isFounder)return error('Yalnızca kurucular yetki verebilir',403);
+   if(route==='/admin/founder/grant')return error('Kurucu yetkisi panelden verilemez; ana kurucu anahtarı gerekir',403);
+   if(route==='/admin/founder/revoke'&&req.method==='PUT'){
+    if(!isRootFounder)return error('Yalnızca ana kurucu bu yetkiyi kaldırabilir',403);
     const x=await body(req),id=String(x.userId||'');
     if(!/^[a-f0-9-]{36}$/i.test(id))return error('Geçersiz hesap');
-    if(founderIds.has(id))return answer({ok:true});
-    const target=await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(id).first();
+    if(id===founder.value)return error('Ana kurucunun yetkisi kaldırılamaz',403);
+    const target=await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(id).first();
     if(!target)return error('Hesap bulunamadı',404);
     await env.DB.batch([
-     env.DB.prepare("UPDATE users SET role='admin' WHERE id=?").bind(id),
-     env.DB.prepare("INSERT OR IGNORE INTO app_settings(key,value,updated_at) SELECT ?,id,? FROM users WHERE id=?").bind('founder_member:'+id,now(),id)
+      env.DB.prepare("DELETE FROM app_settings WHERE key=? AND value=? AND EXISTS(SELECT 1 FROM app_settings WHERE key='founder_user_id' AND value=?)").bind('founder_member:'+id,id,user.id),
+      env.DB.prepare("DELETE FROM app_settings WHERE key=? AND EXISTS(SELECT 1 FROM app_settings WHERE key='founder_user_id' AND value=?)").bind('founder_hidden:'+id,user.id)
     ]);
-    return answer({ok:true});
+    return answer({ok:true,role:'admin'});
    }
   if(route==='/admin/users'&&req.method==='GET'){
    // Never expose password hashes, salts, session tokens or API secrets.
@@ -250,8 +253,8 @@ async function main(req,env){
 
    return answer({users:rows.results.map(u=>{
     const v=stats.get(u.id)||{};
-    return {...safeUser(u),photo:photos.get(u.id)||'',isFounder:founderIds.has(u.id),createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
-   }),total:count.count,accountManagement:true,isFounder,founderHidden:isFounder&&!!(await env.DB.prepare('SELECT key FROM app_settings WHERE key=?').bind('founder_hidden:'+user.id).first())});
+    return {...safeUser(u),photo:photos.get(u.id)||'',isFounder:founderIds.has(u.id),isRootFounder:founder?.value===u.id,createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
+   }),total:count.count,accountManagement:true,isFounder,isRootFounder,founderHidden:isFounder&&!!(await env.DB.prepare('SELECT key FROM app_settings WHERE key=?').bind('founder_hidden:'+user.id).first())});
   }
   if(route==='/admin/users/badges'){
    const x=req.method==='GET'?{userId:url.searchParams.get('userId')}:await body(req),id=String(x.userId||'');
