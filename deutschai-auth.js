@@ -312,6 +312,24 @@
   @keyframes mayaShortIntro{from{opacity:0;transform:translateY(5px) scale(.94)}to{opacity:1;transform:none}}
   @media(prefers-reduced-motion:reduce){html body #da-auth-screen .da-login-modern :is(.da-hero-maya,.da-welcome-bubble span){animation:none!important}}
   `;document.head.append(compactIntro);
+  const mayaPrivacyVersion='2026-12-01-v1';
+  function mayaPrivacyNotice(){
+    return new Promise(resolve=>{
+      const dialog=document.createElement('dialog');dialog.className='maya-privacy-dialog';dialog.setAttribute('aria-labelledby','maya-privacy-title');
+      dialog.innerHTML='<header><small>MAYA AI · GİZLİLİK</small><h2 id="maya-privacy-title">Kişisel verilerin hakkında</h2><p>Kayıt öncesi KVKK aydınlatması</p></header><div class="maya-privacy-scroll" tabindex="0"><h3>Hangi veriler işlenir?</h3><p>Ad, soyad, kullanıcı adı, e-posta, parola özeti, profil fotoğrafı ve isteğe bağlı profil bilgileri; ders, sınav, öğrenme hedefi, cevap, rozet, çalışma süresi, giriş ve güvenlik kayıtları.</p><h3>Ne için ve nasıl?</h3><p>Bilgiler kayıt formlarından, uygulama etkinliklerinden ve öğrenme oturumlarından elektronik olarak alınır. Hesabı oluşturmak ve hizmeti sunmak için sözleşmenin kurulması veya ifasıyla doğrudan ilgili gerekli veriler; oturum güvenliği ve kötüye kullanımın önlenmesi için temel haklarına zarar vermemek koşuluyla meşru menfaat kapsamında gerekli veriler işlenir. İsteğe bağlı sesli özellik ayrı izin gerektirir.</p><h3>Kimler erişebilir?</h3><p>Yetkili yöneticiler hesap bilgilerini ve çalışma kayıtlarını yönetebilir. Görünen ad, fotoğraf, seviye ve rozetler giriş yapmış topluluk üyelerine gösterilir. Hesap ve öğrenme verileri Cloudflare altyapısında saklanır. Yapay zekâ yanıtları için ilgili eğitim girdileri Google Gemini hizmetine gönderilebilir.</p><h3>Mikrofon ve ses</h3><p>Kayıt sırasında mikrofon açılmaz. Sesli asistanı veya konuşma alıştırmasını başlatırsan cihaz izni istenir. Ses ve konuşma dökümleri yanıt üretmek için Google Gemini ile işlenebilir; öğrenme tercihleri, ilerleme ve kısa eğitim notları hesabında saklanabilir. Ham sesin sağlayıcı tarafındaki saklama koşulları ayrıca doğrulanmalıdır. Sesli özelliği kullanmak zorunda değilsin.</p><h3>Yurt dışı aktarımı ve saklama</h3><p>Cloudflare ve Google altyapıları nedeniyle veriler Türkiye dışında işlenebilir. Aktarım mekanizması ve kesin saklama süreleri hizmet sağlayıcı koşullarıyla birlikte veri sorumlusu tarafından belirlenmelidir.</p><h3>KVKK kapsamındaki hakların</h3><p>Kanunun 11. maddesi uyarınca verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, işleme amacı ve alıcıları öğrenme, düzeltme, şartları oluştuğunda silme/yok etme, üçüncü kişilere bildirim, otomatik analiz sonucuna itiraz ve zararın giderilmesini isteme hakların bulunur.</p><h3>Veri sorumlusu ve başvuru</h3><p>Maya AI işletmecisinin yasal kimliği ve KVKK başvuru adresi henüz doğrulanmamıştır. Bu metin taslak niteliğindedir; işletmeci tarafından tamamlanmalıdır.</p><small>Sürüm: '+mayaPrivacyVersion+'</small></div><label class="maya-privacy-check"><input type="checkbox" id="maya-privacy-read"> <span>Aydınlatma metnini okudum ve kişisel verilerimin işlenmesi hakkında bilgilendirildim.</span></label><footer><button type="button" data-privacy-cancel>Geri dön</button><button type="button" data-privacy-next disabled>Devam et</button></footer>';
+      document.body.append(dialog);const check=dialog.querySelector('#maya-privacy-read'),next=dialog.querySelector('[data-privacy-next]');
+      check.onchange=()=>next.disabled=!check.checked;
+      let done=false;const finish=value=>{if(done)return;done=true;dialog.close();dialog.remove();resolve(value)};
+      next.onclick=()=>{if(check.checked)finish(true)};dialog.querySelector('[data-privacy-cancel]').onclick=()=>finish(false);dialog.addEventListener('cancel',e=>{e.preventDefault();finish(false)});dialog.showModal();
+    });
+  }
+  const mayaPrivacyStyle=document.createElement('style');mayaPrivacyStyle.textContent=`
+  .maya-privacy-dialog{box-sizing:border-box;width:min(540px,calc(100vw - 28px));max-height:88dvh;padding:22px;border:1px solid #ad93ef66;border-radius:24px;background:var(--paper,#19172a);color:var(--ink,#f1ebff);box-shadow:0 20px 90px #0007;overflow:auto}
+  .maya-privacy-dialog::backdrop{background:#090715b8;backdrop-filter:blur(8px)}
+  .maya-privacy-dialog header small{color:#ac95ed;font-size:11px;letter-spacing:.13em}.maya-privacy-dialog h2{font-size:23px;margin:8px 0}.maya-privacy-dialog header p{font-size:13px;opacity:.8;margin:0 0 15px}
+  .maya-privacy-scroll{max-height:42dvh;overflow:auto;padding:14px;border:1px solid #ac95ed35;border-radius:14px;font-size:13px;line-height:1.65;overscroll-behavior:contain}.maya-privacy-scroll h3{font-size:14px;margin:12px 0 4px}.maya-privacy-scroll p{margin:0 0 9px}.maya-privacy-check{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;margin:16px 0}.maya-privacy-check input{accent-color:#8f70e5;flex:none;width:19px;height:19px}
+  .maya-privacy-dialog footer{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.maya-privacy-dialog footer button{border:1px solid #a68be966;border-radius:12px;padding:12px;background:transparent;color:inherit;font-weight:650;cursor:pointer}.maya-privacy-dialog footer button[data-privacy-next]{background:#7855d2;color:white}.maya-privacy-dialog footer button:disabled{opacity:.4;cursor:default}
+  `;document.head.append(mayaPrivacyStyle);
   function show(mode='login',message='') {
     const screen=overlay();
     if (!origin) {
@@ -346,6 +364,10 @@
       const submit=screen.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;const original=submit.innerHTML;submit.textContent=mode==='login'?'Giriş yapılıyor…':'Hesap oluşturuluyor…';form.setAttribute('aria-busy','true');screen.querySelector('.da-error').textContent='';
       const fields=Object.fromEntries(new FormData(form));
       try {
+        if(mode==='register'){
+          if(!await mayaPrivacyNotice()){submit.disabled=false;submit.innerHTML=original;form.removeAttribute('aria-busy');return}
+          fields.privacyNoticeRead=true;fields.privacyNoticeVersion=mayaPrivacyVersion;
+        }
         auth=await request('/auth/'+(mode==='login'?'login':'register'),{method:'POST',body:JSON.stringify(fields)});
         if(mode==='login'&&form.querySelector('#da-remember-login')?.checked){put(rememberKey,'1');rememberUsername(auth?.user?.username);}else{del(rememberKey);del(usernameKey);}
         auth.expiresAt=Date.now()+Math.min(7*86400,Number(auth.expiresIn)||7*86400)*1000;
