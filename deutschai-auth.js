@@ -478,8 +478,8 @@
           const title=document.createElement('strong');title.textContent=(u.firstName||'')+' '+(u.lastName||'')+' · @'+u.username+(u.isFounder?' · 👑 Kurucu':'');
           const meta=document.createElement('small');meta.textContent=(u.email||'')+' · '+(u.createdAt?new Date(u.createdAt*1000).toLocaleDateString('tr-TR'):'Tarih yok');
           const summary=document.createElement('div');summary.className='da-admin-user-extra';
-          for(const value of ['Son 7 gün: '+minutes(u.last7Seconds),'Toplam: '+minutes(u.totalSeconds),'Ziyaret günleri: '+u.visitedDays,'Son giriş/ziyaret: '+(u.lastVisit||'Yok')]){
-            const chip=document.createElement('span');chip.textContent=value;summary.append(chip);
+          for(const [label,value] of [['Son 7 gün',minutes(u.last7Seconds)],['Toplam süre',minutes(u.totalSeconds)],['Ziyaret günü',u.visitedDays??0],['Son ziyaret',u.lastVisit||'Yok']]){
+            const chip=document.createElement('div');chip.className='da-admin-mini-stat';const k=document.createElement('small');k.textContent=label;const v=document.createElement('strong');v.textContent=value;chip.append(k,v);summary.append(chip);
           }
           const historyBtn=document.createElement('button');historyBtn.type='button';historyBtn.textContent='Son 30 günü göster';
           historyBtn.style.marginTop='8px';
@@ -516,6 +516,7 @@
             const option=document.createElement('option');option.value=v;option.textContent=label;option.selected=v===u.role;select.append(option);
           }
           if(u.id===auth.user.id||u.isFounder||data.isFounder===false)select.disabled=true;
+          if(u.isFounder){select.replaceChildren(new Option('Kurucu','admin',true,true));}
           select.onchange=async()=>{
             const next=select.value;
             if(!confirm('@'+u.username+' hesabının rolü '+(next==='admin'?'yönetici':'öğrenci')+' olarak değiştirilsin mi? Kullanıcının oturumu kapatılır.')){select.value=u.role;return}
@@ -554,8 +555,8 @@
           open.onclick=()=>{
             detailHost.replaceChildren();
             const head=document.createElement('div');head.className='da-admin-detail-head';const avatar=face.cloneNode(true);head.append(avatar,details);
-            const stats=document.createElement('section');stats.className='da-admin-detail-section';const h=document.createElement('h2');h.textContent='Çalışma bilgileri';stats.append(h,summary,historyBtn,activity);
-            const manage=document.createElement('section');manage.className='da-admin-detail-section';const mh=document.createElement('h2');mh.textContent='Hesap işlemleri';manage.append(mh,actions);
+            const stats=document.createElement('section');stats.className='da-admin-detail-section da-admin-study-detail';const h=document.createElement('h2');h.textContent='Çalışma bilgileri';stats.append(h,summary,historyBtn,activity);
+            const manage=document.createElement('section');manage.className='da-admin-detail-section da-admin-manage-detail';const mh=document.createElement('h2');mh.textContent='Hesap işlemleri';manage.append(mh,actions);
             detailHost.append(head,stats,manage);showTab('detail');
           };
         }
@@ -813,6 +814,43 @@
       body #da-auth-screen .da-admin-aurora .da-admin-detail-section{padding:18px 0}
       body #da-auth-screen .da-admin-aurora .da-admin-actions{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}
       @media(max-width:600px){.da-admin-identity{grid-template-columns:minmax(0,1fr)}.da-admin-aurora .da-admin-detail-head{flex-direction:column}.da-admin-aurora .da-admin-user-info{width:100%}body #da-auth-screen .da-admin-aurora .da-admin-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* Aurora administration: final scoped overrides, loaded after legacy styles. */
+html body #da-auth-screen .da-admin-studio.da-admin-aurora{box-sizing:border-box!important;padding:22px!important;background:var(--bg,#13121f)!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-tabs{position:sticky;top:0;display:flex!important;gap:5px!important;padding:5px!important;border:1px solid var(--line)!important;border-radius:15px!important;background:var(--paper,#201d30)!important;margin:0 0 18px!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-tabs button{border:0!important;border-radius:10px!important;padding:10px 8px!important;font-size:13px!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-tabs button[aria-pressed=true]{background:#a38bf32a!important;color:var(--ink)!important;border:0!important}
+html body #da-auth-screen .da-admin-aurora #da-admin-detail-content{display:grid;gap:14px;margin-top:14px;min-width:0}
+html body #da-auth-screen .da-admin-aurora .da-admin-detail-head{margin:0!important;padding:16px!important;display:flex;flex-direction:row;gap:12px;border-radius:20px!important;border:1px solid var(--line)!important;background:#a990ff09!important;box-shadow:none!important;min-width:0}
+html body #da-auth-screen .da-admin-aurora .da-admin-user-info{min-width:0;flex:1;width:auto!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-user-info>strong{font-size:14px;overflow-wrap:anywhere}
+html body #da-auth-screen .da-admin-aurora .da-admin-person-avatar{width:44px;height:44px;border-radius:15px;background:#9b83f326;color:var(--ink)}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:10px 0 0}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity>div{padding:7px 0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity dt{font-size:10px;margin-bottom:3px}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity dd{font-size:12px;overflow-wrap:anywhere}
+html body #da-auth-screen .da-admin-aurora .da-admin-detail-section{min-width:0;margin:0!important;padding:16px!important;border:1px solid var(--line)!important;border-radius:20px!important;background:#a990ff08!important;box-shadow:none!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-detail-section h2{font-size:16px!important;margin:0 0 14px!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-user-extra{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+.da-admin-mini-stat{display:grid;gap:6px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:13px;background:#a990ff09}
+.da-admin-mini-stat small{font-size:11px}.da-admin-mini-stat strong{font-size:15px;font-weight:650;overflow-wrap:anywhere;letter-spacing:-.025em}
+html body #da-auth-screen .da-admin-aurora .da-admin-actions{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px!important;max-width:none!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-actions :is(button,select){min-height:43px;border-radius:12px!important;padding:10px 12px!important;font-size:13px!important;text-align:left}
+html body #da-auth-screen .da-admin-aurora #da-admin-detail-back{font-size:12px;padding:8px 12px;border-radius:10px!important}
+html body #da-auth-screen .da-profile-aurora .c1-profile-level-tag{position:static!important;align-self:center!important;justify-self:end!important;display:inline-flex!important;align-items:center;justify-content:center;font-size:12px!important;font-weight:650!important;line-height:1.2!important;padding:5px 8px!important;border-radius:8px!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;box-shadow:none!important}
+html body #da-auth-screen .da-profile-aurora .da-profile-level>h2{font-size:18px!important;line-height:1.25!important}
+@media(min-width:850px){
+html body #da-auth-screen .da-admin-studio.da-admin-aurora{width:min(1200px,96vw)!important;height:auto!important;max-height:94dvh!important;border:1px solid var(--line)!important;border-radius:24px!important;padding:28px!important}
+html body #da-auth-screen .da-admin-aurora #da-admin-detail-content{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:16px}
+html body #da-auth-screen .da-admin-aurora .da-admin-detail-head{grid-row:span 2}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity>div{padding:10px;border:1px solid var(--line);border-radius:10px}
+html body #da-auth-screen .da-admin-aurora .da-admin-toolbar{grid-template-columns:minmax(0,1fr) auto auto!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-toolbar select{grid-column:auto!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-person-name{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr);align-items:center;gap:12px}
+html body #da-auth-screen .da-admin-aurora .da-admin-person-name small{margin:0}
+}
+@media(max-width:600px){html body #da-auth-screen .da-admin-studio.da-admin-aurora{padding:16px!important;height:100dvh!important;border-radius:0!important}html body #da-auth-screen .da-admin-aurora .da-admin-heading h1{font-size:25px!important}html body #da-auth-screen .da-admin-aurora .da-admin-detail-section{padding:13px!important}.da-admin-mini-stat strong{font-size:14px}}
     `;document.head.append(style);
     function avatar(photo,name){const s=document.createElement('span');s.className='da-profile-avatar';if(validPhoto(photo)){const img=document.createElement('img');img.src=photo;img.alt='';s.append(img)}else{s.textContent=(name||'?').trim().slice(0,2).toLocaleUpperCase('tr')}return s}
     function refresh(){const p=read(key);const label=document.createElement('span');label.className='da-profile-label';label.textContent=p.displayName||auth.user.firstName;b.setAttribute('aria-label',label.textContent+' · Profilim');const measured=measuredLevel();b.replaceChildren(avatar(p.photo,auth.user.firstName),label);if(measured){const tag=document.createElement('span');tag.className='da-level-tag';tag.textContent=measured.level;tag.title=measured.provisional?'Geçici seviye tahmini':'Seviye tespit sonucu';b.append(tag)}else b.append(document.createTextNode('▾'))}
