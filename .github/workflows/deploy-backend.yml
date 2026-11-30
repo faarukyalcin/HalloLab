@@ -97,7 +97,7 @@ jobs:
           TEST_PASS=$(openssl rand -hex 18)
           cleanup() { wrangler d1 execute DB --remote --command="DELETE FROM users WHERE username='$TEST_USER'" >/dev/null 2>&1 || true; }
           trap cleanup EXIT
-          REGISTER_PAYLOAD=$(printf '{"username":"%s","password":"%s","firstName":"Test","lastName":"User","email":"%s@example.invalid"}' "$TEST_USER" "$TEST_PASS" "$TEST_USER")
+          REGISTER_PAYLOAD=$(printf '{"username":"%s","password":"%s","firstName":"Test","lastName":"User","email":"%s@example.invalid","privacyNoticeRead":true,"privacyNoticeVersion":"2026-12-01-v1"}' "$TEST_USER" "$TEST_PASS" "$TEST_USER")
           STATUS=$(curl --max-time 30 -sS -o /tmp/register-result.json -w '%{http_code}' -H 'Content-Type: application/json' -X POST -d "$REGISTER_PAYLOAD" "$WORKER_URL/auth/register")
           test "$STATUS" = '200' || { echo "Registration test failed (HTTP $STATUS); frontend remains disconnected"; exit 1; }
           LOGIN_PAYLOAD=$(printf '{"username":"%s","password":"%s"}' "$TEST_USER" "$TEST_PASS")
