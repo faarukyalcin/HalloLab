@@ -525,6 +525,16 @@
           };
           const actions=document.createElement('div');actions.className='da-admin-actions';
           actions.append(select);
+          if(data.isFounder===true&&!u.isFounder&&u.id!==auth.user.id){
+            const grant=document.createElement('button');grant.type='button';grant.textContent='Kurucu yetkisi ver';
+            grant.onclick=async()=>{if(!confirm('@'+u.username+' hesabına tam kurucu yetkisi verilsin mi? Bu yetki panelden geri alınamaz.'))return;grant.disabled=true;try{await request('/admin/founder/grant',{method:'PUT',body:JSON.stringify({userId:u.id})});await load();showTab('accounts')}catch(err){alert(err.message);grant.disabled=false}};
+            actions.append(grant);
+          }
+          if(data.isFounder===true&&u.id===auth.user.id){
+            const hide=document.createElement('button');hide.type='button';hide.textContent=data.founderHidden?'Kuruculuğumu göster':'Kuruculuğumu gizle';
+            hide.onclick=async()=>{hide.disabled=true;try{await request('/admin/founder/visibility',{method:'PUT',body:JSON.stringify({hidden:!data.founderHidden})});await load();showTab('accounts')}catch(err){alert(err.message);hide.disabled=false}};
+            actions.append(hide);
+          }
           if(data.accountManagement){
             if(u.role==='user'){
               const reset=document.createElement('button');reset.type='button';reset.textContent='Parolayı sıfırla';
