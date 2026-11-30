@@ -95,7 +95,7 @@ html body .app.study-app #view .maya-overview .maya-search input[type='search'] 
   background: #100f1a !important; color: var(--maya-text); box-shadow: none;
 }
 .maya-overview .hl-search-results { background: #211a32; }
-:is(.maya-overview,.maya-study-frame) :is(.maya-phone-greeting,.maya-phone-menu,.maya-mobile,.maya-dock) { display: none; }
+:is(.maya-overview,.maya-study-frame) :is(.maya-phone-greeting,.maya-mobile,.maya-dock) { display: none; }
 
 .maya-desktop { grid-area: desktop; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 15px; align-items: start; }
 .maya-column { display: grid; gap: 15px; min-width: 0; }
@@ -140,20 +140,58 @@ html body .app.study-app #view .maya-overview .maya-search input[type='search'] 
 .maya-lesson progress::-webkit-progress-bar { background: #241636; border-radius: 10px; }
 .maya-lesson progress::-webkit-progress-value { background: #dac6fe; border-radius: 10px; }
 .maya-lesson progress::-moz-progress-bar { background: #dac6fe; border-radius: 10px; }
-.maya-welcome { min-height: 232px; display: grid; align-content: space-between; gap: 14px; background: radial-gradient(ellipse at 6% 0%,#432857,transparent 70%), var(--maya-panel); }
-.maya-welcome p { margin-top: 6px; }
-.maya-welcome-art { position: relative; isolation: isolate; justify-self: end; display: grid; place-items: center; width: 135px; height: 96px; }
-.maya-welcome-art i { position: absolute; inset: -5px -8px; border-radius: 50%; background: radial-gradient(ellipse, #744cc867, transparent 67%); transform: rotate(-19deg); }
-.maya-welcome-art::after { content: ''; position: absolute; z-index: -1; inset: 5% -5% 14%; border: 1px solid #9e7de54d; border-radius: 50%; transform: rotate(-27deg); }
-.maya-welcome-art img { position: relative; width: 85px; filter: drop-shadow(0 7px 17px #a269f075); }
-.maya-tutor { display: grid; gap: 15px; background: radial-gradient(ellipse at 94% 100%,#382054,transparent 72%), var(--maya-panel); }
-.maya-tutor .maya-orb { width: 104px; margin: 11px auto; }
-.maya-tutor p { text-align: center; font-size: .91rem; }
-.maya-prompts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
-.maya-overview .maya-prompts button { font-size: .83rem; padding-inline: 4px; }
-.maya-overview .maya-ask { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid #77559b; border-radius: 24px; background: linear-gradient(110deg,#4c2a76,#60358b); text-align: left; }
-.maya-ask span { flex: 1; }
-.maya-ask svg:last-child { opacity: .7; }
+.maya-spotlight {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(180px,30%);
+  grid-template-areas: 'copy orb' 'controls orb';
+  align-content: center;
+  align-items: center;
+  gap: 16px 24px;
+  padding: clamp(22px,2.5vw,37px);
+  background: radial-gradient(ellipse at 83% 42%,color-mix(in srgb,var(--maya-accent) 27%,transparent),transparent 55%),var(--maya-panel);
+  border-color: color-mix(in srgb,var(--maya-accent) 41%,var(--maya-line));
+  overflow: hidden;
+}
+.maya-spotlight-copy { grid-area: copy; display: grid; gap: 5px; }
+.maya-overview .maya-spotlight-name { display: flex; align-items: center; gap: 7px; color: var(--maya-accent-text); font-weight: 720; font-size: .91rem; }
+.maya-spotlight-name svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.maya-spotlight h2 { font-size: clamp(1.95rem,3.1vw,3.4rem); letter-spacing: -.043em; line-height: 1.1; }
+.maya-spotlight-copy > p:last-child { margin-top: 3px; }
+.maya-spotlight-art { grid-area: orb; position: relative; isolation: isolate; display: grid; place-items: center; min-height: 158px; }
+.maya-spotlight-art .maya-orb { width: clamp(105px,12vw,179px); }
+.maya-spotlight-light { position: absolute; inset: -40% -20%; z-index: -1; background: radial-gradient(ellipse,#b58cff55,transparent 62%); opacity: .64; }
+@media(prefers-reduced-motion: no-preference) {
+  .maya-spotlight-light { animation: maya-welcome-light 1.4s ease-out both; }
+  body:has(#maya-launch:not(.maya-leave),#da-auth-screen:not([hidden])) .maya-spotlight-light { animation-play-state: paused; }
+  @keyframes maya-welcome-light { 0% { opacity: .27; transform: scale(.78); } 40% { opacity: 1; transform: scale(1.12); } 100% { opacity: .64; transform: scale(1); } }
+}
+.maya-spotlight-controls { grid-area: controls; display: grid; gap: 10px; min-width: 0; }
+.maya-chat-form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; padding: 5px; border: 1px solid var(--maya-line); border-radius: 17px; background: var(--maya-inset); }
+html body .app.study-app #view .maya-chat-form input[type='text'] { min-width: 0; width: 100%; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 11px; box-shadow: none; }
+.maya-chat-form button, .maya-spotlight-actions button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--maya-line); border-radius: 12px; background: var(--maya-raised); font-size: .87rem; }
+.maya-chat-form button { background: var(--maya-action); color: var(--maya-on-accent); border-color: transparent; font-weight: 680; }
+.maya-spotlight-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.maya-spotlight-actions .maya-ask { color: var(--maya-accent-text); border-color: var(--maya-accent); }
+.maya-spotlight-actions button svg, .maya-chat-form button svg { width: 18px; height: 18px; }
+.maya-chat-log { display: grid; align-content: start; gap: 5px; max-height: 225px; overflow: auto; padding: 9px; border: 1px solid var(--maya-line); border-radius: 14px; background: var(--maya-inset); }
+.maya-overview .maya-chat-log p { padding: 7px 9px; border-radius: 8px; background: var(--maya-raised); color: var(--maya-text); font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.maya-chat-log strong { display: block; color: var(--maya-accent-text); font-size: .8rem; }
+.maya-chat-status { font-size: .85rem; }
+
+.maya-chart { display: grid; gap: 10px; }
+.maya-chart header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.maya-chart h2 { font-size: 1.11rem; }
+html body .app.study-app #view .maya-chart select { width: auto; max-width: 54%; min-height: 36px; padding: 4px 8px; border: 1px solid #403650; border-radius: 12px; background: #12101e; color: var(--maya-text); font-size: .82rem; }
+.maya-chart-body { display: grid; grid-template-columns: 22px minmax(0,1fr); gap: 6px; }
+.maya-chart-scale { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 17px; color: #aaa4c4; font-size: .72rem; }
+.maya-bars { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 6px; list-style: none; padding: 0; }
+.maya-bars li { display: grid; grid-template-rows: 126px auto; gap: 4px; text-align: center; min-width: 0; }
+.maya-track { display: flex; align-items: end; overflow: hidden; border-radius: 10px; background: #1c1b37; }
+.maya-track i { display: block; width: 100%; height: var(--maya-bar); border-radius: 9px 9px 0 0; background: linear-gradient(#6555c0,#353173); }
+.is-today .maya-track { box-shadow: inset 0 0 0 1px #7b68e77a; }
+.is-today .maya-track i { background: repeating-linear-gradient(140deg,#7664f4,#7664f4 5px,#8676fb 5px,#8676fb 8px); }
+.maya-chart-day { color: #c2bbd7; font-size: .72rem; overflow: hidden; }
 
 body #da-felcan-float .da-felcan-logo { width: 40px; height: 40px; }
 #da-felcan-float:is([data-voice='speaking'],[data-voice='listening'],[data-voice='connecting']) .da-felcan-logo { animation: maya-float 1.2s ease-in-out infinite; }
@@ -163,10 +201,7 @@ body #da-felcan-float .da-felcan-logo { width: 40px; height: 40px; }
   body:has(.study-app) #mobile-more-menu.open { display: block; position: fixed; inset: 0; z-index: 999; }
   body:has(.study-app) #mobile-more-menu .mobile-more-dismiss { position: absolute; inset: 0; width: 100%; border: 0; background: #08061191; }
   body:has(.study-app) #mobile-more-menu .mobile-more-sheet { position: absolute; left: clamp(90px,8vw,155px); bottom: 28px; width: min(360px,85vw); max-height: calc(100dvh - 56px); overflow: auto; padding: 14px; border: 1px solid #514264; border-radius: 20px; background: #21192e; color: #f7f3ff; }
-  body:has(.study-app) #mobile-more-menu .mobile-menu-group { display: grid; gap: 4px; margin-bottom: 10px; }
-  body:has(.study-app) #mobile-more-menu .mobile-menu-group small { color: #c1b9d2; }
   body:has(.study-app) #mobile-more-menu :is([data-page],.mobile-shortcut-edit) { display: flex; width: 100%; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid #443958; border-radius: 9px; background: #ffffff08; color: inherit; text-align: left; cursor: pointer; }
-  body:has(.study-app) #mobile-more-menu .mobile-shortcut-edit[aria-expanded] { display: none; }
   body:has(.study-app) #mobile-more-menu svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.6; }
 }
 
@@ -181,8 +216,8 @@ body #da-felcan-float .da-felcan-logo { width: 40px; height: 40px; }
   .maya-phone-greeting span { color: var(--maya-muted); font-size: .82rem; }
   .maya-phone-greeting strong { font-size: .98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .maya-phone-greeting::before { content: ''; position: absolute; top: max(14px,env(safe-area-inset-top,0px)); left: 0; width: 42px; height: 42px; border-radius: 50%; background: #1b172c url('./favicon.svg?v=maya-1') center / 28px no-repeat; }
-  :is(.maya-overview,.maya-study-frame) .maya-topbar .maya-phone-menu, .maya-toolbar .study-tools .hl-search-toggle { display: grid; }
-  .maya-toolbar .study-tools .hl-search-toggle, .maya-toolbar .hl-phone-updates summary, .maya-toolbar .maya-phone-menu { background: #0e0e1b; color: #f5f0ff; border-color: #39334b; }
+  .maya-toolbar .study-tools .hl-search-toggle { display: grid; }
+  .maya-toolbar .study-tools .hl-search-toggle, .maya-toolbar .hl-phone-updates summary { background: #0e0e1b; color: #f5f0ff; border-color: #39334b; }
   .maya-toolbar .hl-search-toggle { order: -1; }
   .maya-toolbar #theme-picker { display: none; }
   .maya-toolbar #theme-picker:has(details[open]) { display: block; position: absolute; right: 0; top: 48px; z-index: 11; }
@@ -205,24 +240,10 @@ body #da-felcan-float .da-felcan-logo { width: 40px; height: 40px; }
   .maya-learning-card > span:not(.maya-skill-score) { max-width: 17ch; color: #c3bfd7; font-size: .78rem; line-height: 1.25; }
   .maya-learning-card .maya-skill-score { position: absolute; top: 8px; right: 8px; width: 29px; background: conic-gradient(#9f8bfa var(--maya-percent),#655887 0); font-size: .62rem; color: #f2ebff; }
   .maya-skill-score::before { inset: 2px; }
-  .maya-chart { display: grid; gap: 10px; }
-  .maya-chart header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .maya-chart h2 { font-size: 1.11rem; }
-  html body .app.study-app #view .maya-chart select { width: auto; max-width: 54%; min-height: 36px; padding: 4px 8px; border: 1px solid #403650; border-radius: 12px; background: #12101e; color: var(--maya-text); font-size: .82rem; }
-  .maya-chart-body { display: grid; grid-template-columns: 22px minmax(0,1fr); gap: 6px; }
-  .maya-chart-scale { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 17px; color: #aaa4c4; font-size: .72rem; }
-  .maya-bars { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 6px; list-style: none; padding: 0; }
-  .maya-bars li { display: grid; grid-template-rows: 126px auto; gap: 4px; text-align: center; min-width: 0; }
-  .maya-track { display: flex; align-items: end; overflow: hidden; border-radius: 10px; background: #1c1b37; }
-  .maya-track i { display: block; width: 100%; height: var(--maya-bar); border-radius: 9px 9px 0 0; background: linear-gradient(#6555c0,#353173); }
-  .is-today .maya-track { box-shadow: inset 0 0 0 1px #7b68e77a; }
-  .is-today .maya-track i { background: repeating-linear-gradient(140deg,#7664f4,#7664f4 5px,#8676fb 5px,#8676fb 8px); }
-  .maya-chart-day { color: #c2bbd7; font-size: .72rem; overflow: hidden; }
   :is(.maya-overview,.maya-study-frame) .maya-dock { position: fixed; z-index: 30; bottom: calc(9px + env(safe-area-inset-bottom,0px)); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1.28fr 1fr 47px 1fr 1fr; gap: 4px; width: min(482px,calc(100% - 22px)); min-height: 62px; padding: 5px; border: 1px solid #52466d; border-radius: 34px; background: linear-gradient(116deg,#171424f5,#242044f5); box-shadow: 0 6px 30px #070611b3; backdrop-filter: blur(15px); }
   .maya-dock button { justify-self: center; align-content: center; width: 100%; max-width: 85px; height: 48px; min-width: 0; gap: 2px; padding: 3px; border-color: #4c406657; border-radius: 29px; background: transparent; font-size: .68rem; line-height: 1.05; }
   .maya-dock button[aria-current='page'] { background: #f5efff; color: #221733; font-weight: 700; }
   .maya-dock button span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .maya-dock button[data-maya-route='live'] { height: 47px; width: 47px; padding: 2px; border: 1px solid #9d81fa; background: #312053; box-shadow: 0 0 14px #a16aff67; }
   .maya-dock button img { width: 35px; display: block; }
-  body:has(.study-app) #mobile-more-menu .mobile-shortcut-edit[aria-expanded] { display: flex !important; }
 }

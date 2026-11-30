@@ -24,6 +24,7 @@
 
   const quizFormat = "Her soruda question, options (metin dizisi), answer (sıfır tabanlı doğru seçenek), explanation ve level alanları olsun.";
   const taskFormats = {
+    chat: 'Yalnızca reply alanında kısa, doğal bir Almanca öğretmeni cevabı ver.',
     diagnostic: "title, intro ve questions alanları olsun. " + quizFormat,
     diagnosticGrade: "recommendedLevel, confidence (0–1), focusAreas (dizi), rationaleTr alanları olsun.",
     evaluate: "score (0–100), estimatedLevel, feedbackTr, strengths, corrections, weakTopics, nextExercise alanları olsun.",

@@ -85,7 +85,7 @@ body .maya-study-frame:not([hidden]) ~ #view > .top h1 { display:none; }
 body .maya-study-frame:not([hidden]) ~ #view > .top { padding-block:0 12px; margin:0; min-height:0; }
 .maya-topbar, .maya-rail, .maya-dock { color:var(--maya-text); }
 .maya-topbar .maya-toolbar :is(summary,.hl-search-toggle,#da-account-action),
-.maya-rail button:not(.maya-brand), .maya-topbar button.maya-phone-menu {
+.maya-rail button:not(.maya-brand) {
   background:var(--maya-raised);
   border-color:var(--maya-line);
 }
@@ -105,10 +105,9 @@ body :is(.maya-toolbar .hl-phone-popover,.study-popup) {
 .maya-toolbar .hl-phone-popover button { background:var(--maya-raised); }
 html body .app.study-app #view .maya-overview .maya-search input[type='search'] { background:var(--maya-inset) !important; }
 .maya-overview .hl-search-results { background:var(--maya-surface); }
-.maya-overview :is(.maya-metrics,.maya-level,.maya-welcome,.maya-tutor,.maya-calendar) { background:var(--maya-highlight); }
+.maya-overview :is(.maya-metrics,.maya-level,.maya-calendar) { background:var(--maya-highlight); }
 .maya-overview .maya-lesson { background:var(--maya-action); color:var(--maya-on-accent); border-color:var(--maya-accent); }
 .maya-lesson p { color:#f0e7ff; }
-.maya-overview .maya-ask { background:var(--maya-action); color:var(--maya-on-accent); }
 .maya-progress-ring { background:conic-gradient(var(--maya-accent) var(--maya-percent),var(--maya-line) 0); }
 .maya-progress-ring::before { background:var(--maya-inset); }
 .maya-overview .maya-days button[aria-pressed='true'] { background:var(--maya-accent-text); color:var(--maya-base); border-color:var(--maya-accent-text); }
@@ -164,19 +163,50 @@ body #view button:disabled, body #da-auth-screen button:disabled { opacity:.58; 
 
 /* A single menu surface on every route. */
 html body #mobile-more-menu .mobile-more-sheet {
-  width:min(330px,calc(100vw - 28px));
+  width:min(344px,calc(100vw - 26px)) !important;
+  padding:10px !important;
   background:var(--maya-panel) !important;
   color:var(--maya-text) !important;
   border:1px solid var(--maya-line) !important;
-  border-radius:24px !important;
+  border-radius:20px !important;
   box-shadow:0 16px 50px #07061065 !important;
 }
-body #mobile-more-menu .mobile-menu-group > button:is([aria-current='page'],:hover,:focus-visible) { background:var(--maya-raised) !important; }
-body #mobile-more-menu .mobile-menu-group .study-icon, body #mobile-more-menu .mobile-shortcut-edit { color:var(--maya-accent-text); }
-@media(min-width:370px) {
-  html body #mobile-more-menu .mobile-more-links { grid-template-columns:repeat(2,minmax(0,1fr)) !important; align-items:start; }
-  html body #mobile-more-menu .mobile-menu-group > button { align-items:center; gap:7px; padding-inline:6px !important; }
-  html body #mobile-more-menu .mobile-menu-group .study-route-label { white-space:normal; }
+html body #mobile-more-menu .mobile-more-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 0 8px; margin:0 0 7px; border-bottom:1px solid var(--maya-line); }
+html body #mobile-more-menu .mobile-more-heading h2 { margin:0 0 0 4px; color:var(--maya-text); font-size:1rem; }
+.maya-menu-actions { display:flex; align-items:center; gap:5px; }
+html body #mobile-more-menu :is(.maya-menu-actions,.maya-menu-footer,.maya-shortcut-footer) button {
+  padding:5px 9px; min-height:36px; border:1px solid var(--maya-line); border-radius:10px;
+  background:var(--maya-inset); color:var(--maya-text); font:600 .82rem system-ui; cursor:pointer;
+}
+html body #mobile-more-menu [data-close-menu] { min-width:36px; padding:0; font-size:1.3rem; line-height:1; }
+html body #mobile-more-menu [data-edit-shortcuts] { width:auto; min-width:52px; white-space:nowrap; }
+html body #mobile-more-menu .mobile-more-links { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:3px !important; }
+html body #mobile-more-menu .mobile-more-links > button {
+  display:flex; grid-column:auto; align-items:center; gap:7px; min-height:39px; padding:5px 6px;
+  border:1px solid transparent; border-radius:9px; color:var(--maya-text);
+  background:none; text-align:left; box-shadow:none; font:600 .82rem/1.15 system-ui;
+}
+html body #mobile-more-menu .mobile-more-links > button:is([aria-current='page'],:hover,:focus-visible) { background:var(--maya-raised); border-color:var(--maya-line); }
+html body #mobile-more-menu .mobile-more-links > button[data-page='community'] { grid-column:auto; }
+html body #mobile-more-menu .mobile-more-links .study-icon { display:grid; place-items:center; flex:0 0 19px; width:19px; height:19px; color:var(--maya-accent-text); }
+html body #mobile-more-menu .mobile-more-links .study-route-label { min-width:0; white-space:normal; }
+html body #mobile-more-menu .maya-menu-footer { display:flex; justify-content:flex-start; padding-top:6px; margin-top:7px; border-top:1px solid var(--maya-line); }
+html body #mobile-more-menu .maya-menu-footer button { border-color:transparent; background:none; color:var(--maya-accent-text); }
+html body #mobile-more-menu .mobile-more-sheet[data-editing] :is(.mobile-more-links,.maya-menu-footer),
+html body #mobile-more-menu [data-edit-shortcuts][aria-expanded='true'] span:first-child,
+html body #mobile-more-menu [data-edit-shortcuts][aria-expanded='false'] span:last-child { display:none !important; }
+html body #mobile-more-menu .mobile-shortcut-editor { padding:0; margin:0; border:0; background:none; }
+.maya-shortcut-fields { display:grid; gap:5px; }
+.maya-shortcut-fields label { display:grid; grid-template-columns:minmax(54px,.55fr) minmax(0,1fr); align-items:center; gap:7px; padding-left:4px; color:var(--maya-muted); font-size:.85rem; }
+html body #mobile-more-menu .maya-shortcut-fields select { width:100%; min-height:40px; padding:5px 8px; background:var(--maya-inset); color:var(--maya-text); border:1px solid var(--maya-line); border-radius:10px; font:inherit; }
+.maya-shortcut-footer { display:flex; justify-content:space-between; gap:6px; margin-top:9px; padding-top:7px; border-top:1px solid var(--maya-line); }
+html body #mobile-more-menu .maya-shortcut-footer [data-save] { background:var(--maya-action); color:var(--maya-on-accent); }
+@media(min-width:1000px) {
+  html body #mobile-more-menu :is(.mobile-more-links > button[data-in-rail],[data-edit-shortcuts]) { display:none !important; }
+}
+@media(max-width:999px) {
+  html body #mobile-more-menu .mobile-more-links > button[data-in-dock] { display:none !important; }
+  html body #mobile-more-menu.open .mobile-more-sheet { right:max(13px,calc((100vw - 480px) / 2)); bottom:calc(79px + env(safe-area-inset-bottom,0px)); }
 }
 
 /* Account opens beneath the top-right control on desktop and above the safe area on phones. */
