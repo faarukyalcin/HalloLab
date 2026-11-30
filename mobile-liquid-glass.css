@@ -630,7 +630,7 @@
 @media(prefers-reduced-motion:reduce){#mobile-more-menu.open .mobile-more-sheet{animation:none}#mobile-more-menu .mobile-more-links button{transition:none}}
 
 
-/* Customizable dock: Edit stays in slot 3 and Menu in slot 5. */
+/* Customizable dock: Maya stays in slot 3 and Menu in slot 5. */
 @media(max-width:999px){
  body .app.study-app>.study-header .study-nav>button[data-page]:not(.mobile-secondary-route){order:var(--dock-order,4)!important}
  body .app.study-app>.study-header .study-nav>button[data-page="live"]{order:3!important}

@@ -1,7 +1,7 @@
 {
-  "name": "DilAtölyesi",
-  "short_name": "DilAtölyesi",
-  "description": "Edit ile dil öğrenme ve konuşma pratiği",
+  "name": "Maya – Almanca Öğren",
+  "short_name": "Maya",
+  "description": "Maya ile yapay zekâ destekli dil öğrenme",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,10 +9,10 @@
   "theme_color": "#21183e",
   "icons": [
     {
-      "src": "./apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./favicon.svg?v=maya-1",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }

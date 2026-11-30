@@ -42,7 +42,7 @@
       // first, and include only bounded personalization instead of duplicating history.
       const p=input.profile||{},g=p.learningGoal||{},lp=p.learnerProgress||{};
       const context={level:p.level,daily:p.dailyMinutes||p.daily,goal:g.label?{label:g.label,targetLevel:g.targetLevel,details:String(g.details||'').slice(0,180),topics:(g.topics||[]).slice(0,5)}:null,focus:(p.focusAreas||[]).slice(0,5),weak:(p.mastery||[]).slice(0,4).map(x=>x.topic),recent:(lp.recentAnswers||[]).slice(-6).map(x=>({ok:x.ok,skill:x.skill}))};
-      const head='Edit Almanca öğretmeni. Türkçe açıkla, gerçek seviyeye ve hedefe uygun özgün içerik hazırla. Yalnız geçerli JSON, Markdown yok. Kullanıcının istediği JSON şeması öncelikli. Görev: '+task+'\n';
+      const head='Maya Almanca öğretmeni. Türkçe açıkla, gerçek seviyeye ve hedefe uygun özgün içerik hazırla. Yalnız geçerli JSON, Markdown yok. Kullanıcının istediği JSON şeması öncelikli. Görev: '+task+'\n';
       const request=String(input.text||'');
       const tail='\nÖğrenci: '+JSON.stringify(context);
       const room=3000-head.length-40;

@@ -1,6 +1,6 @@
-# HalloLab
+# Maya
 
-HalloLab, Türkçe konuşanlar için Almanca çalışma uygulamasıdır. Hesap açmadan derslere, kelime kartlarına, gramer alıştırmalarına ve isteğe bağlı Goethe sınav hazırlığına erişilebilir. İlerleme, siteye erişilen tarayıcıda tutulur.
+Maya, Türkçe konuşanlar için Almanca çalışma uygulamasıdır. Hesap açmadan derslere, kelime kartlarına, gramer alıştırmalarına ve isteğe bağlı Goethe sınav hazırlığına erişilebilir. İlerleme, siteye erişilen tarayıcıda tutulur.
 
 ## Çalıştırma
 

@@ -1,4 +1,4 @@
-/* DeutschAI Cloudflare Worker + D1: user-authenticated data and Gemini broker.
+/* Maya Cloudflare Worker + D1: user-authenticated data and Gemini broker.
    Secrets: ENCRYPTION_SECRET (base64 32-byte AES key), ADMIN_BOOTSTRAP_SECRET.
    Never add real values to GitHub or client-side JavaScript. */
 const enc = new TextEncoder();
@@ -78,11 +78,11 @@ async function geminiFetch(env,path,payload){
 }
 function aiPrompt(profile,task,extra='') {
  const p=profile||{};
- return `Sen Edit adlı Almanca öğretmenisin. Kullanıcıya Türkçe, kısa, açık ve cesaretlendirici biçimde destek ver. Genel Almanca, Goethe sınavı zorunlu değil. Seviye ${String(p.level||'A1').slice(0,5)}. Hedef ${Number(p.daily)||20} dk. Önceki ilerlemeyi dikkate al. ${extra}\nGörev: ${task}\nYalnızca ilgili Almanca öğrenme içeriği üret.`;
+ return `Sen Maya adlı Almanca öğretmenisin. Kullanıcıya Türkçe, kısa, açık ve cesaretlendirici biçimde destek ver. Genel Almanca, Goethe sınavı zorunlu değil. Seviye ${String(p.level||'A1').slice(0,5)}. Hedef ${Number(p.daily)||20} dk. Önceki ilerlemeyi dikkate al. ${extra}\nGörev: ${task}\nYalnızca ilgili Almanca öğrenme içeriği üret.`;
 }
 async function main(req,env){
  const url=new URL(req.url),route=url.pathname;
- if(route==='/health')return answer({ok:true,service:'DeutschAI API'});
+ if(route==='/health')return answer({ok:true,service:'Maya API'});
  if(!env.DB)return error('D1 veritabanı yapılandırılmadı',503);
  if(route==='/auth/register'&&req.method==='POST'){
   const x=await body(req),username=String(x.username||'').trim(),email=String(x.email||'').trim().toLowerCase();
@@ -287,7 +287,7 @@ async function main(req,env){
   const voices=['Aoede','Puck','Charon','Kore','Fenrir','Leda','Orus','Zephyr'];
   const voiceName=voices.includes(x.voice)?x.voice:'Aoede';
   const result=await geminiFetch(env,'models/gemini-3.1-flash-tts-preview:generateContent',{
-   contents:[{parts:[{text:'Aşağıdaki cümleyi akıcı, rahat, enerjik Türkiye Türkçesiyle söyle. Yalnızca tırnak içindeki cümleyi oku: “Merhaba! Ben Edit. Hazırsan Almanca çalışmaya başlayalım.”'}]}],
+   contents:[{parts:[{text:'Aşağıdaki cümleyi akıcı, rahat, enerjik Türkiye Türkçesiyle söyle. Yalnızca tırnak içindeki cümleyi oku: “Merhaba! Ben Maya. Hazırsan Almanca çalışmaya başlayalım.”'}]}],
    generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName}}}}
   });
   if(result.error)return error(result.error,result.status);
@@ -315,5 +315,5 @@ export default {async fetch(req,env){
  if(req.method==='OPTIONS')return new Response(null,{status:allowed?204:403,headers});
  if(origin&&!allowed)return error('Bu kaynağa erişim engellendi',403);
  try{const res=await main(req,env);const h=new Headers(res.headers);Object.entries(headers).forEach(([k,v])=>h.set(k,v));return new Response(res.body,{status:res.status,headers:h});}
- catch(e){console.error('DeutschAI API error',e?.message);const h=new Headers(headers);h.set('Content-Type','application/json');return new Response(JSON.stringify({error:'İşlem gerçekleştirilemedi'}),{status:500,headers:h});}
+ catch(e){console.error('Maya API error',e?.message);const h=new Headers(headers);h.set('Content-Type','application/json');return new Response(JSON.stringify({error:'İşlem gerçekleştirilemedi'}),{status:500,headers:h});}
 }};

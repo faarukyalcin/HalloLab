@@ -1,4 +1,4 @@
-/* DeutschAI ↔ Edit; no API key is exposed to the browser. */
+/* Maya ↔ Maya; no API key is exposed to the browser. */
 (() => {
   'use strict';
   const apiBase = String(window.DEUTSCHAI_API_URL || '').replace(/\/$/, '');
@@ -19,7 +19,7 @@
               headers: {'Content-Type':'application/json','Authorization':'Bearer ' + auth.token},
               body: JSON.stringify({bucket:'felkan_data',data:{raw:String(value)}})
             });
-          } catch(error) { console.warn('Edit eşitleme başarısız',error); }
+          } catch(error) { console.warn('Maya eşitleme başarısız',error); }
         }, 900);
       }
     },
@@ -29,7 +29,7 @@
   window.FelkanBridge = {
     get user() { return auth?.user || null; },
     async liveToken() {
-      if (!apiBase || !auth?.token) throw Error('Önce DeutschAI hesabına giriş yapmalısın');
+      if (!apiBase || !auth?.token) throw Error('Önce Maya hesabına giriş yapmalısın');
       const response = await fetch(apiBase + '/ai/live-token', {
         method:'POST',
         headers:{'Content-Type':'application/json','Authorization':'Bearer ' + auth.token},
@@ -37,7 +37,7 @@
       });
       const result = await response.json();
       if(response.status===429||/\b429\b|RESOURCE_EXHAUSTED/.test(result.error||''))throw Error('Gemini ses kotası veya oturum sınırı doldu (429).');
-      if (!response.ok) throw Error(result.error || 'Edit sesli bağlantı kurulamadı');
+      if (!response.ok) throw Error(result.error || 'Maya sesli bağlantı kurulamadı');
       return result.token;
     },
     navigate(page) {
@@ -63,7 +63,7 @@
       if(window.parent!==window){
         try{
           if(typeof window.parent.deutschaiRegenerateSection==='function')return window.parent.deutschaiRegenerateSection(page);
-        }catch(error){ console.warn('Edit çalışma başlatamadı',error); }
+        }catch(error){ console.warn('Maya çalışma başlatamadı',error); }
         window.parent.postMessage({type:'deutschai:generate',page},window.location.origin);
         return true;
       }
