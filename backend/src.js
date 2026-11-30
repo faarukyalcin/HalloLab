@@ -131,6 +131,14 @@ async function main(req,env){
   }
  }
 
+ if(route==='/auth/me'||route==='/community'||route.startsWith('/admin/')){
+  const reset=await env.DB.prepare("SELECT value FROM app_settings WHERE key='founder_reset_v2'").first();
+  if(!reset)await env.DB.batch([
+   env.DB.prepare("DELETE FROM app_settings WHERE (key LIKE 'founder_member:%' OR key LIKE 'founder_hidden:%') AND NOT EXISTS(SELECT 1 FROM app_settings WHERE key='founder_reset_v2')"),
+   env.DB.prepare("INSERT OR IGNORE INTO app_settings(key,value,updated_at) SELECT 'founder_root_inactive','1',? WHERE NOT EXISTS(SELECT 1 FROM app_settings WHERE key='founder_reset_v2')").bind(now()),
+   env.DB.prepare("INSERT OR IGNORE INTO app_settings(key,value,updated_at) VALUES('founder_reset_v2','1',?)").bind(now())
+  ]);
+ }
  if(route==='/auth/me'&&req.method==='GET')return answer({user:safeUser(user)});
  if(route==='/activity/ping'&&req.method==='POST'){
   const payload=await body(req);
@@ -155,7 +163,7 @@ async function main(req,env){
  if(route==='/badges'&&req.method==='GET')return answer({badges:await customBadges(env,user.id)});
  if(route==='/community'&&req.method==='GET'){
   const offset=Math.max(0,Math.min(100000,Number.parseInt(url.searchParams.get('offset')||'0',10)||0));
-  const rows=await env.DB.prepare("SELECT u.id,u.username,u.role,CASE WHEN (u.id=(SELECT value FROM app_settings WHERE key='founder_user_id') OR EXISTS(SELECT 1 FROM app_settings f WHERE f.key='founder_member:'||u.id)) AND NOT EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) THEN 1 ELSE 0 END AS is_founder, EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) AS founder_hidden FROM users u").all();
+  const rows=await env.DB.prepare("SELECT u.id,u.username,u.role,CASE WHEN ((u.id=(SELECT value FROM app_settings WHERE key='founder_user_id') AND NOT EXISTS(SELECT 1 FROM app_settings WHERE key='founder_root_inactive')) OR EXISTS(SELECT 1 FROM app_settings f WHERE f.key='founder_member:'||u.id)) AND NOT EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) THEN 1 ELSE 0 END AS is_founder, EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) AS founder_hidden FROM users u").all();
   // Rank the complete membership before slicing; hidden founders remain ordinary members.
   const ranks=await env.DB.prepare("SELECT user_id,bucket,data FROM user_states WHERE bucket IN ('deutschai-ai-placement-v1','deutschai-ai-placement-exam-v1','deutschai-online-v1')").all();
   const states=new Map();
@@ -211,13 +219,14 @@ async function main(req,env){
   const x=await body(req);
   if(!env.ADMIN_BOOTSTRAP_SECRET||x.bootstrapSecret!==env.ADMIN_BOOTSTRAP_SECRET)return error('Geçersiz kurucu anahtarı',403);
   const existing=await env.DB.prepare("SELECT value FROM app_settings WHERE key='founder_user_id'").first();
-  if(existing&&existing.value!==user.id)return error('Ana kurucu hesabı zaten tanımlı',403);
+  if(existing&&existing.value!==user.id)return error('Bu anahtar yalnızca korumalı ana kurucu hesabında kullanılabilir',403);
   await env.DB.batch([
    env.DB.prepare("INSERT OR IGNORE INTO app_settings(key,value,updated_at) VALUES('founder_user_id',?,?)").bind(user.id,now()),
    env.DB.prepare("UPDATE users SET role='admin' WHERE id=? AND EXISTS(SELECT 1 FROM app_settings WHERE key='founder_user_id' AND value=?)").bind(user.id,user.id)
   ]);
   const verified=await env.DB.prepare("SELECT value FROM app_settings WHERE key='founder_user_id'").first();
   if(verified?.value!==user.id)return error('Ana kurucu hesabı zaten tanımlı',403);
+  await env.DB.prepare("DELETE FROM app_settings WHERE key='founder_root_inactive' AND EXISTS(SELECT 1 FROM app_settings WHERE key='founder_user_id' AND value=?)").bind(user.id).run();
   return answer({ok:true,isRootFounder:true});
  }
  if(route.startsWith('/admin/')){
@@ -225,8 +234,10 @@ async function main(req,env){
   const founder=await env.DB.prepare("SELECT value FROM app_settings WHERE key='founder_user_id'").first();
   const extraFounders=await env.DB.prepare("SELECT value FROM app_settings WHERE key LIKE 'founder_member:%'").all();
    const founderIds=new Set([founder?.value,...extraFounders.results.map(r=>r.value)]);
-   const isFounder=founderIds.has(user.id);
-   const isRootFounder=founder?.value===user.id;
+   const inactive=!!(await env.DB.prepare("SELECT key FROM app_settings WHERE key='founder_root_inactive'").first());
+   const activeFounder=id=>founderIds.has(id)&&!(inactive&&id===founder?.value);
+   const isFounder=activeFounder(user.id);
+   const isRootFounder=founder?.value===user.id&&!inactive;
    if(route==='/admin/founder/visibility'&&req.method==='PUT'){
     if(!isFounder)return error('Yalnızca kurucular kullanabilir',403);
     const x=await body(req);if(typeof x.hidden!=='boolean')return error('Geçersiz görünürlük');
@@ -280,7 +291,7 @@ async function main(req,env){
 
    return answer({users:rows.results.map(u=>{
     const v=stats.get(u.id)||{};
-    return {...safeUser(u),photo:photos.get(u.id)||'',isFounder:founderIds.has(u.id),isRootFounder:founder?.value===u.id,createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
+    return {...safeUser(u),photo:photos.get(u.id)||'',isFounder:activeFounder(u.id),isRootFounder:founder?.value===u.id&&!inactive,isProtectedFounder:founder?.value===u.id,createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
    }),total:count.count,accountManagement:true,isFounder,isRootFounder,founderHidden:isFounder&&!!(await env.DB.prepare('SELECT key FROM app_settings WHERE key=?').bind('founder_hidden:'+user.id).first())});
   }
   if(route==='/admin/users/badges'){
