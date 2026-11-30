@@ -1,0 +1,52 @@
+/* Isolated reference-based home. All study screens retain their working layout. */
+html body:has(.study-app){--bg:#08090c!important;--paper:#11141e!important;--ink:#f1f2f5!important;--muted:#a4a8b4!important;--line:#252b3c!important;--green:#95a5ff!important;--accent:#6576df!important;--accent-deep:#3847a9!important;--accent-soft:#a1afff!important;--mint:#1a223d!important;color-scheme:dark;background:#08090c!important}
+html body .app.study-app,html body .app.study-app>.main{background:transparent!important}
+html body .app.study-app>.study-header .study-brand .study-mark{background:none!important;border:0!important;box-shadow:none!important;border-radius:12px!important}
+html body .study-brand .study-mark img{width:100%!important;height:100%!important;object-fit:contain}
+html body .study-brand-text small{font-size:10px!important;white-space:nowrap!important}
+html body .app.study-app>.study-header{background:#0b0d13!important;border-color:#222737!important;box-shadow:none!important}
+html body .app.study-app #view .maya-reference-home{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:16px!important;width:100%!important;max-width:740px!important;min-height:0!important;height:auto!important;margin:auto!important;padding:16px 0 24px!important;color:#f4f4f7;--hl-muted:#9699aa;--hl-border:#272d40;--hl-text:#f4f4f7}
+html body .app.study-app #view .maya-reference-home>*{min-width:0;flex:none}
+html body .app.study-app #view .maya-reference-home .hl-search{max-width:none;width:100%}
+.maya-reference-heading h1{font:550 17px/1.3 system-ui!important;letter-spacing:-.025em;margin:0 0 13px!important}
+.maya-reference-pills{display:flex;gap:7px;align-items:center;flex-wrap:nowrap}
+.maya-reference-pills button{flex:1;min-width:0;border:1px solid #1d2330;border-radius:22px;background:#0d1017;color:#a4a7b2;padding:7px 8px;font-size:11px!important;white-space:nowrap;min-height:32px}
+.maya-reference-pills .is-current{background:#1d2656;color:#e3e8ff;border-color:#43549c}
+.maya-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+html body .maya-reference-home .maya-module{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1.16;min-height:0;padding:13px 8px 11px;gap:5px;border:1px solid #26364a;border-radius:15px;background:radial-gradient(ellipse at 35% 5%,#233b4f80,transparent 78%),linear-gradient(145deg,#111b27,#0b101a);color:#eceef6;box-shadow:inset 0 1px 0 #ffffff06;text-align:center}
+html body .maya-reference-home .maya-module:nth-child(2){background:radial-gradient(ellipse at 70% 0%,#35396295,transparent 85%),linear-gradient(145deg,#1c203a,#15192c);border-color:#333958}
+html body .maya-reference-home .maya-module:nth-child(3){background:linear-gradient(145deg,#131c29,#0b0f18);border-color:#232d3c}
+html body .maya-reference-home .maya-module:nth-child(4){background:linear-gradient(145deg,#25253f,#111321);border-color:#30334b}
+html body .maya-reference-home .maya-module svg{width:clamp(38px,13vw,62px);height:clamp(38px,13vw,62px);stroke:none;filter:drop-shadow(0 5px 8px #5878b522)}
+.maya-module strong{font:550 13px/1.2 system-ui!important;letter-spacing:-.015em}.maya-module small{font:400 10px/1.3 system-ui!important;color:#9196a8!important;max-width:23ch}
+.maya-reference-chart{padding:0 1px}.maya-reference-chart header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.maya-reference-chart h2{font:550 15px/1.3 system-ui!important}.maya-reference-chart header button{border:0;background:#11141e;border-radius:12px;padding:5px 9px;color:#a7adbf;font-size:10px!important}
+.maya-reference-chart .study-chart{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;min-height:0!important;padding:0!important;background:transparent!important}
+.maya-reference-chart .study-chart>div{display:grid!important;grid-template-rows:14px 112px 16px;justify-items:center;align-items:end;gap:4px;min-width:0}
+.maya-reference-chart .study-chart>div>span,.maya-reference-chart .study-chart small{font-size:9px!important;color:#7f859a;white-space:nowrap}
+.maya-reference-chart .study-bar-area{height:112px!important;width:100%!important;position:relative;border-radius:8px!important;background:#111726!important;overflow:hidden;display:flex;align-items:flex-end}
+.maya-reference-chart .study-bar-area>span{height:var(--bar)!important;width:100%!important;max-height:100%;border-radius:8px!important;background:linear-gradient(155deg,#4659bd,#1f2b64)!important}
+.maya-reference-chart .study-chart>div:last-child .study-bar-area>span{background:repeating-linear-gradient(135deg,#7186ff 0 5px,#6277ed 5px 8px)!important}
+.maya-reference-links{display:flex;gap:7px;flex-wrap:wrap}.maya-reference-links button{padding:9px 12px;border:1px solid #272e40;background:#121622;border-radius:12px;color:#aeb5c9;font-size:11px!important}
+@media(min-width:1000px){html body .maya-reference-home .maya-module{aspect-ratio:2.2;min-height:160px}html body .maya-reference-home .maya-module strong{font-size:16px!important}html body .maya-reference-home .maya-module small{font-size:12px!important}}
+@media(max-width:999px){
+html body .app.study-app>.study-header{background:#08090c!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;transform:none!important;contain:none!important;border:0!important;min-height:60px!important;padding:8px 16px!important;box-shadow:none!important}
+html body .app.study-app>.study-header .study-head{min-width:0}
+html body .app.study-app>.study-header .study-brand{font-size:17px!important;gap:8px!important}
+html body .app.study-app>.study-header .study-mark{width:34px!important;height:34px!important}
+html body .app.study-app>.study-header .study-tools{gap:3px!important}
+html body .app.study-app>.study-header .study-tools .hl-search-toggle{display:grid!important;place-items:center;width:36px!important;height:36px!important;border-radius:50%;background:#11141d!important;border:1px solid #242936!important}
+html body .app.study-app #view.main{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+html body .app.study-app #view .maya-reference-home{max-width:500px!important;padding:8px 16px 20px!important;gap:15px!important}
+html body .app.study-app #view .maya-reference-home .hl-search{display:none!important;position:relative!important;inset:auto!important}
+html body .app.study-app #view .maya-reference-home[data-search-open] .hl-search{display:flex!important}
+html body .app.study-app>.study-header #nav{position:fixed!important;top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;inset-inline:16px!important;width:calc(100% - 32px)!important;max-width:460px!important;margin-inline:auto!important;display:grid!important;grid-template-columns:1.35fr repeat(4,minmax(0,1fr))!important;align-items:center!important;min-height:54px!important;height:54px!important;background:linear-gradient(110deg,#161b2d,#1b2445)!important;border:1px solid #2e3650!important;border-radius:30px!important;padding:5px!important;gap:2px!important;overflow:visible!important;box-shadow:0 6px 20px #0007!important}
+html body .app.study-app>.study-header #nav>button:not([data-page="live"]){min-height:40px!important;height:40px!important;border-radius:24px!important;padding:4px!important;display:none!important}
+html body .app.study-app>.study-header #nav>:is([data-page="home"],[data-page="lessons"],[data-page="progress"],.mobile-more-trigger){display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important}
+html body .app.study-app>.study-header #nav>button:not([data-page="live"]):not([aria-current="page"]) .study-route-label{display:none!important}
+html body .app.study-app>.study-header #nav>button:not([data-page="live"]) .study-icon{width:19px!important;height:19px!important}
+html body .app.study-app>.study-header #nav>button[aria-current="page"]:not([data-page="live"]){background:#f3f4f7!important;color:#171b29!important;border:0!important}
+html body .app.study-app>.study-header #nav>button[aria-current="page"] .study-route-label{font-size:9px!important;white-space:nowrap!important}
+html body .app.study-app>.study-header #nav>button[data-page="live"]{width:40px!important;height:40px!important;min-height:40px!important;margin:0 auto!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;display:grid!important;place-items:center!important}
+html body .app.study-app>.study-header #nav>button[data-page="live"] .study-icon{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;background:url('./favicon.svg?v=maya-1') center/contain no-repeat!important;box-shadow:none!important;border:0!important;margin:0!important;transform:none!important}
+html body .app.study-app>.study-header #nav>button[data-page="live"] .study-route-label{display:none!important}
+}
