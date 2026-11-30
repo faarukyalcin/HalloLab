@@ -147,8 +147,10 @@ async function main(req,env){
   const ranks=await env.DB.prepare("SELECT user_id,bucket,data FROM user_states WHERE bucket IN ('deutschai-ai-placement-v1','deutschai-ai-placement-exam-v1','deutschai-online-v1')").all();
   const states=new Map();
   for(const r of ranks.results){if(!states.has(r.user_id))states.set(r.user_id,{});try{states.get(r.user_id)[r.bucket]=JSON.parse(JSON.parse(r.data).raw)||{}}catch{}}
-  const awards=await env.DB.prepare("SELECT substr(key,7,36) AS user_id,COUNT(*) AS count FROM app_settings WHERE key LIKE 'badge:%' GROUP BY substr(key,7,36)").all();
-  const counts=new Map(awards.results.map(r=>[r.user_id,Number(r.count)||0]));
+  const awards=await env.DB.prepare("SELECT key,value FROM app_settings WHERE key LIKE 'badge:%' ORDER BY updated_at,key").all();
+  const publicAwards=new Map();
+  for(const row of awards.results){try{const owner=row.key.split(':')[1],badge=JSON.parse(row.value);if(!owner||typeof badge?.id!=='string'||typeof badge?.label!=='string')continue;if(!publicAwards.has(owner))publicAwards.set(owner,[]);publicAwards.get(owner).push(badge)}catch{}}
+  const counts=new Map([...publicAwards].map(([id,badges])=>[id,badges.length]));
   const levels=['A1','A2','B1','B2','C1','C2'];
   const rank=u=>{
    const p=states.get(u.id)||{},t=p['deutschai-ai-placement-v1']||{},exam=p['deutschai-ai-placement-exam-v1']||{},progress=p['deutschai-online-v1']||{};
@@ -173,7 +175,7 @@ async function main(req,env){
    const lessons=Array.isArray(s.completed)?new Set(s.completed.filter(v=>typeof v==='string')).size:0;
    const badges=[];if(assessedLevel)badges.push('Seviye tespiti');if(lessons>=1)badges.push('İlk ders');if(lessons>=5)badges.push('5 ders');if(lessons>=10)badges.push('10 ders');
    const photo=typeof p.photo==='string'&&p.photo.length<60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?p.photo:'';
-   return {username:u.username,role:u.founder_hidden?'user':u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,customBadges:visible?await customBadges(env,u.id):[],badges:visible?badges:[],lessons:visible?lessons:null,visible};
+   return {username:u.username,role:u.founder_hidden?'user':u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,customBadges:publicAwards.get(u.id)||[],badges,badgeCount:badges.length+(publicAwards.get(u.id)||[]).length,lessons:visible?lessons:null,visible};
   }));
   return answer({members,nextOffset:offset+25<ordered.length?offset+25:null});
  }
@@ -242,9 +244,13 @@ async function main(req,env){
     MAX(day) AS last_day
     FROM activity_days GROUP BY user_id`).all();
    const stats=new Map(totals.results.map(row=>[row.user_id,row]));
+   const profileRows=await env.DB.prepare("SELECT user_id,data FROM user_states WHERE bucket='deutschai-personal-profile-v1' AND user_id IN (SELECT id FROM users ORDER BY created_at DESC LIMIT 500)").all();
+   const photos=new Map();
+   for(const row of profileRows.results){try{const p=JSON.parse(JSON.parse(row.data).raw);if(typeof p?.photo==='string'&&p.photo.length<60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo))photos.set(row.user_id,p.photo)}catch{}}
+
    return answer({users:rows.results.map(u=>{
     const v=stats.get(u.id)||{};
-    return {...safeUser(u),isFounder:founderIds.has(u.id),createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
+    return {...safeUser(u),photo:photos.get(u.id)||'',isFounder:founderIds.has(u.id),createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
    }),total:count.count,accountManagement:true,isFounder,founderHidden:isFounder&&!!(await env.DB.prepare('SELECT key FROM app_settings WHERE key=?').bind('founder_hidden:'+user.id).first())});
   }
   if(route==='/admin/users/badges'){
