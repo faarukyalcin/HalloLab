@@ -80,6 +80,10 @@ function aiPrompt(profile,task,extra='') {
  const p=profile||{};
  return `Sen Maya adlı Almanca öğretmenisin. Kullanıcıya Türkçe, kısa, açık ve cesaretlendirici biçimde destek ver. Genel Almanca, Goethe sınavı zorunlu değil. Seviye ${String(p.level||'A1').slice(0,5)}. Hedef ${Number(p.daily)||20} dk. Önceki ilerlemeyi dikkate al. ${extra}\nGörev: ${task}\nYalnızca ilgili Almanca öğrenme içeriği üret.`;
 }
+async function customBadges(env,id){
+ const rows=await env.DB.prepare("SELECT value FROM app_settings WHERE key LIKE ? ORDER BY updated_at,key").bind('badge:'+id+':%').all();
+ return rows.results.map(r=>{try{return JSON.parse(r.value)}catch{return null}}).filter(b=>b&&typeof b.id==='string'&&typeof b.label==='string');
+}
 async function main(req,env){
  const url=new URL(req.url),route=url.pathname;
  if(route==='/health')return answer({ok:true,service:'Maya API'});
@@ -131,6 +135,7 @@ async function main(req,env){
  if(route==='/auth/logout'&&req.method==='POST'){
   await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(user.token_hash).run();return answer({ok:true});
  }
+ if(route==='/badges'&&req.method==='GET')return answer({badges:await customBadges(env,user.id)});
  if(route==='/community'&&req.method==='GET'){
   const offset=Math.max(0,Math.min(100000,Number.parseInt(url.searchParams.get('offset')||'0',10)||0));
   const rows=await env.DB.prepare("SELECT u.id,u.username,u.role,CASE WHEN (u.id=(SELECT value FROM app_settings WHERE key='founder_user_id') OR EXISTS(SELECT 1 FROM app_settings f WHERE f.key='founder_member:'||u.id)) AND NOT EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) THEN 1 ELSE 0 END AS is_founder, EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) AS founder_hidden FROM users u ORDER BY is_founder DESC,CASE WHEN u.role='admin' AND NOT EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) THEN 0 ELSE 1 END,u.username,u.id LIMIT 25 OFFSET ?").bind(offset).all();
@@ -147,7 +152,7 @@ async function main(req,env){
    const lessons=Array.isArray(s.completed)?new Set(s.completed.filter(v=>typeof v==='string')).size:0;
    const badges=[];if(assessedLevel)badges.push('Seviye tespiti');if(lessons>=1)badges.push('İlk ders');if(lessons>=5)badges.push('5 ders');if(lessons>=10)badges.push('10 ders');
    const photo=typeof p.photo==='string'&&p.photo.length<60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?p.photo:'';
-   return {username:u.username,role:u.founder_hidden?'user':u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,badges:visible?badges:[],lessons:visible?lessons:null,visible};
+   return {username:u.username,role:u.founder_hidden?'user':u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,customBadges:visible?await customBadges(env,u.id):[],badges:visible?badges:[],lessons:visible?lessons:null,visible};
   }));
   return answer({members,nextOffset:rows.results.length===25?offset+25:null});
  }
@@ -220,6 +225,28 @@ async function main(req,env){
     const v=stats.get(u.id)||{};
     return {...safeUser(u),isFounder:founderIds.has(u.id),createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
    }),total:count.count,accountManagement:true,isFounder,founderHidden:isFounder&&!!(await env.DB.prepare('SELECT key FROM app_settings WHERE key=?').bind('founder_hidden:'+user.id).first())});
+  }
+  if(route==='/admin/users/badges'){
+   const x=req.method==='GET'?{userId:url.searchParams.get('userId')}:await body(req),id=String(x.userId||'');
+   if(!/^[a-f0-9-]{36}$/i.test(id))return error('Geçersiz hesap');
+   if(!await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(id).first())return error('Hesap bulunamadı',404);
+   if(req.method==='GET')return answer({badges:await customBadges(env,id)});
+   if(req.method==='POST'){
+    const label=String(x.label||'').trim().normalize('NFC');
+    const icon=String(x.icon||'🏅');
+    if(!label||label.length>40||/[\u0000-\u001f\u007f]/.test(label)||/kurucu|founder|yönetici|yonetici|admin|moderatör|moderator/i.test(label))return error('Geçerli, yetki rolüyle karışmayan bir rozet adı gir');
+    if(!['🏅','⭐','🏆','🔥','💎','🎯','🚀','🎓','✨','💜'].includes(icon))return error('Geçersiz simge');
+    const badge={id:crypto.randomUUID(),label,icon};
+    const result=await env.DB.prepare("INSERT INTO app_settings(key,value,updated_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=?) AND (SELECT COUNT(*) FROM app_settings WHERE key LIKE ?)<20").bind('badge:'+id+':'+badge.id,JSON.stringify(badge),now(),id,'badge:'+id+':%').run();
+    if(!result.meta?.changes)return error('En fazla 20 özel rozet verilebilir',409);
+    return answer({ok:true,badges:await customBadges(env,id)});
+   }
+   if(req.method==='DELETE'){
+    const badgeId=String(x.badgeId||'');if(!/^[a-f0-9-]{36}$/i.test(badgeId))return error('Geçersiz rozet');
+    await env.DB.prepare('DELETE FROM app_settings WHERE key=?').bind('badge:'+id+':'+badgeId).run();
+    return answer({ok:true,badges:await customBadges(env,id)});
+   }
+   return error('Geçersiz işlem',405);
   }
   if(route==='/admin/users/activity'&&req.method==='GET'){
    const id=String(url.searchParams.get('userId')||'');
