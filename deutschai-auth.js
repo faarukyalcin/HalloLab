@@ -102,8 +102,6 @@
   style.textContent = [
     'body #da-felcan-float{display:grid!important;place-items:center;left:auto;right:max(14px,env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);width:50px;height:50px;padding:0;border-radius:18px;animation:none}',
     '#da-felcan-float .da-felcan-text{display:none}',
-    'body #da-felcan-float .da-felcan-orb{transform:scale(.56)}',
-    '#da-felcan-float[data-voice="speaking"] .da-felcan-orb,#da-felcan-float[data-voice="connecting"] .da-felcan-orb{animation:none}',
     'body #da-felcan-float[data-voice="speaking"]{border-color:#e4c4ff;box-shadow:0 0 20px #ac79ee90}',
     '.da-admin-action-dialog{max-width:calc(100vw - 32px);border:1px solid #aa94ed70;border-radius:26px;padding:28px;background:linear-gradient(150deg,#292346,#15182e);color:#f8f5ff;box-shadow:0 26px 80px #080917a8;font:15px/1.5 system-ui}',
     '.da-admin-action-dialog::backdrop{background:#070a1bb0;backdrop-filter:blur(5px)}',
@@ -146,12 +144,7 @@
     '#da-auth-screen .da-login-hero h1{font-size:clamp(34px,4.1vw,60px);line-height:1.09;letter-spacing:-.045em;max-width:560px;margin:19px 0 15px}',
     '#da-auth-screen .da-login-hero h1 em{font-style:normal;color:#cfb3ff}',
     '#da-auth-screen .da-login-hero p{font-size:15px;line-height:1.7;max-width:490px;color:#d2cbea}',
-    '#da-auth-screen .da-hero-mascot{position:relative;width:118px;height:115px;margin:26px auto 14px;filter:drop-shadow(0 15px 27px #b680ff55);animation:da-felcan-fly 4s ease-in-out infinite}',
-    '#da-auth-screen .da-hero-face{display:flex;flex-direction:column;justify-content:center;align-items:center;position:absolute;inset:10px 10px 8px;border-radius:47% 47% 41% 41%;background:radial-gradient(circle at 30% 10%,#f4e0ff,#ab8beb 46%,#6f56bb);border:1px solid #fffb;box-shadow:inset 3px 4px 16px #fff8;font-size:18px;font-weight:900;color:#342051;line-height:1.7}',
-    '#da-auth-screen .da-hero-face span{font-size:22px;line-height:.6}',
-    '#da-auth-screen .da-hero-ears{position:absolute;width:35px;height:53px;top:-15px;left:12px;border-radius:90% 10% 70% 20%;background:#c5a4f3;transform:rotate(-20deg);box-shadow:83px 26px 0 -6px #a788dc}',
-    '#da-auth-screen .da-hero-feet{position:absolute;bottom:2px;left:22px;width:24px;height:13px;border-radius:8px;background:#7053af;box-shadow:48px 0 #7053af}',
-    '#da-auth-screen .da-hero-star{position:absolute;right:-3px;top:9px;color:#fbe2a8;font-size:31px;text-shadow:0 0 13px #d7aaff}',
+    '#da-auth-screen .da-hero-maya{width:90px;height:90px;filter:drop-shadow(0 12px 22px #835be588);animation:da-felcan-fly 4s ease-in-out infinite}',
     '#da-auth-screen .da-login-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:17px}',
     '#da-auth-screen .da-login-stats>div{padding:14px 11px;border:1px solid #d0b7ff36;border-radius:17px;background:#ffffff0b;backdrop-filter:blur(15px)}',
     '#da-auth-screen .da-login-stats b{display:block;font-size:21px;color:#fff}',
@@ -169,7 +162,7 @@
     '#da-auth-screen .da-name-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
     '#da-auth-screen .da-login-submit{display:block;width:100%;margin-top:10px;padding:14px 18px;font-size:14px;box-shadow:0 9px 27px #7455d255}',
     '#da-auth-screen .da-login-secure{margin:20px 0 0!important;text-align:center;font-size:11px!important}',
-    '@media(max-width:780px){#da-auth-screen{padding:10px;align-items:flex-start}#da-auth-screen .da-login-shell{grid-template-columns:1fr;min-height:unset;border-radius:23px}#da-auth-screen .da-login-hero{padding:22px 23px 17px;border-right:0;border-bottom:1px solid #e2cbff25}#da-auth-screen .da-login-hero h1{font-size:33px}#da-auth-screen .da-hero-mascot{display:none}#da-auth-screen .da-login-stats{margin:16px 0 0}#da-auth-screen .da-brand-pill{display:none}#da-auth-screen .da-login-card{padding:24px 23px 30px}#da-auth-screen .da-hero-content{padding:20px 0 0}#da-auth-screen .da-login-hero p{font-size:13px}#da-auth-screen .da-login-stats b{font-size:17px}}',
+    '@media(max-width:780px){#da-auth-screen{padding:10px;align-items:flex-start}#da-auth-screen .da-login-shell{grid-template-columns:1fr;min-height:unset;border-radius:23px}#da-auth-screen .da-login-hero{padding:22px 23px 17px;border-right:0;border-bottom:1px solid #e2cbff25}#da-auth-screen .da-login-hero h1{font-size:33px}#da-auth-screen .da-login-stats{margin:16px 0 0}#da-auth-screen .da-brand-pill{display:none}#da-auth-screen .da-login-card{padding:24px 23px 30px}#da-auth-screen .da-hero-content{padding:20px 0 0}#da-auth-screen .da-login-hero p{font-size:13px}#da-auth-screen .da-login-stats b{font-size:17px}}',
     '@media(max-width:370px){#da-auth-screen .da-name-row{grid-template-columns:1fr}#da-auth-screen .da-login-stats>div{padding:9px 7px}#da-auth-screen .da-login-stats span{font-size:9px}}',
     '#da-auth-screen .da-admin-card{width:min(1040px,100%);max-height:calc(100dvh - 32px);padding:clamp(16px,3vw,30px);background:#17192f;border-color:#bcaaff45;overflow:auto}',
     '#da-auth-screen .da-admin-top{display:flex;justify-content:space-between;align-items:start;gap:12px}',
@@ -200,8 +193,6 @@
     '#da-account-action{position:fixed;top:97px;right:12px;z-index:98;font-size:12px}',
     '#da-felcan-float{position:fixed;right:22px;bottom:24px;z-index:1200;display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid #d9c6ff77;border-radius:24px;padding:7px 16px 7px 8px;background:linear-gradient(135deg,#6550a9b8,#242148e3);color:#fff;backdrop-filter:blur(26px) saturate(150%);box-shadow:0 16px 45px #160d4570,inset 0 1px #ffffff50;font:700 13px system-ui;animation:da-felcan-fly 5s ease-in-out infinite}',
     '#da-felcan-float:hover{border-color:#e2ceff;box-shadow:0 18px 48px #6c43b766;animation-play-state:paused}',
-    '#da-felcan-float .da-felcan-orb{width:44px;height:44px;display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid #fffa;border-radius:17px;background:radial-gradient(circle at 22% 13%,#f0d8ffbb,transparent 55%),linear-gradient(130deg,#a889ef,#5449ac 75%);box-shadow:inset 0 2px 8px #ffffff65,0 0 16px #986ae655;font-size:19px;color:white}',
-    '#da-felcan-float .da-felcan-orb::after{content:"";position:absolute;top:8px;left:7px;right:7px;height:8px;border-radius:100%;background:#ffffff60;filter:blur(4px)}',
     '#da-felcan-float .da-felcan-sub{display:block;font-size:10px;font-weight:500;color:#ded5fa;margin-top:2px}',
     '#da-felcan-window{position:fixed;right:20px;bottom:96px;z-index:1201;width:min(415px,calc(100vw - 24px));height:min(610px,calc(100dvh - 116px));min-height:320px;overflow:hidden;border:1px solid #e2cfff60;border-radius:26px;background:linear-gradient(150deg,#282348f5,#11152cf8);backdrop-filter:blur(30px);box-shadow:0 25px 90px #09071dbb,inset 0 1px #fff4;display:flex;flex-direction:column;animation:da-felcan-appear .3s ease both}',
     '#da-felcan-window[hidden]{display:none}',
@@ -211,40 +202,16 @@
     '#da-felcan-window .da-felcan-close{border:1px solid #cfbaff66;border-radius:11px;background:#7661b655;color:#fff;font:600 12px system-ui;padding:9px 11px;cursor:pointer}',
     '#da-felcan-window iframe{flex:1;width:100%;min-height:0;border:0;background:transparent}',
     '#da-felcan-window .da-explain{border:1px solid #c5a6ff77;background:#6844b886;color:white;border-radius:11px;padding:8px 9px;cursor:pointer;font:600 11px system-ui}',
-    '#da-felcan-float .da-felcan-orb{width:57px;height:63px;border-radius:46% 46% 40% 40%;overflow:visible;position:relative;background:radial-gradient(circle at 28% 9%,#f5e2ff,#ae8bf0 46%,#6552b4);box-shadow:inset 4px 5px 9px #fff9,inset -5px -7px 15px #482d9466,0 0 18px #9365df88}',
-    '#da-felcan-float .da-felcan-orb::before{content:"";position:absolute;width:18px;height:26px;background:#a485de;top:-10px;left:5px;border-radius:100% 5% 90% 20%;transform:rotate(-20deg);box-shadow:36px 13px 0 -2px #a485de}',
-    '#da-felcan-float .da-felcan-orb::after{display:none}',
-    '#da-felcan-float .da-toy-eyes{position:absolute;top:19px;left:12px;font:900 15px system-ui;white-space:pre;color:#302054;letter-spacing:6px}',
-    '#da-felcan-float .da-toy-smile{position:absolute;top:32px;left:24px;color:#39235c;font-size:18px;line-height:1}',
-    '#da-felcan-float .da-toy-feet{position:absolute;bottom:-6px;left:10px;background:#6645a0;width:14px;height:11px;border-radius:7px;box-shadow:26px 0 #6645a0}',
-    '#da-felcan-float .da-toy-spark{position:absolute;right:-10px;top:1px;color:#ffde8f;font-size:17px;filter:drop-shadow(0 0 6px #cba3ff)}',
     '#da-felcan-window[hidden]{display:none!important}',
 
     '#da-felcan-runtime{position:fixed!important;left:-10px!important;bottom:-10px!important;width:2px!important;height:2px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important;z-index:-1!important}',
     '#da-felcan-runtime iframe{width:2px;height:2px;border:0;display:block}',
-    '#da-felcan-float .da-felcan-orb{transform-origin:50% 82%;transition:filter .2s,transform .2s}',
-    '#da-felcan-float .da-toy-smile{transform-origin:center 40%;transition:transform .15s}',
-    '#da-felcan-float[data-voice="connecting"] .da-felcan-orb{animation:da-felcan-thinking .65s ease-in-out infinite alternate}',
-    '#da-felcan-float[data-voice="listening"] .da-felcan-orb::before{animation:da-felcan-ears .35s ease-in-out infinite alternate}',
-    '#da-felcan-float[data-voice="listening"] .da-felcan-orb{filter:drop-shadow(0 0 7px #bc8cff88)}',
-    '#da-felcan-float[data-voice="speaking"] .da-felcan-orb{animation:da-felcan-speak .3s ease-in-out infinite alternate}',
-    '#da-felcan-float[data-voice="speaking"] .da-toy-smile{animation:da-felcan-mouth .21s linear infinite alternate}',
-    '#da-felcan-float[data-voice="speaking"] .da-felcan-orb::before{animation:da-felcan-ears .23s ease-in-out infinite alternate}',
-    '#da-felcan-float[data-voice="muted"] .da-felcan-orb{filter:grayscale(.4);opacity:.78}',
-    '#da-felcan-float[data-voice="error"] .da-felcan-orb{filter:hue-rotate(55deg)}',
-    '@keyframes da-felcan-ears{from{transform:rotate(-26deg) translateY(0)}to{transform:rotate(-9deg) translateY(-6px)}}',
-    '@keyframes da-felcan-mouth{from{transform:scaleY(.45);opacity:.7}to{transform:scaleY(1.65) translateY(2px);opacity:1}}',
-    '@keyframes da-felcan-speak{from{transform:rotate(-5deg) scale(1)}to{transform:rotate(5deg) scale(1.06)}}',
-    '@keyframes da-felcan-thinking{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}',
     '#da-felcan-hello{position:fixed;right:25px;bottom:116px;z-index:990;width:min(310px,calc(100vw - 36px));padding:14px 35px 14px 16px;border:1px solid #d7c0ff76;border-radius:19px;background:linear-gradient(135deg,#504079ed,#242044ef);color:#fff;box-shadow:0 15px 45px #0c062d8c;backdrop-filter:blur(26px);font:600 13px/1.5 system-ui;cursor:pointer;animation:da-felcan-appear .4s ease both}',
     '#da-felcan-hello::after{content:"";position:absolute;right:31px;bottom:-8px;width:13px;height:13px;transform:rotate(45deg);background:#31284f;border-right:1px solid #d7c0ff76;border-bottom:1px solid #d7c0ff76}',
     '#da-felcan-hello .da-hello-dismiss{position:absolute;right:9px;top:7px;border:0;background:transparent;color:#ede3ff;font:23px system-ui;cursor:pointer}',
-    '#da-felcan-float.da-felcan-waving .da-felcan-orb::before{animation:da-felcan-ears .29s ease-in-out infinite alternate}',
-    '#da-felcan-float.da-felcan-waving .da-felcan-orb{animation:da-felcan-speak .45s ease-in-out infinite alternate}',
     '@media(max-width:600px){#da-felcan-hello{right:12px;bottom:160px}}',
     '@keyframes da-felcan-fly{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}',
     '@keyframes da-felcan-appear{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}',
-    '@media(max-width:600px){#da-felcan-float{bottom:82px;right:12px;padding:6px;border-radius:19px}#da-felcan-float .da-felcan-text{display:none}#da-felcan-float .da-felcan-orb{width:44px;height:44px}#da-felcan-window{right:8px;bottom:149px;width:calc(100vw - 16px);height:min(570px,calc(100dvh - 168px));border-radius:21px}}',
     '@media(prefers-reduced-motion:reduce){#da-felcan-float,#da-felcan-window{animation:none}}',
     '@media(min-width:1000px){#da-account-action{top:70px;right:23px}}'
   ].join('');
@@ -290,9 +257,6 @@
     @media(max-width:370px){#da-auth-screen .da-login-modern .da-login-card{padding:18px 15px}#da-auth-screen .da-login-modern .da-name-row{grid-template-columns:1fr 1fr;gap:7px}}
     #da-auth-screen .da-welcome-stage{position:relative;isolation:isolate;display:grid;place-items:center;min-height:145px;margin:5px auto;max-width:300px;width:100%}
     #da-auth-screen .da-welcome-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#b179ff35,transparent 68%);z-index:-1}
-    #da-auth-screen .da-welcome-stage .da-hero-mascot{display:block;transform-origin:center;margin:14px 0 8px;width:102px;height:104px}
-    #da-auth-screen .da-welcome-stage .da-hero-ears{box-shadow:68px 26px 0 -6px #a788dc}
-    #da-auth-screen .da-welcome-stage .da-hero-feet{left:18px;box-shadow:40px 0 #7053af}
     #da-auth-screen .da-welcome-bubble{position:absolute;display:grid;padding:7px 9px;border-radius:14px;border:1px solid #d0b1ff50;background:#42325e75;color:#eee0ff;font-size:11px;white-space:nowrap;backdrop-filter:blur(10px)}
     #da-auth-screen .da-welcome-bubble span{grid-area:1/1;opacity:0;animation:da-welcome-phrases 12s infinite}
     #da-auth-screen .da-welcome-bubble span:nth-child(2){animation-delay:4s}
@@ -310,7 +274,7 @@
     #da-auth-screen .da-discover-list{display:grid;gap:8px;text-align:left;padding:10px;border:1px solid #ffffff19;border-radius:12px;background:#ffffff05}
     #da-auth-screen .da-discover-list small{display:block;font-size:11px;color:#c9c1df;margin-top:3px}
     @media(max-width:780px){#da-auth-screen:has(.da-login-modern){align-items:start;padding-top:max(14px,env(safe-area-inset-top))}#da-auth-screen .da-login-modern{border:0;background:none;box-shadow:none;gap:15px;backdrop-filter:none;-webkit-backdrop-filter:none}#da-auth-screen .da-login-modern .da-login-hero{display:flex;min-height:0;padding:4px 6px 0;border:0;background:none;overflow:visible}#da-auth-screen .da-login-modern .da-login-hero::after{display:none}#da-auth-screen .da-login-modern .da-brand-pill{display:block;border:0;padding:0;font-size:10px}#da-auth-screen .da-login-modern .da-hero-content{padding:0}#da-auth-screen .da-login-modern .da-hero-content h1{font-size:25px}#da-auth-screen .da-welcome-stage{min-height:128px}#da-auth-screen .da-login-modern .da-login-card{border:1px solid #c6b0ff45;box-shadow:inset 0 1px 0 #ffffff20,0 12px 40px #0003;padding:20px;border-radius:25px}#da-auth-screen .da-login-modern .da-login-intro{margin-bottom:12px}#da-auth-screen .da-login-modern .da-login-switch{margin:10px 0}#da-auth-screen .da-register-mode .da-hero-content,#da-auth-screen .da-register-mode .da-welcome-features{display:none}}
-    @media(prefers-reduced-motion:reduce){#da-auth-screen .da-welcome-bubble span{animation:none;opacity:0}#da-auth-screen .da-welcome-bubble span:first-child{opacity:1}#da-auth-screen .da-welcome-stage .da-hero-mascot{animation:none}}
+    @media(prefers-reduced-motion:reduce){#da-auth-screen .da-welcome-bubble span{animation:none;opacity:0}#da-auth-screen .da-welcome-bubble span:first-child{opacity:1}#da-auth-screen .da-welcome-stage .da-hero-maya{animation:none}}
 
   `;
   document.head.append(loginStyle);
@@ -329,7 +293,7 @@
     screen.innerHTML='<div class="da-login-shell da-login-modern '+(mode==='register'?'da-register-mode':'da-welcome-mode')+'">'
       +'<section class="da-login-hero"><div class="da-login-brand"><span class="da-brand-mark"><img src="./favicon.svg?v=maya-1" alt="" width="30" height="30"></span><strong>Maya</strong><span class="da-brand-pill">DE · TR</span></div>'
       +'<div class="da-hero-content"><h1>Almanca, artık daha kişisel.</h1><p>Maya ile konuş, öğren ve kendi hızında geliş.</p>'
-      +'<div class="da-welcome-stage" aria-hidden="true"><div class="da-welcome-bubble da-bubble-left"><span>Hallo!</span><span>Guten Tag!</span><span>Sehr gut!</span></div><div class="da-hero-mascot" aria-hidden="true"><span class="da-hero-ears"></span><span class="da-hero-face">● &nbsp; ●<span>ᴗ</span></span><span class="da-hero-feet"></span><span class="da-hero-star">✧</span></div><div class="da-welcome-bubble da-bubble-right"><span>Wie geht&#39;s?</span><span>Alles klar!</span><span>Bis bald!</span></div></div></div><div class="da-welcome-features"><span>✦ Yapay zekâ</span><span>◉ Canlı konuşma</span><span> A1–C2</span></div></section>'
+      +'<div class="da-welcome-stage" aria-hidden="true"><div class="da-welcome-bubble da-bubble-left"><span>Hallo!</span><span>Guten Tag!</span><span>Sehr gut!</span></div><img class="da-hero-maya" src="./favicon.svg?v=maya-1" alt=""><div class="da-welcome-bubble da-bubble-right"><span>Wie geht&#39;s?</span><span>Alles klar!</span><span>Bis bald!</span></div></div></div><div class="da-welcome-features"><span>✦ Yapay zekâ</span><span>◉ Canlı konuşma</span><span> A1–C2</span></div></section>'
       +'<section class="da-card da-login-card">'
       +'<h2>'+(mode==='register'?'Hesabını oluştur':'Hoş geldin.')+'</h2><p class="da-login-intro">'+(mode==='register'?'Almanca öğrenmeye bugün başla.':'Kaldığın yerden devam et.')+'</p>'
       +'<form id="da-auth-form" autocomplete="on"><label>Kullanıcı adı<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" required placeholder="Kullanıcı adın"></label>'
@@ -777,7 +741,7 @@
     `;document.head.append(style);
     function avatar(photo,name){const s=document.createElement('span');s.className='da-profile-avatar';if(validPhoto(photo)){const img=document.createElement('img');img.src=photo;img.alt='';s.append(img)}else{s.textContent=(name||'?').trim().slice(0,2).toLocaleUpperCase('tr')}return s}
     function refresh(){const p=read(key);const label=document.createElement('span');label.className='da-profile-label';label.textContent=p.displayName||auth.user.firstName;b.setAttribute('aria-label',label.textContent+' · Profilim');const measured=measuredLevel();b.replaceChildren(avatar(p.photo,auth.user.firstName),label);if(measured){const tag=document.createElement('span');tag.className='da-level-tag';tag.textContent=measured.level;tag.title=measured.provisional?'Geçici seviye tahmini':'Seviye tespit sonucu';b.append(tag)}else b.append(document.createTextNode('▾'))}
-    refresh();window.addEventListener('deutschai:placement-updated',refresh);(document.querySelector('.study-header .study-tools')||document.body).append(b);
+    refresh();window.addEventListener('deutschai:placement-updated',refresh);(document.querySelector('.study-tools')||document.body).append(b);
     b.onclick=()=>{
       const e=overlay(),p=read(key),learning=read('deutschai-ai-profile-v1'),placement=read('deutschai-ai-placement-v1'),progress=read('deutschai-online-v1');
       const measured=measuredLevel(),level=measured?.level||'Belirlenmedi';
@@ -1023,7 +987,7 @@
     button.title='Maya ile konuş';
     button.setAttribute('aria-label','Maya ile sesli konuşmaya başla');
     button.setAttribute('aria-pressed','false');
-    button.innerHTML='<span class="da-felcan-orb" aria-hidden="true"><span class="da-toy-eyes">● ●</span><span class="da-toy-smile">ᴗ</span><span class="da-toy-feet"></span><span class="da-toy-spark">✦</span></span><span class="da-felcan-text">Maya<span class="da-felcan-sub">Konuşmak için dokun</span></span>';
+    button.innerHTML='<img class="da-felcan-logo" src="./favicon.svg?v=maya-1" alt=""><span class="da-felcan-text">Maya<span class="da-felcan-sub">Konuşmak için dokun</span></span>';
     button.onclick=startFelcanVoice;
     document.getElementById('view')?.addEventListener('click',event=>{
       const question=event.target.closest(felcanQuestionSelector);
