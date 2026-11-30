@@ -172,9 +172,9 @@ async function main(req,env){
   const ranks=await env.DB.prepare("SELECT user_id,bucket,data FROM user_states WHERE bucket IN ('deutschai-ai-placement-v1','deutschai-ai-placement-exam-v1','deutschai-online-v1')").all();
   const states=new Map();
   for(const r of ranks.results){if(!states.has(r.user_id))states.set(r.user_id,{});try{states.get(r.user_id)[r.bucket]=JSON.parse(JSON.parse(r.data).raw)||{}}catch{}}
-  const awards=await env.DB.prepare("SELECT key,value FROM app_settings WHERE key LIKE 'badge:%' ORDER BY updated_at,key").all();
+  const awards=await env.DB.prepare("SELECT u.id AS owner,a.key,a.value FROM users u JOIN app_settings a ON a.key LIKE ('badge:'||u.id||':%') ORDER BY a.updated_at,a.key").all();
   const publicAwards=new Map();
-  for(const row of awards.results){try{const owner=row.key.split(':')[1],badge=JSON.parse(row.value);if(!owner||typeof badge?.id!=='string'||typeof badge?.label!=='string')continue;if(!publicAwards.has(owner))publicAwards.set(owner,[]);publicAwards.get(owner).push(badge)}catch{}}
+  for(const row of awards.results){try{const owner=row.owner,badge=JSON.parse(row.value);if(!owner||typeof badge?.id!=='string'||typeof badge?.label!=='string')continue;if(!publicAwards.has(owner))publicAwards.set(owner,[]);publicAwards.get(owner).push(badge)}catch{}}
   const counts=new Map([...publicAwards].map(([id,badges])=>[id,badges.length]));
   const levels=['A1','A2','B1','B2','C1','C2'];
   const rank=u=>{
@@ -200,7 +200,8 @@ async function main(req,env){
    const lessons=Array.isArray(s.completed)?new Set(s.completed.filter(v=>typeof v==='string')).size:0;
    const badges=[];if(assessedLevel)badges.push('Seviye tespiti');if(lessons>=1)badges.push('İlk ders');if(lessons>=5)badges.push('5 ders');if(lessons>=10)badges.push('10 ders');
    const photo=typeof p.photo==='string'&&p.photo.length<60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?p.photo:'';
-   return {username:u.username,role:u.founder_hidden?'user':u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,customBadges:publicAwards.get(u.id)||[],badges,badgeCount:badges.length+(publicAwards.get(u.id)||[]).length,lessons:visible?lessons:null,visible};
+   const assignedBadges=publicAwards.get(u.id)||await customBadges(env,u.id);
+   return {username:u.username,role:u.founder_hidden?'user':u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,customBadges:assignedBadges,badges,badgeCount:badges.length+assignedBadges.length,lessons:visible?lessons:null,visible};
   }));
   return answer({members,nextOffset:offset+25<ordered.length?offset+25:null});
  }
