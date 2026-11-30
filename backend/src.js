@@ -118,6 +118,19 @@ async function main(req,env){
  }
  const user=await currentUser(req,env);
  if(!user)return error('Giriş yapmalısın',401);
+ // Store only a fingerprint, never the founder secret. D1 batch is atomic.
+ if(env.ADMIN_BOOTSTRAP_SECRET&&(route==='/community'||route.startsWith('/admin/')||route==='/auth/me')){
+  const fingerprint=await sha('maya-founder-rotation-v1:'+env.ADMIN_BOOTSTRAP_SECRET);
+  const previous=await env.DB.prepare("SELECT value FROM app_settings WHERE key='founder_key_fingerprint'").first();
+  if(previous?.value!==fingerprint){
+   await env.DB.batch([
+    env.DB.prepare("DELETE FROM app_settings WHERE key LIKE 'founder_hidden:%' AND substr(key,16) IN (SELECT value FROM app_settings WHERE key LIKE 'founder_member:%') AND substr(key,16)<>(SELECT value FROM app_settings WHERE key='founder_user_id') AND EXISTS(SELECT 1 FROM app_settings WHERE key='founder_key_fingerprint' AND value<>?)").bind(fingerprint),
+    env.DB.prepare("DELETE FROM app_settings WHERE key LIKE 'founder_member:%' AND EXISTS(SELECT 1 FROM app_settings WHERE key='founder_key_fingerprint' AND value<>?)").bind(fingerprint),
+    env.DB.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES('founder_key_fingerprint',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(fingerprint,now())
+   ]);
+  }
+ }
+
  if(route==='/auth/me'&&req.method==='GET')return answer({user:safeUser(user)});
  if(route==='/activity/ping'&&req.method==='POST'){
   const payload=await body(req);
