@@ -587,7 +587,7 @@
             actions.append(revoke);
           }
           if(data.isFounder===true&&u.id===auth.user.id){
-            const hide=document.createElement('button');hide.type='button';hide.textContent=data.founderHidden?'Kuruculuğumu göster':'Kuruculuğumu gizle';
+            const hide=document.createElement('button');hide.type='button';hide.textContent=data.founderHidden?'Kuruculuğumu göster':'Kuruculuğumu gizle · VIP görünümü';
             hide.onclick=async()=>{hide.disabled=true;try{await request('/admin/founder/visibility',{method:'PUT',body:JSON.stringify({hidden:!data.founderHidden})});await load();showTab('accounts')}catch(err){alert(err.message);hide.disabled=false}};
             actions.append(hide);
           }
@@ -666,12 +666,12 @@
         if(!list.isConnected)return;
         if(offset===0)list.replaceChildren();
         for(const m of data.members||[]){
-          const card=document.createElement('article');card.className='da-community-member da-profile-level';if(m.role==='founder'||m.role==='admin')card.dataset.staff=m.role;
+          const card=document.createElement('article');card.className='da-community-member da-profile-level';if(['founder','vip','admin'].includes(m.role))card.dataset.staff=m.role;
           const avatar=document.createElement('span');avatar.className='da-profile-avatar';
           const name=m.displayName||m.username;
           if(typeof m.photo==='string'&&m.photo.length<60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.photo)){const img=document.createElement('img');img.src=m.photo;img.alt='';avatar.append(img)}else {const img=document.createElement('img');img.src=mayaAvatar(m.username);img.alt='';avatar.append(img)}
           const body=document.createElement('div');body.style.minWidth='0';const title=document.createElement('strong');title.textContent=name;const meta=document.createElement('small');meta.textContent='@'+m.username+(m.visible?' · '+(m.level||'Seviye belirlenmedi'):' · Seviye belirlenmedi');body.append(title,meta);if(/^(A1|A2|B1|B2|C1|C2)$/.test(m.assessedLevel||'')||(m.badges||[]).includes('Seviye tespiti')&&/^(A1|A2|B1|B2|C1|C2)$/.test(m.level||'')){const tag=document.createElement('span');tag.className='da-level-tag';tag.textContent=m.assessedLevel||m.level;tag.title=m.provisional?'Geçici seviye tahmini':'Seviye tespit sonucu';body.append(tag)}
-          if(m.role==='founder'||m.role==='admin'){const roles=document.createElement('div');roles.className='da-community-badges';const chip=document.createElement('span');chip.textContent=m.role==='founder'?'👑 Kurucu':'🛡️ Yönetici';roles.append(chip);body.append(roles)}
+          if(['founder','vip','admin'].includes(m.role)){const roles=document.createElement('div');roles.className='da-community-badges';const chip=document.createElement('span');chip.className='da-community-role-chip';chip.textContent=m.role==='founder'?'♛ KURUCU':m.role==='vip'?'✦ VIP':'🛡️ Yönetici';roles.append(chip);body.append(roles)}
           if(m.visible!==false){const info=document.createElement('small');info.textContent=String(m.lessons||0)+' tamamlanan ders';body.append(info)}{const badges=document.createElement('div');badges.className='da-community-badges';for(const badge of m.badges||[]){const chip=document.createElement('span');chip.textContent='🏅 '+badge;badges.append(chip)}for(const badge of m.customBadges||[]){const chip=document.createElement('span');chip.className='da-custom-award';chip.textContent=(badge.icon||'🏅')+' '+badge.label;chip.title='Yönetim tarafından verilen özel rozet';badges.append(chip)}if((m.customBadges||[]).length){const heading=document.createElement('small');heading.className='da-community-special-title';heading.textContent='Özel rozetler';body.append(heading)}const count=badges.childElementCount;if(count){const total=document.createElement('small');total.className='da-community-award-count';total.textContent=count+' rozet';body.append(total)}if(count)body.append(badges)}
           card.append(avatar,body);list.append(card);
         }
@@ -813,6 +813,20 @@
       #da-auth-screen .da-admin-card .da-admin-day b{color:var(--ink,#fff)}#da-auth-screen .da-admin-card .da-admin-day.visited{background:color-mix(in srgb,var(--green,#b59aff) 22%,var(--paper,#252347));border-color:var(--green,#b59aff)}
       #da-auth-screen :is(.da-community-member,.da-admin-user)[data-staff]{border:1px solid #b28aff85;background:radial-gradient(ellipse at 0% 0%,#ad7aff20,transparent 72%),color-mix(in srgb,var(--paper,#252347) 85%,transparent);box-shadow:0 0 15px #a16bfa25,inset 0 1px 0 #c5a5ff44}
       #da-auth-screen :is(.da-community-member,.da-admin-user)[data-staff="founder"]{border-color:#c2a0ffb0;box-shadow:0 0 20px #b17aff38,inset 0 1px 0 #d9c2ff60}
+      html body #da-auth-screen .da-community-member[data-staff="founder"],html body #da-auth-screen .da-community-member[data-staff="vip"]{position:relative;isolation:isolate;overflow:visible!important;border-radius:20px!important;padding:15px!important}
+      html body #da-auth-screen .da-community-member[data-staff="founder"]{border:1px solid #c59bff!important;background:radial-gradient(ellipse at 5% 0%,#9253e941,transparent 75%),var(--paper,#211b36)!important;box-shadow:0 0 22px #ad72fa45,inset 0 0 18px #b57aff18!important}
+      html body #da-auth-screen .da-community-member[data-staff="vip"]{border:1px solid #e7b96b!important;background:radial-gradient(ellipse at 0% 0%,#d9a74a33,transparent 78%),var(--paper,#211b36)!important;box-shadow:0 0 18px #f6c66b38,inset 0 0 18px #f5c45a15!important}
+      html body #da-auth-screen .da-community-member[data-staff="founder"] .da-community-role-chip,html body #da-auth-screen .da-community-member[data-staff="vip"] .da-community-role-chip{font-weight:800!important;letter-spacing:.13em;padding:5px 11px!important;border-radius:9px!important}
+      html body #da-auth-screen .da-community-member[data-staff="founder"] .da-community-role-chip{color:#e0c4ff!important;background:#7541a8!important;border-color:#d8b5ff!important;text-shadow:0 0 9px #e6c4ff70}
+      html body #da-auth-screen .da-community-member[data-staff="vip"] .da-community-role-chip{color:#ffe4a1!important;background:#6a4b22!important;border-color:#e9be6c!important;text-shadow:0 0 10px #ffd16a80}
+      html body #da-auth-screen .da-community-member[data-staff="vip"] .da-profile-avatar{border:2px solid #eac574!important;box-shadow:0 0 16px #ffcb6655!important}
+      html body #da-auth-screen .da-community-member[data-staff="founder"] .da-profile-avatar{border:2px solid #c49aff!important;box-shadow:0 0 18px #c08aff80!important}
+      @media(prefers-reduced-motion:no-preference){
+        #da-auth-screen .da-community-member[data-staff="founder"] .da-community-role-chip{animation:mayaFounderGlow 3s ease-in-out infinite}
+        #da-auth-screen .da-community-member[data-staff="vip"] .da-community-role-chip{animation:mayaVipGlow 3.4s ease-in-out infinite}
+      }
+      @keyframes mayaFounderGlow{0%,100%{box-shadow:0 0 4px #bc87ff40}50%{box-shadow:0 0 15px #bc87ff99}}
+      @keyframes mayaVipGlow{0%,100%{box-shadow:0 0 4px #ffd17b40}50%{box-shadow:0 0 14px #ffd17b99}}
       #da-auth-screen .da-community-member[data-staff] .da-profile-avatar{border-color:#c2a0ffb0;box-shadow:0 0 12px #b184ff55}
       #da-auth-screen .da-community-member[data-staff] .da-community-badges span{border-color:#b28aff70}
       @media(max-width:600px){#da-auth-screen:has(.da-admin-card){padding:10px}#da-auth-screen .da-admin-card{max-height:calc(100dvh - 20px);padding:14px;border-radius:24px}#da-auth-screen .da-admin-heading{gap:8px}#da-auth-screen .da-admin-emblem{width:38px;height:38px}#da-auth-screen .da-admin-actions{flex-wrap:wrap;gap:6px}#da-auth-screen .da-admin-actions button{flex:1;min-height:40px}}
