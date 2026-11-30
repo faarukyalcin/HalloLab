@@ -222,7 +222,21 @@ async function main(req,env){
     else await env.DB.prepare("DELETE FROM app_settings WHERE key=?").bind(key).run();
     return answer({ok:true,hidden:x.hidden});
    }
-   if(route==='/admin/founder/grant')return error('Kurucu yetkisi panelden verilemez; ana kurucu anahtarı gerekir',403);
+   if(route==='/admin/founder/grant'&&req.method==='PUT'){
+    if(!isFounder)return error('Yalnızca kurucular kurucu yetkisi verebilir',403);
+    const x=await body(req),id=String(x.userId||'');
+    if(!/^[a-f0-9-]{36}$/i.test(id))return error('Geçersiz hesap');
+    if(founderIds.has(id))return answer({ok:true});
+    const target=await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(id).first();
+    if(!target)return error('Hesap bulunamadı',404);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET role='admin' WHERE id=? AND EXISTS(SELECT 1 FROM app_settings WHERE (key='founder_user_id' OR key=?) AND value=?)").bind(id,'founder_member:'+user.id,user.id),
+      env.DB.prepare("INSERT OR IGNORE INTO app_settings(key,value,updated_at) SELECT ?,id,? FROM users WHERE id=? AND role='admin' AND EXISTS(SELECT 1 FROM app_settings WHERE (key='founder_user_id' OR key=?) AND value=?)").bind('founder_member:'+id,now(),id,'founder_member:'+user.id,user.id)
+    ]);
+    const granted=await env.DB.prepare("SELECT value FROM app_settings WHERE key=?").bind('founder_member:'+id).first();
+    if(granted?.value!==id)return error('Kurucu yetkisi verilemedi',403);
+    return answer({ok:true});
+   }
    if(route==='/admin/founder/revoke'&&req.method==='PUT'){
     if(!isRootFounder)return error('Yalnızca ana kurucu bu yetkiyi kaldırabilir',403);
     const x=await body(req),id=String(x.userId||'');
