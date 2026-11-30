@@ -17,19 +17,28 @@
     ['writing','Yazma ve Konuşma','Kendini Almanca ifade et.']
   ];
 
+  const menu = (icon, classes = '', selected = false) => `<button type="button" class="maya-icon-button ${classes}" data-maya-menu${selected ? ' data-current' : ''} aria-label="Çalışma menüsü" aria-controls="mobile-more-menu" aria-expanded="false">${icon('menu')}</button>`;
+
+  function navigation({esc, icon, navItems, shortcuts, active = 'home'}) {
+    const nav = (id, label, mobile = false) => `<button type="button" data-maya-route="${id}" aria-label="${esc(label)}" title="${esc(label)}"${id === active ? ' aria-current="page"' : ''}>${id === 'live' ? `<img src="${brand}" alt="">` : icon(id === 'lessons' ? 'book' : id)}${mobile && id !== 'live' ? `<span>${esc(label)}</span>` : ''}</button>`;
+    const navById = (id, mobile) => nav(id, navItems.find(item => item[0] === id)?.[2] || 'Maya AI', mobile);
+    return {
+      rail: `<aside class="maya-rail"><button type="button" data-maya-route="home" class="maya-brand" aria-label="Maya ana sayfa"><img src="${brand}" alt=""></button><nav aria-label="Masaüstü çalışma menüsü">${['home','lessons','program','words','grammar','practice','progress'].map(id => navById(id)).join('')}</nav><div class="maya-rail-bottom">${navById('live')}${nav('profile','Profilim')}${menu(icon)}</div></aside>`,
+      dock: `<nav class="maya-dock" aria-label="Mobil çalışma menüsü">${navById(shortcuts[0], true)}${navById(shortcuts[1], true)}${navById('live', true)}${navById(shortcuts[2], true)}${menu(icon,'',active!=='live'&&!shortcuts.includes(active))}</nav>`
+    };
+  }
+
   function create({esc, icon, navItems, shortcuts, stats, goal, firstName, level, completed, total, lesson, secondary, skills, today, week, chart}) {
     const pct = total ? Math.round(completed / total * 100) : 0;
     const route = (id, label, classes = '', name = '') => `<button type="button" class="${classes}" data-maya-route="${id}"${name ? ` aria-label="${esc(name)}"` : ''}>${label}</button>`;
-    const menu = (classes = '') => `<button type="button" class="maya-icon-button ${classes}" data-maya-menu aria-label="Çalışma menüsü" aria-controls="mobile-more-menu" aria-expanded="false">${icon('menu')}</button>`;
-    const nav = (id, label, mobile = false) => `<button type="button" data-maya-route="${id}" aria-label="${esc(label)}" title="${esc(label)}"${id === 'home' ? ' aria-current="page"' : ''}>${id === 'live' ? `<img src="${brand}" alt="">` : icon(id === 'lessons' ? 'book' : id)}${mobile && id !== 'live' ? `<span>${esc(label)}</span>` : ''}</button>`;
-    const navById = (id, mobile) => nav(id, navItems.find(item => item[0] === id)?.[2] || 'Maya AI', mobile);
+    const {rail,dock}=navigation({esc,icon,navItems,shortcuts});
     const ring = (percent, caption) => `<div class="maya-progress-ring" style="--maya-percent:${percent}%" role="img" aria-label="${esc(caption)}">${percent}%</div>`;
     const lessonCard = ({title, label, value, action, button}) => `<article class="maya-lesson"><h3>${esc(title)}</h3><p>${esc(label)}</p>${value === null ? '' : `<progress max="100" value="${value}" aria-label="${esc(title)} ilerlemesi">%${value}</progress>`}<button type="button" class="maya-pill" data-maya-lesson="${action}">${button}</button></article>`;
     const greeting = firstName ? `Merhaba, ${esc(firstName)}!` : 'Merhaba!';
     const dayButtons = week.map(({date}, i) => `<button type="button" data-maya-day="${i}" aria-label="${esc(fullDate.format(date))}" aria-pressed="${i === today}" ${i === today ? 'aria-current="date"' : ''}><span>${weekday.format(date)}</span><strong>${date.getDate()}</strong></button>`).join('');
     const weekLabel = `${month.format(week[0].date)} – ${month.format(week[6].date)}`;
     return `<div class="maya-overview">
-      <aside class="maya-rail"><button type="button" data-maya-route="home" class="maya-brand" aria-label="Maya ana sayfa"><img src="${brand}" alt=""></button><nav aria-label="Masaüstü çalışma menüsü">${['home','lessons','program','words','grammar','practice','progress'].map(id => navById(id)).join('')}</nav><div class="maya-rail-bottom">${nav('profile','Profilim')}${menu()}</div></aside>
+      ${rail}
       <header class="maya-topbar">
         <div class="maya-phone-greeting"><span>Merhaba,</span><strong>${firstName ? esc(firstName) : 'Maya’ya hoş geldin'}</strong></div>
         <h1>Genel bakış</h1>
@@ -38,7 +47,7 @@
           ${icon('search')}<input id="hl-search-input" type="search" placeholder="Ders veya kelime ara" autocomplete="off" aria-controls="hl-search-results" aria-expanded="false" role="combobox" aria-autocomplete="list">
           <div class="hl-search-results" hidden><div id="hl-search-results" role="listbox" aria-label="Arama sonuçları"></div><div class="hl-search-preview" hidden></div></div><span class="hl-visually-hidden" aria-live="polite" id="hl-search-status"></span>
         </form>
-        <div class="maya-toolbar"><span class="maya-tools-slot"></span>${menu('maya-phone-menu')}</div>
+        <div class="maya-toolbar"><span class="maya-tools-slot"></span>${menu(icon,'maya-phone-menu')}</div>
       </header>
       <div class="maya-desktop">
         <section class="maya-panel maya-calendar"><header><h2>Ders programı</h2>${route('program', icon('program'), 'maya-icon-button', 'Ders programını aç')}</header><div class="maya-calendar-caption">${weekLabel}</div><div class="maya-days">${dayButtons}</div><div class="maya-agenda" aria-live="polite"></div>${route('program','Haftalık program','maya-outline')}</section>
@@ -58,7 +67,7 @@
         <section class="maya-learning-cards" aria-label="Öğrenme alanları">${mobileCards.map(([id,title,description]) => `<button type="button" class="maya-learning-card" data-maya-route="${id}" data-maya-card="${id}">${skills[id] == null ? '' : `<span class="maya-skill-score" style="--maya-percent:${skills[id]}%" aria-label="Yüzde ${skills[id]}">${skills[id]}%</span>`}<svg viewBox="0 0 54 54" aria-hidden="true">${cardArt[id]}</svg><strong>${title}</strong><span>${description}</span></button>`).join('')}</section>
         <section class="maya-chart" aria-label="Haftalık çalışma süresi"><header><h2>Çalışma süren</h2><select aria-label="Çalışma haftası" data-maya-chart>${chart.map(({label}, i) => `<option value="${i}">${esc(label)}</option>`).join('')}</select></header><div class="maya-chart-body"></div></section>
       </div>
-      <nav class="maya-dock" aria-label="Mobil çalışma menüsü">${navById(shortcuts[0], true)}${navById(shortcuts[1], true)}${navById('live', true)}${navById(shortcuts[2], true)}${menu()}</nav>
+      ${dock}
     </div>`;
   }
 
@@ -73,5 +82,5 @@
     return `<div class="maya-chart-scale" aria-hidden="true">${[max, step * 2, step, 0].map(value => `<span>${number.format(value)}</span>`).join('')}</div><ul class="maya-bars">${days.map(({date, minutes, today}) => `<li aria-label="${esc(fullDate.format(date))}, ${number.format(minutes)} dakika"${today ? ' class="is-today"' : ''}><span class="maya-track" title="${number.format(minutes)} dk"><i style="--maya-bar:${minutes / max * 100}%"></i></span><span class="maya-chart-day" aria-hidden="true">${weekday.format(date)}</span></li>`).join('')}</ul><span class="hl-visually-hidden">Süre, dakika cinsindendir.</span>`;
   }
 
-  window.MayaOverview = {create, agenda, chart};
+  window.MayaOverview = {create, agenda, chart, navigation, menu};
 })();

@@ -1,0 +1,270 @@
+/* Theme tokens shared by learning screens, the overview, account panels and voice. */
+html body:is(:has(.study-app), .maya-voice-page) {
+  --maya-accent: #a87aeb;
+  --maya-accent-text: #d6bdfb;
+  --maya-base: #0c0b15;
+  --maya-surface: #171522;
+  --maya-raised: #211a30;
+  --maya-inset: #100e1a;
+  --maya-text: #f7f3ff;
+  --maya-muted: #c1b9d2;
+  --maya-line: #40354f;
+  --maya-on-accent: #fff;
+  --maya-action: linear-gradient(125deg,#663ea1,#4d2c79);
+  --maya-panel: linear-gradient(150deg,var(--maya-surface),var(--maya-inset));
+  --maya-highlight: linear-gradient(145deg,color-mix(in srgb,var(--maya-accent) 20%,var(--maya-raised)),var(--maya-surface));
+  --maya-canvas: radial-gradient(ellipse at 60% -15%,color-mix(in srgb,var(--maya-accent) 25%,var(--maya-base)),transparent 65%),var(--maya-base);
+  --bg: var(--maya-base) !important;
+  --paper: var(--maya-surface) !important;
+  --ink: var(--maya-text) !important;
+  --muted: var(--maya-muted) !important;
+  --line: var(--maya-line) !important;
+  --mint: var(--maya-raised) !important;
+  --green: var(--maya-accent-text) !important;
+  --blue: var(--maya-accent-text) !important;
+  --accent: var(--maya-accent) !important;
+  --accent-deep: #6740a1 !important;
+  --accent-soft: var(--maya-accent-text) !important;
+  --lg-surface: var(--maya-panel) !important;
+  --lg-inset: var(--maya-inset) !important;
+  --lg-edge: var(--maya-line) !important;
+  background: var(--maya-canvas) !important;
+  color: var(--maya-text);
+  color-scheme: dark;
+}
+html body:is(.theme-ocean,.theme-ocean-dark):is(:has(.study-app),.maya-voice-page) { --maya-accent:#77adf4; --maya-accent-text:#b6d9ff; --maya-action:linear-gradient(125deg,#385f9e,#293e76); }
+html body:is(.theme-violet,.theme-violet-dark):is(:has(.study-app),.maya-voice-page) { --maya-accent:#b096fc; --maya-accent-text:#d5c6ff; --maya-action:linear-gradient(125deg,#693ec1,#50338b); }
+html body:is(.theme-rose,.theme-rose-dark):is(:has(.study-app),.maya-voice-page) { --maya-accent:#eb8bc3; --maya-accent-text:#ffc4e5; --maya-action:linear-gradient(125deg,#9d467c,#6f325e); }
+html body:is(.theme-sunset,.theme-sunset-dark):is(:has(.study-app),.maya-voice-page) { --maya-accent:#f0a978; --maya-accent-text:#ffd3b2; --maya-action:linear-gradient(125deg,#9a522e,#6a3929); }
+html body:is(:has(.study-app),.maya-voice-page):not(.theme-dark,.theme-ocean-dark,.theme-violet-dark,.theme-rose-dark,.theme-sunset-dark) {
+  --maya-accent-text: color-mix(in srgb,var(--maya-accent) 42%,#281734);
+  --maya-base:#f0ebf8;
+  --maya-surface:#fff;
+  --maya-raised:#f3ecfb;
+  --maya-inset:#f9f6fd;
+  --maya-text:#271d36;
+  --maya-muted:#5d506d;
+  --maya-line:#d8c9e6;
+  color-scheme:light;
+}
+body:has(.study-app) .scene-ribbons { display:none !important; }
+
+html body .app.study-app:has(> .maya-study-frame:not([hidden])) {
+  display:grid !important;
+  grid-template-columns:72px minmax(0,1fr) !important;
+  grid-template-rows:auto minmax(0,1fr) !important;
+  grid-template-areas:'rail title' 'rail content' !important;
+  gap:18px !important;
+  width:min(1580px,calc(100% - clamp(32px,4.8vw,84px))) !important;
+  max-width:none !important;
+  min-height:calc(100dvh - 48px) !important;
+  margin:24px auto !important;
+  padding:0 !important;
+  align-items:start;
+}
+body .study-app > .maya-study-frame, .maya-study-frame .maya-study-navigation { display:contents; }
+html body .app.study-app:has(> .maya-study-frame:not([hidden])) > .study-header { display:none !important; }
+body:has(.study-app) #da-felcan-float { display:none !important; }
+html body .app.study-app:has(> .maya-study-frame:not([hidden])) > #view.main {
+  position:relative !important;
+  inset:auto !important;
+  grid-area:content !important;
+  width:100% !important;
+  max-width:none !important;
+  height:auto !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 0 30px !important;
+  overflow:visible !important;
+  color:var(--maya-text);
+}
+.maya-study-frame > .maya-topbar { grid-area:title; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:'title tools'; }
+.maya-study-frame .maya-toolbar .study-tools .hl-search-toggle { display:grid; }
+body .maya-study-frame:not([hidden]) ~ #view > .top:has(> .settings-row) { display:none !important; }
+body .maya-study-frame:not([hidden]) ~ #view > .top h1 { display:none; }
+body .maya-study-frame:not([hidden]) ~ #view > .top { padding-block:0 12px; margin:0; min-height:0; }
+.maya-topbar, .maya-rail, .maya-dock { color:var(--maya-text); }
+.maya-topbar .maya-toolbar :is(summary,.hl-search-toggle,#da-account-action),
+.maya-rail button:not(.maya-brand), .maya-topbar button.maya-phone-menu {
+  background:var(--maya-raised);
+  border-color:var(--maya-line);
+}
+.maya-rail button[aria-current='page'], .maya-rail button[aria-expanded='true'] {
+  background:var(--maya-highlight);
+  border-color:var(--maya-accent);
+}
+.maya-rail button[data-maya-route='live'] img { display:block; width:30px; }
+.maya-toolbar .hl-phone-updates summary { color:var(--maya-accent-text); }
+body :is(.maya-toolbar .hl-phone-popover,.study-popup) {
+  background:var(--maya-panel) !important;
+  border:1px solid var(--maya-line) !important;
+  color:var(--maya-text) !important;
+  border-radius:16px;
+}
+.maya-toolbar .study-popup { right:0; left:auto; }
+.maya-toolbar .hl-phone-popover button { background:var(--maya-raised); }
+html body .app.study-app #view .maya-overview .maya-search input[type='search'] { background:var(--maya-inset) !important; }
+.maya-overview .hl-search-results { background:var(--maya-surface); }
+.maya-overview :is(.maya-metrics,.maya-level,.maya-welcome,.maya-tutor,.maya-calendar) { background:var(--maya-highlight); }
+.maya-overview .maya-lesson { background:var(--maya-action); color:var(--maya-on-accent); border-color:var(--maya-accent); }
+.maya-lesson p { color:#f0e7ff; }
+.maya-overview .maya-ask { background:var(--maya-action); color:var(--maya-on-accent); }
+.maya-progress-ring { background:conic-gradient(var(--maya-accent) var(--maya-percent),var(--maya-line) 0); }
+.maya-progress-ring::before { background:var(--maya-inset); }
+.maya-overview .maya-days button[aria-pressed='true'] { background:var(--maya-accent-text); color:var(--maya-base); border-color:var(--maya-accent-text); }
+
+/* Keep legacy screen layouts and controls on the shared surface system. */
+html body .app.study-app #view.main :is(.card,.stat,.adaptive-ai-panel,.da-personal,.placement-card,.assistant-left,.assistant-program-column,.assistant-progress-column,.study-goal,.study-next) {
+  background:var(--maya-panel) !important;
+  border:1px solid var(--maya-line) !important;
+  border-radius:22px !important;
+  box-shadow:none !important;
+  color:var(--maya-text) !important;
+}
+html body .app.study-app #view.main :is(.adaptive-word,.adaptive-word-card,.adaptive-question,.adaptive-task,.placement-question,.c1-deck-stats>div,.example,.row,.tile,.study-bar-area) {
+  background:var(--maya-inset) !important;
+  border-color:var(--maya-line) !important;
+  color:var(--maya-text);
+  box-shadow:none !important;
+}
+html body .app.study-app #view.main :is(.btn:not(.ghost),.da-personal button[type=submit],.da-personal button[data-start]) {
+  min-height:40px;
+  background:var(--maya-action) !important;
+  border:1px solid color-mix(in srgb,var(--maya-accent) 52%,transparent) !important;
+  border-radius:15px !important;
+  color:var(--maya-on-accent) !important;
+  box-shadow:none !important;
+}
+html body .app.study-app #view.main :is(.btn.ghost,.placement-option,.adaptive-option,.filter button,.study-filters button,.da-week-strip button) {
+  background:var(--maya-raised) !important;
+  border:1px solid var(--maya-line) !important;
+  border-radius:14px !important;
+  color:var(--maya-text) !important;
+  box-shadow:none !important;
+}
+html body .app.study-app #view.main :is(.placement-option,.adaptive-option,.filter button,.study-filters button,.da-week-strip button)[aria-pressed='true'] { border-color:var(--maya-accent) !important; }
+html body .app.study-app #view.main :is(.option,.adaptive-option,.placement-option).correct { background:#143c31 !important; color:#d0f4e5 !important; border-color:#509477 !important; }
+html body .app.study-app #view.main :is(.option,.adaptive-option,.placement-option).wrong { background:#492238 !important; color:#ffe0eb !important; border-color:#ae647d !important; }
+html body .app.study-app #view.main .c1-flashcard { background:var(--maya-highlight); border-color:var(--maya-line); color:var(--maya-text); box-shadow:none; }
+html body .app.study-app #view.main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select),
+html body #da-auth-screen :is(input:not([type=checkbox]):not([type=radio]),textarea,select) {
+  background:var(--maya-inset) !important;
+  color:var(--maya-text) !important;
+  border-color:var(--maya-line) !important;
+  color-scheme:inherit;
+}
+body :is(#view,#da-auth-screen,#mobile-more-menu,.maya-study-frame) :is(button,input,textarea,select,summary):focus-visible { outline:2px solid var(--maya-accent); outline-offset:2px; }
+body #view :is(.adaptive-ai-head,.placement-header,.da-personal) :is(h2,h3) { color:var(--maya-text); }
+body #view .adaptive-ai-head > div > span { color:var(--maya-accent-text); }
+body #view .adaptive-ai-panel { width:min(100%,1040px); margin-inline:auto; }
+html body .app.study-app #view #adaptive-ai-words > .card { margin:10px 0 15px; padding:14px 16px; }
+body #view #adaptive-ai-words > .card :is(h3,p) { margin:0 0 4px; }
+body #view :is(.adaptive-ai-head,.da-personal,.placement-exam,.assistant-dashboard) :is(.muted,.adaptive-loading,.adaptive-notice,p:not(.error),small) { color:var(--maya-muted); }
+body #view button:disabled, body #da-auth-screen button:disabled { opacity:.58; cursor:not-allowed; }
+
+/* A single menu surface on every route. */
+html body #mobile-more-menu .mobile-more-sheet {
+  width:min(330px,calc(100vw - 28px));
+  background:var(--maya-panel) !important;
+  color:var(--maya-text) !important;
+  border:1px solid var(--maya-line) !important;
+  border-radius:24px !important;
+  box-shadow:0 16px 50px #07061065 !important;
+}
+body #mobile-more-menu .mobile-menu-group > button:is([aria-current='page'],:hover,:focus-visible) { background:var(--maya-raised) !important; }
+body #mobile-more-menu .mobile-menu-group .study-icon, body #mobile-more-menu .mobile-shortcut-edit { color:var(--maya-accent-text); }
+@media(min-width:370px) {
+  html body #mobile-more-menu .mobile-more-links { grid-template-columns:repeat(2,minmax(0,1fr)) !important; align-items:start; }
+  html body #mobile-more-menu .mobile-menu-group > button { align-items:center; gap:7px; padding-inline:6px !important; }
+  html body #mobile-more-menu .mobile-menu-group .study-route-label { white-space:normal; }
+}
+
+/* Account opens beneath the top-right control on desktop and above the safe area on phones. */
+html body #da-auth-screen:has(.da-profile-c1) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  justify-items:end !important;
+  align-items:start !important;
+  justify-content:stretch !important;
+  padding:clamp(104px,9vw,148px) max(clamp(16px,2.4vw,42px),calc((100vw - 1580px)/2)) 20px !important;
+  background:#08061378 !important;
+  backdrop-filter:blur(5px) !important;
+}
+html body #da-auth-screen:has(.da-community-card) { justify-items:center; align-items:center; background:#08061378 !important; }
+html body #da-auth-screen .da-community-card { width:min(640px,100%); max-height:calc(100dvh - 36px); overflow:auto; border-radius:26px; }
+html body #da-auth-screen :is(.da-profile-card,.da-community-card,.da-tour,.da-admin-card,.da-card,.da-login-hero) {
+  background:var(--maya-panel) !important;
+  color:var(--maya-text) !important;
+  border-color:var(--maya-line) !important;
+}
+html body #da-auth-screen .da-profile-card.da-profile-v2.da-profile-c1 {
+  position:relative !important;
+  inset:auto !important;
+  box-sizing:border-box;
+  width:min(440px,100%) !important;
+  max-width:100% !important;
+  height:auto !important;
+  max-height:100% !important;
+  margin:0 !important;
+  padding:20px !important;
+  border:1px solid var(--maya-line) !important;
+  border-radius:26px !important;
+  overflow:auto !important;
+  overscroll-behavior:contain;
+  box-shadow:0 20px 70px #080611aa !important;
+  outline:none;
+}
+html body #da-auth-screen .da-profile-level, html body #da-auth-screen .da-community-member,
+html body #da-auth-screen .da-admin-studio :is(.da-admin-detail-section,.da-admin-activity) {
+  background:var(--maya-highlight) !important;
+  border-color:var(--maya-line) !important;
+}
+html body #da-auth-screen .da-profile-c1 .da-profile-menu button:hover { background:var(--maya-raised) !important; }
+html body #da-auth-screen .da-profile-c1 .da-profile-top { position:sticky; top:-2px; z-index:1; padding-bottom:8px; background:var(--maya-surface); }
+html body #da-auth-screen .da-profile-card :is(#da-profile-save,#da-profile-form [type=submit]),
+html body #da-auth-screen .da-login-card [type=submit] { background:var(--maya-action) !important; color:var(--maya-on-accent) !important; border-color:var(--maya-accent) !important; }
+html body #da-auth-screen:has(.da-login-modern) { background:var(--maya-canvas) !important; }
+html body:has(#da-auth-screen:not([hidden])) #maya-launch { display:none !important; }
+html body #da-auth-screen .da-login-modern { background:var(--maya-panel); border-color:var(--maya-line); }
+html body #da-auth-screen .da-login-modern :is(h1,h2,strong) { color:var(--maya-text); }
+html body #da-auth-screen .da-login-modern :is(p,label,small) { color:var(--maya-muted); }
+html body #da-auth-screen .da-login-modern :is(.da-login-switch button,.da-login-discover summary,.da-login-privacy summary) { color:var(--maya-accent-text); border-color:var(--maya-line); }
+
+html body.maya-voice-page { --card:var(--maya-surface); --opt:var(--maya-inset); --txt:var(--maya-text); --mut:var(--maya-muted); --blue:var(--maya-accent); }
+body.maya-voice-page :is(.btn.pri,#startBtn) { background:var(--maya-action); border:1px solid var(--maya-accent); color:var(--maya-on-accent); border-radius:16px; }
+body #da-edit-hologram :is(.eh-caption,.eh-close) { background:var(--maya-raised); color:var(--maya-text); border-color:var(--maya-line); }
+
+@media(max-width:999px) {
+  html body .app.study-app:has(> .maya-study-frame:not([hidden])) { display:block !important; width:min(680px,100%) !important; padding:0 16px !important; margin:0 auto !important; }
+  html body .app.study-app:has(> .maya-study-frame:not([hidden])) > #view.main { padding:14px 0 calc(94px + env(safe-area-inset-bottom,0px)) !important; }
+  .maya-study-frame > .maya-topbar {
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:'hello tools' 'title title';
+    margin-bottom:5px;
+  }
+  :is(.maya-overview,.maya-study-frame) .maya-dock { background:var(--maya-panel); border-color:var(--maya-line); }
+  .maya-dock button[aria-current='page'] { background:var(--maya-accent-text); color:var(--maya-base); }
+  .maya-dock button[data-current] { background:var(--maya-highlight); border-color:var(--maya-accent); }
+  .maya-dock button[data-maya-route='live'] { background:var(--maya-raised); border-color:var(--maya-accent); }
+  .maya-dock button[data-maya-route='live'] img { max-width:100%; }
+  .maya-overview .maya-filters button,html body .app.study-app #view .maya-chart select { background:var(--maya-inset); border-color:var(--maya-line); }
+  .maya-overview .maya-filters button[aria-pressed='true'] { background:var(--maya-highlight); color:var(--maya-text); border-color:var(--maya-accent); }
+  .maya-overview :is(.maya-mobile-heading,.maya-chart-day,.maya-chart-scale) { color:var(--maya-muted); }
+  .maya-track { background:var(--maya-raised); }
+  html body #da-auth-screen:has(.da-profile-c1) {
+    justify-items:center !important;
+    align-items:end !important;
+    padding:max(14px,env(safe-area-inset-top,0px)) 12px max(14px,env(safe-area-inset-bottom,0px)) !important;
+  }
+  html body #da-auth-screen .da-profile-card.da-profile-v2.da-profile-c1 { width:min(480px,100%) !important; padding:16px !important; }
+  html body .app.study-app #view.main :is(.card,.adaptive-ai-panel,.placement-card,.da-personal) { border-radius:19px !important; }
+}
+
+@media (max-width:999px) {
+  body:has(.study-app):not(.theme-dark,.theme-ocean-dark,.theme-violet-dark,.theme-rose-dark,.theme-sunset-dark) .maya-overview .maya-learning-card {
+    background:var(--maya-highlight);
+    border-color:var(--maya-line);
+  }
+  body:has(.study-app):not(.theme-dark,.theme-ocean-dark,.theme-violet-dark,.theme-rose-dark,.theme-sunset-dark) .maya-learning-card :is(strong,span:not(.maya-skill-score)) { color:var(--maya-text); }
+}
