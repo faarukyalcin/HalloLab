@@ -239,3 +239,26 @@ body #da-felcan-float .da-felcan-logo { width: 40px; height: 40px; }
   .maya-dock button[data-maya-route='live'] { height: 47px; width: 47px; padding: 2px; border: 1px solid #9d81fa; background: #312053; box-shadow: 0 0 14px #a16aff67; }
   .maya-dock button img { width: 35px; display: block; }
 }
+
+/* Aurora refinement: consistent vector icons and calmer desktop assistant */
+.maya-overview .maya-week-mobile{display:grid;gap:14px;padding:16px;border-radius:22px}
+.maya-week-mobile header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.maya-week-mobile h2{font-size:1.1rem;margin:0 0 4px}
+.maya-week-preview button{border-radius:14px;min-height:64px}
+.maya-week-preview small{font-size:.58rem;color:inherit;opacity:.8}
+.maya-overview .maya-learning-card{justify-items:start;align-content:start;text-align:left;padding:16px;gap:7px;min-height:154px;border-radius:21px;transition:transform .2s,border-color .2s}
+.maya-overview .maya-learning-card>svg{width:44px;height:44px;padding:8px;box-sizing:content-box;border-radius:16px;background:#a998ff13;fill:none;stroke:#c2b3ff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:none}
+.maya-overview .maya-learning-card[data-maya-card='live']>svg,.maya-overview .maya-learning-card[data-maya-card='words']>svg{color:#83e5fb;stroke:#83e5fb;background:#5adcf014}
+.maya-overview .maya-learning-card[data-maya-card='writing']>svg{stroke:#efb5ed;background:#efb5ed13}
+.maya-overview .maya-learning-card>span:not(.maya-skill-score){max-width:none}
+.maya-overview .maya-learning-card:hover{transform:translateY(-2px);border-color:#9586c8}
+@media(min-width:901px){
+.maya-overview .maya-spotlight{padding:30px 34px;gap:18px;border-radius:28px;background:radial-gradient(ellipse at 85% 40%,#6753bf38,transparent 54%),linear-gradient(125deg,#171725,#121221);border:1px solid #a99bea40;box-shadow:0 18px 48px #08071038}
+.maya-overview .maya-spotlight h2{font-size:clamp(1.7rem,2.5vw,2.8rem);font-weight:650;letter-spacing:-.045em}
+.maya-overview .maya-chat-form{border-radius:18px;padding:6px;background:#ffffff08;border:1px solid #c3b5ff30}
+.maya-overview .maya-chat-form input{background:transparent;border:0;min-height:46px}
+.maya-overview .maya-chat-form button{border-radius:12px;background:linear-gradient(120deg,#7764ce,#486cae);border:0}
+.maya-overview .maya-spotlight-actions button{border-radius:999px;background:#b6a2ff0b;border-color:#a997e52e;padding-inline:15px}
+.maya-overview .maya-spotlight-art{min-height:190px}
+}
+@media(prefers-reduced-motion:reduce){.maya-overview .maya-learning-card{transition:none}}
