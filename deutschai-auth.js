@@ -297,6 +297,21 @@
     node.hidden=false;
     return node;
   }
+  const compactIntro=document.createElement('style');compactIntro.textContent=`
+  @media(max-width:780px){
+   html body #da-auth-screen .da-login-modern .da-login-hero{padding:4px 6px!important;gap:4px!important;min-height:0!important}
+   html body #da-auth-screen .da-login-modern .da-hero-content{padding:0!important}
+   html body #da-auth-screen .da-login-modern .da-hero-content h1{font-size:23px!important;margin:8px 0 4px!important;line-height:1.15!important}
+   html body #da-auth-screen .da-login-modern .da-hero-content p{font-size:12px!important;line-height:1.4!important;margin:0!important}
+   html body #da-auth-screen .da-login-modern .da-welcome-stage{min-height:76px!important;margin:0 auto!important}
+   html body #da-auth-screen .da-login-modern .da-hero-maya{width:58px!important;height:58px!important;animation:mayaShortIntro .7s ease-out both!important}
+   html body #da-auth-screen .da-login-modern .da-welcome-bubble span{animation:mayaShortIntro .7s ease-out both!important}
+   html body #da-auth-screen .da-login-modern .da-welcome-bubble span:not(:first-child){display:none!important}
+   html body #da-auth-screen .da-login-modern .da-welcome-features{display:none!important}
+  }
+  @keyframes mayaShortIntro{from{opacity:0;transform:translateY(5px) scale(.94)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){html body #da-auth-screen .da-login-modern :is(.da-hero-maya,.da-welcome-bubble span){animation:none!important}}
+  `;document.head.append(compactIntro);
   function show(mode='login',message='') {
     const screen=overlay();
     if (!origin) {
@@ -334,7 +349,7 @@
         auth=await request('/auth/'+(mode==='login'?'login':'register'),{method:'POST',body:JSON.stringify(fields)});
         if(mode==='login'&&form.querySelector('#da-remember-login')?.checked){put(rememberKey,'1');rememberUsername(auth?.user?.username);}else{del(rememberKey);del(usernameKey);}
         auth.expiresAt=Date.now()+Math.min(7*86400,Number(auth.expiresIn)||7*86400)*1000;
-        saveSession();sessionStorage.removeItem('da-hydrated');
+        saveSession();sessionStorage.removeItem('da-hydrated');if(mode==='register')sessionStorage.setItem('maya-new-account',auth.user.id);
         location.reload();
       } catch(e) {screen.querySelector('.da-error').textContent=e.message;submit.disabled=false;submit.innerHTML=original;form.removeAttribute('aria-busy');}
     };
@@ -689,7 +704,7 @@
       `;document.head.append(css);
     }
     const choose=()=>{try{const p=JSON.parse(store.getItem('deutschai-ai-profile-v1')||'{}');if(p.learningPath===path)return;window.deutschaiChooseLearningPath?.(path,{navigate:false})}catch{}};
-    const finish=async()=>{if(!replay){if(!path)return;choose();tourSave(8,'done',path);const owner=auth?.user?.id;try{await request('/state',{method:'PUT',body:JSON.stringify({bucket:tourKey,data:{raw:store.getItem(tourKey)}})})}catch{}if(auth?.user?.id!==owner)return;}dialog.hidden=true;dialog.innerHTML='';if(replay)return;window.setPage?.(path==='zero'?'lessons':'placement')};
+    const finish=async()=>{if(!replay){if(!path)return;choose();tourSave(8,'done',path);sessionStorage.removeItem('maya-new-account');const owner=auth?.user?.id;try{await request('/state',{method:'PUT',body:JSON.stringify({bucket:tourKey,data:{raw:store.getItem(tourKey)}})})}catch{}if(auth?.user?.id!==owner)return;}dialog.hidden=true;dialog.innerHTML='';if(replay)return;window.setPage?.(path==='zero'?'lessons':'placement')};
     const render=()=>{
       if(!replay)tourSave(step,'in_progress',path);
       let body='';
@@ -1277,7 +1292,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
       account();
       floatingFelcan();
       startStudyAttendance();
-      if(cloudState||hydratingReload){const touring=showWelcomeTour();if(!touring)window.deutschaiMaybeLearningPath?.();}
+      if(cloudState||hydratingReload||sessionStorage.getItem('maya-new-account')===auth.user.id){const touring=showWelcomeTour();if(!touring)window.deutschaiMaybeLearningPath?.();}
       // Reset once after successful startup, including state hydration reloads.
       if(document.querySelector('#nav [aria-current="page"]')?.dataset.page==='home'){
         window.deutschaiResetStudyScroll?.();
