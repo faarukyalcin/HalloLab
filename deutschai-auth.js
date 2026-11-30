@@ -538,13 +538,13 @@
               activity.append(info,grid);
             }catch(err){activity.textContent='Günlük kayıtlar alınamadı: '+err.message}
           };
-          details.append(title);const identity=document.createElement('dl');identity.className='da-admin-identity';for(const [label,value] of [['Ad soyad',[u.firstName,u.lastName].filter(Boolean).join(' ')],['Kullanıcı adı','@'+u.username],['E-posta',u.email],['Hesap rolü',u.isFounder?'Kurucu':u.role==='admin'?'Yönetici':'Öğrenci'],['Kayıt tarihi',u.createdAt?new Date(u.createdAt*1000).toLocaleDateString('tr-TR'):''],['Hesap kimliği',u.id]]){const row=document.createElement('div');const dt=document.createElement('dt');dt.textContent=label;const dd=document.createElement('dd');dd.textContent=value||'—';row.append(dt,dd);identity.append(row)}details.append(identity);
+          details.append(title);const identity=document.createElement('dl');identity.className='da-admin-identity';for(const [label,value] of [['Ad soyad',[u.firstName,u.lastName].filter(Boolean).join(' ')],['Kullanıcı adı','@'+u.username],['E-posta',u.email],['Hesap rolü',u.isRootFounder?'Ana kurucu':u.isFounder?'Kurucu':u.role==='admin'?'Yönetici':'Öğrenci'],['Kayıt tarihi',u.createdAt?new Date(u.createdAt*1000).toLocaleDateString('tr-TR'):''],['Hesap kimliği',u.id]]){const row=document.createElement('div');const dt=document.createElement('dt');dt.textContent=label;const dd=document.createElement('dd');dd.textContent=value||'—';row.append(dt,dd);identity.append(row)}details.append(identity);
           const select=document.createElement('select');select.setAttribute('aria-label','@'+u.username+' hesabının rolü');
           for(const [v,label] of [['user','Öğrenci'],['admin','Yönetici']]){
             const option=document.createElement('option');option.value=v;option.textContent=label;option.selected=v===u.role;select.append(option);
           }
           if(u.id===auth.user.id||u.isFounder||data.isFounder===false)select.disabled=true;
-          if(u.isFounder){select.replaceChildren(new Option('Kurucu','admin',true,true));}
+          if(u.isFounder){select.replaceChildren(new Option(u.isRootFounder?'Ana kurucu · Korumalı':'Kurucu','admin',true,true));}
           select.onchange=async()=>{
             const next=select.value;
             if(!confirm('@'+u.username+' hesabının rolü '+(next==='admin'?'yönetici':'öğrenci')+' olarak değiştirilsin mi? Kullanıcının oturumu kapatılır.')){select.value=u.role;return}
@@ -554,10 +554,10 @@
           };
           const actions=document.createElement('div');actions.className='da-admin-actions';
           actions.append(select);
-          if(data.isFounder===true&&!u.isFounder&&u.id!==auth.user.id){
-            const grant=document.createElement('button');grant.type='button';grant.textContent='Kurucu yetkisi ver';
-            grant.onclick=async()=>{if(!confirm('@'+u.username+' hesabına tam kurucu yetkisi verilsin mi? Bu yetki panelden geri alınamaz.'))return;grant.disabled=true;try{await request('/admin/founder/grant',{method:'PUT',body:JSON.stringify({userId:u.id})});await load();showTab('accounts')}catch(err){alert(err.message);grant.disabled=false}};
-            actions.append(grant);
+          if(data.isRootFounder===true&&u.isFounder&&!u.isRootFounder&&u.id!==auth.user.id){
+            const revoke=document.createElement('button');revoke.type='button';revoke.textContent='Kurucu yetkisini kaldır';revoke.className='da-admin-danger';
+            revoke.onclick=async()=>{if(!confirm('@'+u.username+' hesabının kuruculuğu kaldırılsın mı? Yönetici yetkileri korunur.'))return;revoke.disabled=true;try{await request('/admin/founder/revoke',{method:'PUT',body:JSON.stringify({userId:u.id})});await load();showTab('accounts')}catch(err){alert(err.message);revoke.disabled=false}};
+            actions.append(revoke);
           }
           if(data.isFounder===true&&u.id===auth.user.id){
             const hide=document.createElement('button');hide.type='button';hide.textContent=data.founderHidden?'Kuruculuğumu göster':'Kuruculuğumu gizle';
@@ -614,7 +614,7 @@
   }
   function claimAdmin() {
     const e=overlay();
-    e.innerHTML='<div class="da-card"><h1>İlk Yönetici Kurulumu</h1><p>Cloudflare üzerinde oluşturduğun ADMIN_BOOTSTRAP_SECRET değerini gir. Bu parola sadece ilk yönetici için bir kere kullanılır; tarayıcıda saklanmaz.</p><form id="da-claim"><label>Kurulum sırrı<input name="bootstrapSecret" type="password" autocomplete="off" required></label><p class="da-error" role="alert"></p><button type="submit">Yönetici Hesabımı Etkinleştir</button> <button type="button" id="da-close">Kapat</button></form></div>';
+    e.innerHTML='<div class="da-card"><h1>Kurucu anahtarını doğrula</h1><p>Cloudflare üzerinde oluşturduğun ADMIN_BOOTSTRAP_SECRET değerini gir. Anahtar yalnızca ana kurucu hesabını doğrular; tarayıcıda saklanmaz. Başka hesaplara kuruculuk verilemez.</p><form id="da-claim"><label>Kurulum sırrı<input name="bootstrapSecret" type="password" autocomplete="off" required></label><p class="da-error" role="alert"></p><button type="submit">Kurucu Hesabımı Doğrula</button> <button type="button" id="da-close">Kapat</button></form></div>';
     e.querySelector('#da-close').onclick=()=>e.hidden=true;
     e.querySelector('form').onsubmit=async event=>{
       event.preventDefault();
