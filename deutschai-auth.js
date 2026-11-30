@@ -1143,26 +1143,36 @@ const editMemoryKey='deutschai-edit-memory-v1';
       el.id='maya-voice-panel';
       el.setAttribute('aria-label','Maya AI sesli görüşme');
       el.innerHTML="<svg class=\"maya-voice-hologram\" viewBox=\"0 0 240 280\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Maya AI konuşma hologramı\"><defs>\n<linearGradient id=\"ehSkin2\" x2=\".8\" y2=\"1\"><stop stop-color=\"#ffe0d1\"/><stop offset=\".6\" stop-color=\"#e7aa9d\"/><stop offset=\"1\" stop-color=\"#b5798f\"/></linearGradient><linearGradient id=\"ehHair2\" x2=\".9\" y2=\"1\"><stop stop-color=\"#a47a75\"/><stop offset=\".35\" stop-color=\"#573744\"/><stop offset=\"1\" stop-color=\"#211c38\"/></linearGradient><linearGradient id=\"ehJacket2\" x2=\".8\" y2=\"1\"><stop stop-color=\"#8193e3\"/><stop offset=\".5\" stop-color=\"#4657a2\"/><stop offset=\"1\" stop-color=\"#242b59\"/></linearGradient><radialGradient id=\"ehAura2\"><stop stop-color=\"#726dff\" stop-opacity=\".34\"/><stop offset=\"1\" stop-color=\"#8f70ff\" stop-opacity=\"0\"/></radialGradient></defs>\n<ellipse cx=\"120\" cy=\"144\" rx=\"119\" ry=\"130\" fill=\"url(#ehAura2)\"/><g class=\"eh-figure\">\n<ellipse cx=\"124\" cy=\"40\" rx=\"31\" ry=\"30\" fill=\"url(#ehHair2)\" stroke=\"#b3a0ff\" stroke-width=\"2\"/><path d=\"M75 134Q54 105 63 67Q73 27 118 30Q174 24 183 76Q189 108 164 150Z\" fill=\"url(#ehHair2)\" stroke=\"#a3a0ff\" stroke-width=\"1.5\"/>\n<path d=\"M106 150V174L77 183 120 221 161 183 135 174V150\" fill=\"url(#ehSkin2)\"/><path d=\"M100 172L120 192 140 172 172 183Q192 193 199 255L43 255Q47 202 66 185Z\" fill=\"url(#ehJacket2)\" stroke=\"#b3c3ff\" stroke-width=\"1.6\"/><path d=\"M103 175L120 195 137 175 132 253H108Z\" fill=\"#c6d8ff\"/><path d=\"M99 173L82 190 106 210 99 222 117 254M141 173L158 190 134 210 141 222 123 254\" fill=\"#6176c4\" stroke=\"#a3b5ff\" stroke-width=\"1.2\"/><circle cx=\"155\" cy=\"214\" r=\"8\" fill=\"#e4dcff\"/><text x=\"155\" y=\"217\" font-size=\"8\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#5350a6\">HL</text>\n<g class=\"eh-arm\"><path d=\"M67 189Q49 195 41 215L26 191 12 200 29 241Q39 257 54 244L83 211Z\" fill=\"url(#ehJacket2)\" stroke=\"#a6b8ff\" stroke-width=\"1.6\"/><path d=\"M27 194L17 175Q13 167 8 168Q3 170 8 181L1 177Q-3 181 5 190L15 200Q22 204 27 194Z\" transform=\"translate(4 0)\" fill=\"url(#ehSkin2)\" stroke=\"#efc5c9\" stroke-width=\"1.2\"/><path d=\"M13 185L20 190\" stroke=\"#ae7786\" fill=\"none\"/></g>\n<g class=\"eh-hand-right\"><path d=\"M174 190Q195 203 198 230L218 244 210 256 183 248 165 211Z\" fill=\"url(#ehJacket2)\" stroke=\"#a6b8ff\" stroke-width=\"1.6\"/><path d=\"M210 243Q220 239 227 245L235 251Q237 256 229 256L215 254Z\" fill=\"url(#ehSkin2)\" stroke=\"#efc5c9\"/></g>\n<g class=\"eh-head\"><path d=\"M75 78Q80 45 119 44Q160 43 169 79L164 117Q159 148 139 162Q120 174 101 162Q79 148 76 117Z\" fill=\"url(#ehSkin2)\" stroke=\"#edc9e4\" stroke-width=\"1.2\"/><path d=\"M74 96Q60 65 81 45Q103 22 133 36Q169 39 176 70L168 93Q159 74 142 66Q125 60 115 48Q103 73 79 81Z\" fill=\"url(#ehHair2)\" stroke=\"#a99aff\" stroke-width=\"1.3\"/><path d=\"M79 71Q93 42 115 40M132 42Q160 50 168 72\" fill=\"none\" stroke=\"#d6a5ae\" stroke-opacity=\".6\" stroke-width=\"2\"/>\n<g class=\"eh-brows\" stroke=\"#563745\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M86 96Q98 88 110 95\"/><path d=\"M130 95Q142 88 154 96\"/></g>\n<g class=\"eh-eyes\"><path d=\"M84 108Q97 95 112 107Q99 119 84 108M128 107Q142 95 156 108Q141 119 128 107\" fill=\"#fff9ff\" stroke=\"#6c465e\" stroke-width=\"1.5\"/><circle cx=\"99\" cy=\"107\" r=\"6\" fill=\"#8b5a42\"/><circle cx=\"141\" cy=\"107\" r=\"6\" fill=\"#8b5a42\"/><circle cx=\"99\" cy=\"107\" r=\"3.4\" fill=\"#292139\"/><circle cx=\"141\" cy=\"107\" r=\"3.4\" fill=\"#292139\"/><circle cx=\"101\" cy=\"105\" r=\"1.7\" fill=\"white\"/><circle cx=\"143\" cy=\"105\" r=\"1.7\" fill=\"white\"/></g>\n<path d=\"M120 109L116 126Q120 130 125 126\" fill=\"none\" stroke=\"#b87e8c\" stroke-width=\"1.5\"/><ellipse cx=\"87\" cy=\"130\" rx=\"9\" ry=\"4\" fill=\"#ea7991\" opacity=\".4\"/><ellipse cx=\"153\" cy=\"130\" rx=\"9\" ry=\"4\" fill=\"#ea7991\" opacity=\".4\"/>\n<g class=\"eh-mouth\"><path class=\"eh-lips\" d=\"M105 141Q113 136 120 139Q127 136 135 141Q120 154 105 141\" fill=\"#bd526e\"/><ellipse class=\"eh-mouth-open\" cx=\"120\" cy=\"143\" rx=\"10\" ry=\"7\" fill=\"#492239\"/><path class=\"eh-teeth\" d=\"M110 140Q120 138 130 140L128 143H112Z\" fill=\"#fff5ee\"/></g>\n<path d=\"M68 104V83Q68 45 120 37Q170 42 174 83V104\" fill=\"none\" stroke=\"#b5b5ff\" stroke-width=\"5\"/><rect x=\"62\" y=\"93\" width=\"15\" height=\"29\" rx=\"7\" fill=\"#5963b6\" stroke=\"#b3d5ff\" stroke-width=\"2\"/><rect x=\"163\" y=\"93\" width=\"15\" height=\"29\" rx=\"7\" fill=\"#5963b6\" stroke=\"#b3d5ff\" stroke-width=\"2\"/><path d=\"M70 117Q71 139 99 143\" fill=\"none\" stroke=\"#b3d5ff\" stroke-width=\"3\"/><rect x=\"95\" y=\"140\" width=\"11\" height=\"5\" rx=\"2.5\" fill=\"#342c64\" stroke=\"#b3d5ff\"/></g></g>\n<ellipse cx=\"120\" cy=\"259\" rx=\"91\" ry=\"12\" fill=\"#745dff\" fill-opacity=\".18\" stroke=\"#b5a3ff\" stroke-width=\"2\"/><ellipse cx=\"120\" cy=\"259\" rx=\"67\" ry=\"7\" fill=\"none\" stroke=\"#a7e7ff\" stroke-width=\"1.6\"/></svg>"+
-        '<span class="hl-visually-hidden" data-maya-voice-status role="status"></span>';
+        '<span class="maya-voice-status-sr" data-maya-voice-status role="status"></span>';
       document.body.append(el);
     }
     el.hidden=false;
     return el;
   }
+  const hologramMobileFix=document.createElement('style');hologramMobileFix.textContent=`
+  #maya-voice-panel .maya-voice-status-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+  #maya-voice-panel .maya-voice-hologram{overflow:visible!important;display:block}
+  @media(max-width:780px){#maya-voice-panel .maya-voice-hologram{max-height:38dvh!important;max-width:58vw!important;height:auto!important}}
+  `;document.head.append(hologramMobileFix);
   function animateMayaHologram(panel,speaking){
     if(mayaHologramFrame){cancelAnimationFrame(mayaHologramFrame);mayaHologramFrame=0;}
-    const mouth=panel.querySelector('.eh-mouth-open');
-    const teeth=panel.querySelector('.eh-teeth');
-    mouth.setAttribute('ry','.5');
-    teeth?.setAttribute('opacity','0');
+    const mouth=panel.querySelector('.eh-mouth-open'),teeth=panel.querySelector('.eh-teeth');
+    const arm=panel.querySelector('.eh-arm'),hand=panel.querySelector('.eh-hand-right');
+    mouth?.setAttribute('ry','.5');teeth?.setAttribute('opacity','0');
+    arm?.removeAttribute('transform');hand?.removeAttribute('transform');
     if(!speaking||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-    let level=0;
-    const paint=()=>{
+    let level=0;const began=performance.now();
+    const paint=now=>{
       if(panel.hidden||panel.dataset.state!=='speaking'){mayaHologramFrame=0;return;}
-      const sample=felcanFrame()?.contentWindow?.FelcanVoiceControl?.visualSample?.();
-      level+=((sample?.speaking?Number(sample.level)||0:0)-level)*.32;
-      mouth.setAttribute('ry',String(.5+level*6));
-      teeth?.setAttribute('opacity',String(level*.9));
+      let sample;try{sample=felcanFrame()?.contentWindow?.FelcanVoiceControl?.visualSample?.()}catch{}
+      const time=(now-began)/1000;
+      const fallback=.24+.18*Math.sin(time*18)+.1*Math.sin(time*29);
+      const target=sample?.speaking&&Number(sample.level)>.015?Math.min(1,Number(sample.level)*1.6):Math.max(.08,fallback);
+      level+=(target-level)*.42;
+      mouth?.setAttribute('ry',String(.7+level*9));
+      teeth?.setAttribute('opacity',String(Math.min(1,level*1.4)));
+      arm?.setAttribute('transform','rotate('+((Math.sin(time*2.5)*5+level*8).toFixed(2))+' 53 181)');
+      hand?.setAttribute('transform','rotate('+((Math.sin(time*2.1+1)*5-level*6).toFixed(2))+' 181 190)');
       mayaHologramFrame=requestAnimationFrame(paint);
     };
     mayaHologramFrame=requestAnimationFrame(paint);
@@ -1210,7 +1220,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     iframe.allow='microphone; autoplay';
     iframe.tabIndex=-1;
     iframe.setAttribute('aria-hidden','true');
-    iframe.src='./felkan.html?compact=1&v=teaching-ledger-2';
+    iframe.src='./felkan.html?compact=1&v=mobile-hologram-3';
     iframe.addEventListener('load',()=>{
       felcanReady=true;
       window.deutschaiApplyTheme?.();
