@@ -167,8 +167,8 @@ async function main(req,env){
  if(route==='/badges'&&req.method==='GET')return answer({badges:await customBadges(env,user.id)});
  if(route==='/community'&&req.method==='GET'){
   const offset=Math.max(0,Math.min(100000,Number.parseInt(url.searchParams.get('offset')||'0',10)||0));
-  const rows=await env.DB.prepare("SELECT u.id,u.username,u.role,CASE WHEN ((u.id=(SELECT value FROM app_settings WHERE key='founder_user_id') AND NOT EXISTS(SELECT 1 FROM app_settings WHERE key='founder_root_inactive')) OR EXISTS(SELECT 1 FROM app_settings f WHERE f.key='founder_member:'||u.id)) AND NOT EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) THEN 1 ELSE 0 END AS is_founder, EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) AS founder_hidden FROM users u").all();
-  // Rank the complete membership before slicing; hidden founders remain ordinary members.
+  const rows=await env.DB.prepare("SELECT u.id,u.username,u.role,CASE WHEN ((u.id=(SELECT value FROM app_settings WHERE key='founder_user_id') AND NOT EXISTS(SELECT 1 FROM app_settings WHERE key='founder_root_inactive')) OR EXISTS(SELECT 1 FROM app_settings f WHERE f.key='founder_member:'||u.id)) AND NOT EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) THEN 1 ELSE 0 END AS is_founder, (EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) AND ((u.id=(SELECT value FROM app_settings WHERE key='founder_user_id') AND NOT EXISTS(SELECT 1 FROM app_settings WHERE key='founder_root_inactive')) OR EXISTS(SELECT 1 FROM app_settings f WHERE f.key='founder_member:'||u.id))) AS founder_hidden FROM users u").all();
+  // Rank the complete membership before slicing; hidden active founders receive a cosmetic VIP rank, not additional permissions.
   const ranks=await env.DB.prepare("SELECT user_id,bucket,data FROM user_states WHERE bucket IN ('deutschai-ai-placement-v1','deutschai-ai-placement-exam-v1','deutschai-online-v1')").all();
   const states=new Map();
   for(const r of ranks.results){if(!states.has(r.user_id))states.set(r.user_id,{});try{states.get(r.user_id)[r.bucket]=JSON.parse(JSON.parse(r.data).raw)||{}}catch{}}
@@ -182,7 +182,7 @@ async function main(req,env){
    const result=exam.status==='completed'?exam.results:null;
    const lessons=Array.isArray(progress.completed)?new Set(progress.completed.filter(v=>typeof v==='string')).size:0;
    const badgeCount=(counts.get(u.id)||0)+Number(levels.includes(result?.level)||levels.includes(t.level))+Number(lessons>=1)+Number(lessons>=5)+Number(lessons>=10);
-   return {u,tier:u.is_founder?0:u.role==='admin'&&!u.founder_hidden?1:2,badgeCount};
+   return {u,tier:u.is_founder?0:u.founder_hidden?1:u.role==='admin'?2:3,badgeCount};
   };
   const ordered=rows.results.map(rank).sort((a,b)=>a.tier-b.tier||b.badgeCount-a.badgeCount||a.u.username.localeCompare(b.u.username,'tr')||a.u.id.localeCompare(b.u.id));
   const page=ordered.slice(offset,offset+25).map(r=>r.u);
@@ -201,7 +201,7 @@ async function main(req,env){
    const badges=[];if(assessedLevel)badges.push('Seviye tespiti');if(lessons>=1)badges.push('İlk ders');if(lessons>=5)badges.push('5 ders');if(lessons>=10)badges.push('10 ders');
    const photo=typeof p.photo==='string'&&p.photo.length<60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?p.photo:'';
    const assignedBadges=publicAwards.get(u.id)||await customBadges(env,u.id);
-   return {username:u.username,role:u.founder_hidden?'user':u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,customBadges:assignedBadges,badges,badgeCount:badges.length+assignedBadges.length,lessons:visible?lessons:null,visible};
+   return {username:u.username,role:u.founder_hidden?'vip':u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,customBadges:assignedBadges,badges,badgeCount:badges.length+assignedBadges.length,lessons:visible?lessons:null,visible};
   }));
   return answer({members,nextOffset:offset+25<ordered.length?offset+25:null});
  }
