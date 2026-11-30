@@ -1216,15 +1216,15 @@ const editMemoryKey='deutschai-edit-memory-v1';
   }
   function refreshVoiceControls(){
     const active=activeVoiceStates.includes(mayaVoiceState);
-    const text=active?'Duraklat':mayaVoiceState==='paused'?'Devam et':'Sesli konuş';
-    const mode=active?'pause':mayaVoiceState==='paused'?'play':'mic';
+    const text=mayaVoiceState==='audio-blocked'?'Sesi aç':active?'Duraklat':mayaVoiceState==='paused'?'Devam et':'Sesli konuş';
+    const mode=mayaVoiceState==='audio-blocked'?'play':active?'pause':mayaVoiceState==='paused'?'play':'mic';
     for(const button of document.querySelectorAll('#nav [data-page="live"],[data-maya-route="live"],#da-felcan-float')){
       button.dataset.voice=mayaVoiceState;
       button.dataset.voiceMode=mode;
-      button.title=mayaVoiceMessage||text;
+      button.title=mayaVoiceState==='audio-blocked'?'Maya’nın sesini aç':mayaVoiceMessage||text;
       button.setAttribute('aria-label',text==='Sesli konuş'?'Maya AI ile sesli konuş':'Maya AI sesli görüşme: '+text);
       button.setAttribute('aria-pressed',String(active));
-      const label=button.querySelector('[data-maya-voice-label]');
+      const label=button.querySelector('[data-maya-voice-label],.study-route-label');
       if(label&&label.textContent!==text)label.textContent=text;
     }
   }
@@ -1240,7 +1240,9 @@ const editMemoryKey='deutschai-edit-memory-v1';
       const el=showMayaHologram();
       el.dataset.state=state;
       const caption=({paused:'Konuşma duraklatıldı',connecting:'Bağlanıyor…',speaking:'Maya AI konuşuyor',listening:'Seni dinliyorum',muted:'Mikrofon kapalı',error:message||'Bağlantı hatası','audio-blocked':'Ses bekleniyor','mic-blocked':'Mikrofon izni gerekli'})[state]||message||'Maya AI';
-      if(changed&&['error','mic-blocked','audio-blocked'].includes(state))window.hlNotice?.(message||caption);
+      if(changed&&state==='audio-blocked'){
+        const notice=document.querySelector('.hl-error-notice');if(notice&&/sesi açmak|ses bekleniyor/i.test(notice.textContent))notice.remove();
+      }else if(changed&&['error','mic-blocked'].includes(state))window.hlNotice?.(message||caption);
       el.querySelector('[data-maya-voice-status]').textContent=caption;
       if(state!=='speaking'||!mayaHologramFrame)animateMayaHologram(el,state==='speaking');
     }
