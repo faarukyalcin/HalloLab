@@ -158,22 +158,14 @@ html body .app.study-app #view .maya-overview .maya-search input[type='search'] 
 .maya-spotlight-name svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .maya-spotlight h2 { font-size: clamp(1.95rem,3.1vw,3.4rem); letter-spacing: -.043em; line-height: 1.1; }
 .maya-spotlight-copy > p:last-child { margin-top: 3px; }
-.maya-spotlight-art { grid-area: orb; position: relative; isolation: isolate; display: grid; place-items: center; min-height: 158px; }
-.maya-spotlight-art .maya-orb { width: clamp(105px,12vw,179px); }
-.maya-spotlight-light { position: absolute; inset: -40% -20%; z-index: -1; background: radial-gradient(ellipse,#b58cff55,transparent 62%); opacity: .64; }
-@media(prefers-reduced-motion: no-preference) {
-  .maya-spotlight-light { animation: maya-welcome-light 1.4s ease-out both; }
-  body:has(#maya-launch:not(.maya-leave),#da-auth-screen:not([hidden])) .maya-spotlight-light { animation-play-state: paused; }
-  @keyframes maya-welcome-light { 0% { opacity: .27; transform: scale(.78); } 40% { opacity: 1; transform: scale(1.12); } 100% { opacity: .64; transform: scale(1); } }
-}
+.maya-spotlight-art { grid-area: orb; display: grid; place-items: center; min-height: 158px; }
 .maya-spotlight-controls { grid-area: controls; display: grid; gap: 10px; min-width: 0; }
 .maya-chat-form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; padding: 5px; border: 1px solid var(--maya-line); border-radius: 17px; background: var(--maya-inset); }
 html body .app.study-app #view .maya-chat-form input[type='text'] { min-width: 0; width: 100%; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 11px; box-shadow: none; }
 .maya-chat-form button, .maya-spotlight-actions button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--maya-line); border-radius: 12px; background: var(--maya-raised); font-size: .87rem; }
 .maya-chat-form button { background: var(--maya-action); color: var(--maya-on-accent); border-color: transparent; font-weight: 680; }
 .maya-spotlight-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-.maya-spotlight-actions .maya-ask { color: var(--maya-accent-text); border-color: var(--maya-accent); }
-.maya-spotlight-actions button svg, .maya-chat-form button svg { width: 18px; height: 18px; }
+.maya-chat-form button svg { width: 18px; height: 18px; }
 .maya-chat-log { display: grid; align-content: start; gap: 5px; max-height: 225px; overflow: auto; padding: 9px; border: 1px solid var(--maya-line); border-radius: 14px; background: var(--maya-inset); }
 .maya-overview .maya-chat-log p { padding: 7px 9px; border-radius: 8px; background: var(--maya-raised); color: var(--maya-text); font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .maya-chat-log strong { display: block; color: var(--maya-accent-text); font-size: .8rem; }

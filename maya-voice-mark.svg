@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <linearGradient id="maya" gradientUnits="userSpaceOnUse" x1="35" y1="100" x2="148" y2="57">
+      <stop stop-color="#c25bfa"/>
+      <stop offset=".55" stop-color="#7965ff"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <path d="M35 117 49 57 Q54 39 69 52 L92 76 120 54 Q140 41 145 62 L145 111" fill="none" stroke="url(#maya)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 137 Q71 119 90 139 Q111 119 136 137" fill="none" stroke="#dcd5ff" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#dcd5ff">
+    <circle cx="106" cy="104" r="4"/><circle cx="119" cy="101" r="4"/><circle cx="132" cy="98" r="4"/>
+    <path d="m148 24 4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+  </g>
+</svg>

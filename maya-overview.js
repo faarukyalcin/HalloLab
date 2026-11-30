@@ -19,14 +19,10 @@
 
   const desktopRoutes = ['home','lessons','program','words','grammar','practice','progress'];
   const menu = (icon, selected = false) => `<button type="button" class="maya-icon-button" data-maya-menu${selected ? ' data-current' : ''} aria-label="Çalışma menüsü" aria-controls="mobile-more-menu" aria-expanded="false">${icon('menu')}</button>`;
-  const voiceIcons = () => `<span class="maya-voice-glyph" aria-hidden="true">
-    <svg data-icon="mic" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zm-3 6a6 6 0 0 0 12 0m-6 6v4m-3 0h6"/></svg>
-    <svg data-icon="pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
-    <svg data-icon="play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.7c0-.9 1-1.4 1.7-.9l9.2 6.3c.7.4.7 1.4 0 1.8l-9.2 6.3c-.7.5-1.7 0-1.7-.9z"/></svg>
-  </span>`;
+  const voiceMark = '<span class="maya-voice-mark" aria-hidden="true"><img src="./maya-voice-mark.svg" alt=""></span>';
 
   function navigation({esc, icon, navItems, shortcuts, active = 'home'}) {
-    const nav = (id, label, mobile = false) => `<button type="button" data-maya-route="${id}" aria-label="${esc(label)}" title="${esc(label)}"${id === active ? ' aria-current="page"' : ''}>${id === 'live' ? `<img src="${brand}" alt="">` : icon(id === 'lessons' ? 'book' : id)}${mobile && id !== 'live' ? `<span>${esc(label)}</span>` : ''}</button>`;
+    const nav = (id, label, mobile = false) => `<button type="button" data-maya-route="${id}" aria-label="${esc(label)}" title="${esc(label)}"${id === active ? ' aria-current="page"' : ''}>${id === 'live' ? voiceMark : icon(id === 'lessons' ? 'book' : id)}${mobile && id !== 'live' ? `<span>${esc(label)}</span>` : ''}</button>`;
     const navById = (id, mobile) => nav(id, navItems.find(item => item[0] === id)?.[2] || 'Maya AI', mobile);
     return {
       rail: `<aside class="maya-rail"><button type="button" data-maya-route="home" class="maya-brand" aria-label="Maya ana sayfa"><img src="${brand}" alt=""></button><nav aria-label="Masaüstü çalışma menüsü">${desktopRoutes.map(id => navById(id)).join('')}</nav><div class="maya-rail-bottom">${navById('live')}${nav('profile','Profilim')}${menu(icon)}</div></aside>`,
@@ -63,7 +59,7 @@
             <h2 id="maya-spotlight-title">${greeting}</h2>
             <p>Almanca bir cümle yaz, bir konu sor ya da birlikte konuşalım.</p>
           </div>
-          <div class="maya-spotlight-art" aria-hidden="true"><div class="maya-spotlight-light"></div><div class="maya-orb"><i></i><i></i><img src="${brand}" alt=""><span></span></div></div>
+          <div class="maya-spotlight-art">${route('live', `${voiceMark}<span data-maya-voice-label>Sesli konuş</span>`, 'maya-spotlight-voice', 'Maya AI ile sesli konuş')}</div>
           <div class="maya-spotlight-controls">
             <div class="maya-chat-log" role="log" aria-label="Maya ile yazışma" hidden></div>
             <p class="maya-chat-status" role="status" hidden></p>
@@ -73,7 +69,6 @@
               <button type="submit">${icon('send')} Gönder</button>
             </form>
             <div class="maya-spotlight-actions">
-              ${route('live', `${voiceIcons()}<span data-maya-voice-label>Sesli konuş</span>`, 'maya-ask')}
               <button type="button" class="maya-chat-prompt" data-maya-prompt="seviyeme uygun bir konuşma pratiği başlat.">Konuşma pratiği</button>
               <button type="button" class="maya-chat-prompt" data-maya-prompt="Almanca artikelleri kısa örneklerle anlat.">Gramer sor</button>
             </div>
@@ -108,5 +103,5 @@
     return `<div class="maya-chart-scale" aria-hidden="true">${[max, step * 2, step, 0].map(value => `<span>${number.format(value)}</span>`).join('')}</div><ul class="maya-bars">${days.map(({date, minutes, today}) => `<li aria-label="${esc(fullDate.format(date))}, ${number.format(minutes)} dakika"${today ? ' class="is-today"' : ''}><span class="maya-track" title="${number.format(minutes)} dk"><i style="--maya-bar:${minutes / max * 100}%"></i></span><span class="maya-chart-day" aria-hidden="true">${weekday.format(date)}</span></li>`).join('')}</ul><span class="hl-visually-hidden">Süre, dakika cinsindendir.</span>`;
   }
 
-  window.MayaOverview = {create, agenda, chart, navigation, desktopRoutes, voiceIcons};
+  window.MayaOverview = {create, agenda, chart, navigation, desktopRoutes};
 })();
