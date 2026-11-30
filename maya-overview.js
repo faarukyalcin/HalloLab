@@ -4,12 +4,7 @@
   const fullDate = new Intl.DateTimeFormat('tr-TR', {weekday:'long', day:'numeric', month:'long'});
   const month = new Intl.DateTimeFormat('tr-TR', {day:'numeric', month:'short'});
   const brand = './favicon.svg?v=maya-1';
-  const cardArt = {
-    live: '<path fill="#73e8fb" d="M6 6h33v23H21l-9 7v-7H6z"/><path fill="#2ea9d2" d="M25 25h24v17h-5v5l-9-5H25z"/><path stroke="#104a64" stroke-width="3" stroke-linecap="round" d="M14 17h1m7 0h1m7 0h1"/>',
-    grammar: '<path fill="#c8b7ff" d="M12 5h26l7 9v33H12z"/><path fill="#9172e9" d="M38 5v10h7z"/><path fill="none" stroke="#5942ac" stroke-width="3" d="m17 26 5-11 5 11m-8-3h6m-8 10h18m-18 6h13"/><path stroke="#f5adf1" stroke-width="5" stroke-linecap="round" d="m32 40 14-15"/>',
-    words: '<path fill="#e7f9ff" d="m5 12 21 6 21-6v29l-21 6-21-6z"/><path fill="#5be1f4" d="m5 16 21 7v24L5 40z"/><path fill="#36a4e4" d="m26 23 21-7v24l-21 7z"/><path stroke="#ddf8ff" stroke-width="2.5" d="m11 25 10 3m-10 3 10 3m10-6 10-3m-10 9 10-3"/>',
-    writing: '<path fill="#b89eff" d="M5 11h29v21H17l-8 6v-6H5z"/><path fill="#f7a9da" d="M25 25h23v17h-5v5l-8-5H25z"/><path stroke="#583c92" stroke-width="2.5" stroke-linecap="round" d="M13 22h2l2-5 4 10 2-5h3"/><path stroke="#873e87" stroke-width="2.5" stroke-linecap="round" d="M31 34h10"/>'
-  };
+  const cardArt = {"live":"<rect x=\"9\" y=\"10\" width=\"36\" height=\"27\" rx=\"9\"/><path d=\"m18 37-5 7 13-7M17 23h20M17 28h12\"/>","grammar":"<rect x=\"11\" y=\"6\" width=\"32\" height=\"42\" rx=\"8\"/><path d=\"m18 27 7-14 7 14m-11-5h8M18 34h18M18 40h12\"/>","words":"<rect x=\"12\" y=\"8\" width=\"29\" height=\"35\" rx=\"6\" transform=\"rotate(-9 27 26)\"/><rect x=\"18\" y=\"13\" width=\"29\" height=\"35\" rx=\"6\" fill=\"#182038\"/><path d=\"M25 23h15M25 30h15M25 37h9\"/>","writing":"<rect x=\"8\" y=\"10\" width=\"32\" height=\"34\" rx=\"8\"/><path d=\"M15 22h15M15 29h10m5 10 3-9 12-12 6 6-12 12-9 3Z\"/>"};
   const mobileCards = [
     ['live','Konuşmalar','Maya ile günlük Almanca konuş.'],
     ['grammar','Temel Gramer','Kuralları örneklerle pekiştir.'],
@@ -74,7 +69,7 @@
             </div>
           </div>
         </section>
-        <section class="maya-panel maya-calendar"><header><h2>Ders programı</h2>${route('program', icon('program'), 'maya-icon-button', 'Ders programını aç')}</header><div class="maya-calendar-caption">${weekLabel}</div><div class="maya-days">${dayButtons}</div><div class="maya-agenda" aria-live="polite"></div>${route('program','Haftalık program','maya-outline')}</section>
+        <section class="maya-panel maya-calendar"><header><h2>Bu hafta</h2>${route('program', icon('program'), 'maya-icon-button', 'Ders programını aç')}</header><div class="maya-calendar-caption">${weekLabel}</div><div class="maya-days">${dayButtons}</div><div class="maya-agenda" aria-live="polite"></div>${route('program','Haftalık program','maya-outline')}</section>
         <section class="maya-panel maya-recent"><header><h2>Öğrenmeye devam et</h2>${route('lessons', 'Tüm dersler', 'maya-text-button')}</header>${lessonCard(lesson)}${lessonCard(secondary)}</section>
         <div class="maya-column">
           <section class="maya-panel maya-metrics" aria-label="Çalışma özeti"><div><strong>${number.format(stats.xp)}</strong><span>Toplam XP</span></div><div><strong>${number.format(stats.today)} / ${number.format(goal)}</strong><span>Bugün · dakika</span></div></section>
@@ -86,6 +81,7 @@
         <p class="maya-mobile-heading">Bugün ne çalışmak istersin?</p>
         <div class="maya-filters" aria-label="Öğrenme kartlarını filtrele">${[['all','Tümü'],['live','Konuşma'],['grammar','Gramer'],['words','Kelime'],['writing','Yazma']].map(([id, label]) => `<button type="button" data-maya-filter="${id}" aria-pressed="${id === 'all'}">${label}</button>`).join('')}</div>
         <section class="maya-learning-cards" aria-label="Öğrenme alanları">${mobileCards.map(([id,title,description]) => `<button type="button" class="maya-learning-card" data-maya-route="${id}" data-maya-card="${id}">${skills[id] == null ? '' : `<span class="maya-skill-score" style="--maya-percent:${skills[id]}%" aria-label="Yüzde ${skills[id]}">${skills[id]}%</span>`}<svg viewBox="0 0 54 54" aria-hidden="true">${cardArt[id]}</svg><strong>${title}</strong><span>${description}</span></button>`).join('')}</section>
+        <section class="maya-panel maya-week-mobile"><header><div><h2>Bu hafta</h2><p class="maya-calendar-caption">${weekLabel}</p></div>${route('program', icon('program'), 'maya-icon-button', 'Haftalık programı aç')}</header><div class="maya-days maya-week-preview">${week.map(({date,tasks},i)=>`<button type="button" data-maya-route="program" aria-label="${esc(fullDate.format(date))}, ${tasks.length} çalışma" ${i===today?'aria-current="date"':''}><span>${weekday.format(date)}</span><strong>${date.getDate()}</strong><small>${tasks.length ? tasks.length+' ders' : '—'}</small></button>`).join('')}</div>${route('program','Haftalık programı aç','maya-outline')}</section>
         ${activityChart}
       </div>
       ${dock}
