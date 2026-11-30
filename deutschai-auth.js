@@ -965,7 +965,15 @@ html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit
     window.setPage(page);
     return document.querySelector('#nav [aria-current="page"]')?.dataset.page===page;
   }
-  const editMemoryKey='deutschai-edit-memory-v1';
+    async function readTeachingLedger(query=''){
+ const owner=auth?.user?.id;if(!owner)return {success:false,error:'Oturum açık değil.'};
+ try{const r=await request('/learning/ledger?q='+encodeURIComponent(String(query).slice(0,120)));if(auth?.user?.id!==owner)return {success:false,error:'Hesap değişti.'};return {success:true,...r}}catch(err){return {success:false,error:err.message}}
+ }
+ async function saveTeachingLedger(items){
+ const owner=auth?.user?.id;if(!owner)return {success:false,error:'Oturum açık değil.'};
+ try{const r=await request('/learning/ledger',{method:'POST',body:JSON.stringify({items})});if(auth?.user?.id!==owner)return {success:false,error:'Hesap değişti.'};return {success:true,saved:r.saved}}catch(err){return {success:false,error:err.message}}
+ }
+const editMemoryKey='deutschai-edit-memory-v1';
   function editMemory(){
     if(!auth)return {notes:[],lastStudy:null};
     try{const m=JSON.parse(store.getItem(editMemoryKey)||'null');return {notes:Array.isArray(m?.notes)?m.notes.slice(-18):[],lastStudy:m?.lastStudy||null};}catch{return {notes:[],lastStudy:null}}
@@ -1131,7 +1139,7 @@ html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit
     iframe.allow='microphone; autoplay';
     iframe.tabIndex=-1;
     iframe.setAttribute('aria-hidden','true');
-    iframe.src='./felkan.html?compact=1&v=maya-pause-1';
+    iframe.src='./felkan.html?compact=1&v=teaching-ledger-2';
     iframe.addEventListener('load',()=>{
       felcanReady=true;
       window.deutschaiApplyTheme?.();
@@ -1208,7 +1216,7 @@ html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit
     setInterval(()=>{if(felcanReady&&document.visibilityState==='visible')sendFelcanContext()},5000);
   }
   window.deutschaiStore=store;
-  window.DeutschAI={api:request,store,showWelcomeTour:()=>showWelcomeTour(true),getEditMemory:editMemory,saveEditMemory,openCommunity:community,get user(){return auth?.user||null;},get ready(){return !!origin && !!auth;},logout,showAdmin:admin,openFelkan:felkan,refreshVoiceControls,openStudySection:editOpenSection,getLearningSummary:()=>auth?editLearningSummary():null,getStudyContext:number=>auth?felcanScreenContext(number):null};
+  window.DeutschAI={api:request,store,showWelcomeTour:()=>showWelcomeTour(true),getEditMemory:editMemory,saveEditMemory,readTeachingLedger,saveTeachingLedger,openCommunity:community,get user(){return auth?.user||null;},get ready(){return !!origin && !!auth;},logout,showAdmin:admin,openFelkan:felkan,refreshVoiceControls,openStudySection:editOpenSection,getLearningSummary:()=>auth?editLearningSummary():null,getStudyContext:number=>auth?felcanScreenContext(number):null};
   window.addEventListener('message',event=>{
     const frame=felcanFrame();
     if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow)return;
