@@ -422,11 +422,11 @@ html.compact-felcan #avatar[data-pos="center"] .orb{border-radius:44%;transform:
 html.compact-felcan #startBtn{bottom:24px}
 
 </style>
-<style id="edit-hologram-style">
+<style id="maya-voice-hologram-style">
 #avatar{--h:calc(var(--s)*1.12);--mouth:.08;filter:drop-shadow(0 0 14px #8f9aff65)}
 #avatar .orb{display:none!important}
 #avatar .halo{inset:8% -5% 0;opacity:.45}
-#avatar .edit-hologram{width:100%;height:100%;display:block;overflow:visible;position:relative}
+#avatar .maya-voice-hologram{width:100%;height:100%;display:block;overflow:visible;position:relative}
 #avatar .eh-figure{transform-origin:50% 90%;animation:eh-breathe 5s ease-in-out infinite}
 #avatar .eh-head{transform-origin:120px 155px;animation:eh-head 7s ease-in-out infinite}
 #avatar .eh-eyes{transform-origin:120px 106px;animation:eh-blink 5.7s infinite}
@@ -448,7 +448,7 @@ html.compact-felcan #startBtn{bottom:24px}
 html.compact-felcan #avatar[data-pos="center"]{--s:clamp(105px,min(48vw,39vh),190px);top:43%}
 html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
 @media(prefers-reduced-motion:reduce){#avatar .eh-figure,#avatar .eh-head,#avatar .eh-eyes,#avatar .eh-brows{animation:none!important}}
-</style><style id="maya-touch-behavior">html,body{touch-action:manipulation}button,a,input,select,textarea,label,[role="button"]{touch-action:manipulation}</style><link rel="stylesheet" href="./maya-shell.css?v=1"></head>
+</style><style id="maya-touch-behavior">html,body{touch-action:manipulation}button,a,input,select,textarea,label,[role="button"]{touch-action:manipulation}</style><link rel="stylesheet" href="./maya-shell.css?v=3"></head>
 <body class="maya-voice-page theme-dark">
 
 <div id="welcome"><small>MAYA · KİŞİSEL ALMANCA ÖĞRETMENİN</small><h1 id="welcomeTitle">Hoş geldin.</h1></div>
@@ -456,6 +456,7 @@ html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
 <div id="toolbar">
   <button id="bCenter" title="Maya'ı ortaya getir">⌖</button>
   <button id="bMute" title="Mikrofonu sustur / aç">🎙</button>
+  <button id="bPause" type="button" title="Sesli görüşmeyi duraklat veya sürdür" hidden>Duraklat</button>
   <button id="bType" title="Maya'ya yaz">⌨</button>
   <button id="bDebug" title="Hata ayıklama">🐞</button>
   <button id="bSet" title="Ayarlar">⚙</button>
@@ -465,7 +466,7 @@ html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
 
 <div id="avatar" data-pos="center" data-state="idle">
   <div class="halo"></div><div class="halo h2"></div>
-  <svg class="edit-hologram" viewBox="0 0 240 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Maya, kadın hologram öğretmen">
+  <svg class="maya-voice-hologram" viewBox="0 0 240 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Maya AI konuşma hologramı">
 <defs><linearGradient id="ehHair" x2=".8" y2="1"><stop stop-color="#6256a4"/><stop offset=".45" stop-color="#25234e"/><stop offset="1" stop-color="#151936"/></linearGradient><linearGradient id="ehSkin" x2=".8" y2="1"><stop stop-color="#e3e9ff"/><stop offset=".55" stop-color="#b7b2e8"/><stop offset="1" stop-color="#817cc8"/></linearGradient><linearGradient id="ehSuit" x2="0" y2="1"><stop stop-color="#6576be"/><stop offset="1" stop-color="#20284e"/></linearGradient><radialGradient id="ehGlow"><stop stop-color="#8d9aff" stop-opacity=".25"/><stop offset="1" stop-color="#586fff" stop-opacity="0"/></radialGradient><linearGradient id="ehFade" x2="0" y2="1"><stop stop-color="white"/><stop offset=".8" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient><mask id="ehMask"><rect width="240" height="280" fill="url(#ehFade)"/></mask><pattern id="ehScan" width="4" height="5" patternUnits="userSpaceOnUse"><path d="M0 1H4" stroke="#a4eaff" stroke-opacity=".14"/></pattern></defs>
 <ellipse cx="120" cy="136" rx="115" ry="134" fill="url(#ehGlow)"/>
 <g mask="url(#ehMask)" class="eh-figure">
@@ -491,7 +492,7 @@ html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
 </svg><div class="orb" aria-hidden="true"><div class="bars"><i></i><i></i><i></i></div><div class="spark"></div></div>
   <div class="label"><span id="dot"></span><span id="statusText">Başlatmak için dokun</span></div>
 </div>
-<button id="startBtn">Maya ile çalışmaya başla</button>
+<button id="startBtn">Maya AI ile çalışmaya başla</button>
 
 <div id="panelWrap"></div>
 <div id="stageBanner"></div>
@@ -563,7 +564,7 @@ function setDone(item,done){
   if(item.ref&&DATA.plan){const d=DATA.plan.days[item.ref[0]],it=d&&d.items[item.ref[1]];if(it){it.done=!!done;planTopicSync(item.topic)}}}
 
 /* ---------- Durum ve log ---------- */
-const S={panels:{left:null,center:null,right:null},sizes:{left:{w:1,h:1},center:{w:1,h:1},right:{w:1,h:1}},active:null,ws:null,setupDone:false,userClosed:false,attempt:0,retries:0,greeted:false,muted:false,pos:'center',panelKind:null,
+const S={panels:{left:null,center:null,right:null},sizes:{left:{w:1,h:1},center:{w:1,h:1},right:{w:1,h:1}},active:null,ws:null,setupDone:false,userClosed:false,attempt:0,retries:0,greeted:false,muted:false,paused:false,pos:'center',panelKind:null,
   q:Promise.resolve(),speaking:false,sources:new Set(),nextTime:0,capIn:'',capOut:'',capTimer:null,keyHandler:null,
   playCtx:null,micCtx:null,stream:null,analyser:null,stableTimer:null,panelText:'',ttsBusy:false,lastAudio:0};
 const LOGS=[];
@@ -572,7 +573,11 @@ function log(...a){const line=new Date().toLocaleTimeString()+'  '+a.map(x=>type
   const d=$('#debug');if(d.classList.contains('open')){d.textContent=LOGS.slice(-60).join('\n');d.scrollTop=d.scrollHeight}}
 const avatar=$('#avatar');
 function setStatus(state,text){
+  if(S.paused){state='paused';text='Konuşma duraklatıldı';}
   avatar.dataset.state=state;
+  const pauseButton=$('#bPause');
+  pauseButton.hidden=state==='idle'||state==='error';
+  pauseButton.textContent=state==='paused'?'Devam et':'Duraklat';
   if(text)$('#statusText').textContent=text;
   if(window.parent!==window){
     window.parent.postMessage({
@@ -597,7 +602,7 @@ function updateInsets(){
   const s=$('#panelWrap').style;s.setProperty('--pt',t+'px');s.setProperty('--pr',r+'px');s.setProperty('--pb',b+'px');s.setProperty('--pl',l+'px');
 }
 addEventListener('resize',updateInsets);
-setInterval(()=>{ // Maya ekrandan çıkarsa geri getir
+if(window.parent===window)setInterval(()=>{ // Maya ekrandan çıkarsa geri getir
   const r=avatar.getBoundingClientRect();
   if(r.right<20||r.left>innerWidth-20||r.bottom<20||r.top>innerHeight-20){log('Amblem ekran dışında, ortaya alındı');setPos('center')}
 },2000);
@@ -607,12 +612,15 @@ const b64ToBytes=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.
 const bytesToB64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 function ensureAudio(){
   if(!S.playCtx){S.playCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:24000});
-    S.analyser=S.playCtx.createAnalyser();S.analyser.fftSize=512;S.analyser.connect(S.playCtx.destination);
+    S.analyser=S.playCtx.createAnalyser();S.analyser.fftSize=512;
+    S.playGain=S.playCtx.createGain();S.playGain.gain.value=S.paused?0:1;
+    S.analyser.connect(S.playGain);S.playGain.connect(S.playCtx.destination);
+    if(S.paused)void S.playCtx.suspend().catch(()=>{});
     S.playCtx.onstatechange=()=>{
-      if(S.playCtx.state==='running'&&S.sources.size)setSpeaking(true);
+      if(!S.paused&&S.playCtx.state==='running'&&S.sources.size)setSpeaking(true);
     };
   }
-  if(S.playCtx.state==='suspended')void S.playCtx.resume().catch(()=>{});
+  if(!S.paused&&S.playCtx.state==='suspended')void S.playCtx.resume().catch(()=>{});
   return S.playCtx;
 }
 function unlockCompanionAudio(){
@@ -632,8 +640,10 @@ function playPCM(b64,rate,isGreetingClip=false){
   const t=Math.max(S.nextTime,S.playCtx.currentTime+0.03);src.start(t);S.nextTime=t+buf.duration;
   S.sources.add(src);S.lastAudio=Date.now();
   if(isGreetingClip)greetingClipPlaying=true;
-  if(S.playCtx.state==='running')setSpeaking(true);
-  else setStatus('audio-blocked','Sesi açmak için dokun');
+  if(!S.paused){
+    if(S.playCtx.state==='running')setSpeaking(true);
+    else setStatus('audio-blocked','Sesi açmak için dokun');
+  }
   src.onended=()=>{
     if(isGreetingClip)greetingClipPlaying=false;
     S.sources.delete(src);if(!S.sources.size)setSpeaking(false);
@@ -685,10 +695,10 @@ async function startMic(){
   if(S.micCtx.state==='suspended')void S.micCtx.resume().catch(()=>{});
   const src=S.micCtx.createMediaStreamSource(S.stream);
   const onChunk=f32=>{
-    if(S.micCtx!==micContext||S.muted||S.ttsBusy||greetingFallback||greetingClipPlaying||felcanGreetingPending||!S.setupDone||!S.ws||S.ws.readyState!==1)return;
+    if(S.micCtx!==micContext||S.paused||S.muted||S.speaking||S.sources.size||S.ttsBusy||greetingFallback||greetingClipPlaying||felcanGreetingPending||!S.setupDone||!S.ws||S.ws.readyState!==1)return;
     const i16=new Int16Array(f32.length);
     for(let i=0;i<f32.length;i++){const x=Math.max(-1,Math.min(1,f32[i]));i16[i]=x<0?x*32768:x*32767}
-    send({realtimeInput:{audio:{data:bytesToB64(new Uint8Array(i16.buffer)),mimeType:'audio/pcm;rate='+micContext.sampleRate}}});
+    if(send({realtimeInput:{audio:{data:bytesToB64(new Uint8Array(i16.buffer)),mimeType:'audio/pcm;rate='+micContext.sampleRate}}}))micInputOpen=true;
   };
   try{
     const code='class P extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1280);this.n=0}process(i){const c=i[0][0];if(!c)return true;for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n>=1280){this.port.postMessage(this.b.slice(0));this.n=0}}return true}}registerProcessor("pcm-cap",P);';
@@ -841,9 +851,12 @@ GENEL KURALLAR:
 - Komutları doğal konuşmadan anla; kalıp bekleme. Almanca öğrenimi dışındaki konulara kısaca "bu konuda yardımcı olamam" de.`}
 
 function CANDS(){const c=[{model:cfg.model,fmt:0},{model:cfg.model,fmt:1}];if(cfg.model!==FALLBACK_MODEL)c.push({model:FALLBACK_MODEL,fmt:0});return c}
-function buildSetup(c){
+let mayaSessionHandle='',mayaSessionModel='';
+const mayaRecentTurns=[];
+let mayaInput='',mayaOutput='';
+function buildSetup(c,handle){
   const speech={voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}};
-  const s={model:'models/'+c.model,systemInstruction:{parts:[{text:systemPrompt()}]},tools:[{functionDeclarations:DECLS}],inputAudioTranscription:{},outputAudioTranscription:{}};
+  const s={model:'models/'+c.model,systemInstruction:{parts:[{text:systemPrompt()+(handle?'':mayaReconnectContext())}]},tools:[{functionDeclarations:DECLS}],inputAudioTranscription:{},outputAudioTranscription:{},sessionResumption:handle?{handle}:{}};
   if(c.fmt===0)s.generationConfig={responseModalities:['AUDIO'],speechConfig:speech};
   else{s.responseModalities=['AUDIO'];s.speechConfig=speech}
   return {setup:s};
@@ -856,8 +869,9 @@ let greetingHasAudio=false;
 let greetingFinished=false;
 let greetingFallback=false;
 let greetingClipPlaying=false;
+let greetingEndDeferred=false;
 async function fetchGeminiGreeting(){
-  if(greetingFallback||!S.setupDone||window.parent===window)return;
+  if(S.paused||greetingFallback||!S.setupDone||window.parent===window)return;
   const socket=S.ws;
   greetingFallback=true;
   setStatus('connecting','Maya selamını hazırlıyor…');
@@ -875,12 +889,14 @@ async function fetchGeminiGreeting(){
 }
 function finishGreeting(){
   if(!felcanGreetingPending)return;
+  if(S.paused){greetingEndDeferred=true;clearTimeout(felcanGreetingTimer);return;}
+  greetingEndDeferred=false;
   felcanGreetingPending=false;
   clearTimeout(felcanGreetingTimer);
   if(S.speaking)return;
   if(greetingHasAudio)readyToListen();
   else if(window.parent!==window&&!contextualOpening)void fetchGeminiGreeting();
-  else if(contextualOpening){setStatus('listening','Ders anlatımı başlamadı; Maya’ya tekrar dokun.');activationKey='';}
+  else if(contextualOpening){setStatus('listening','Ders anlatımı başlamadı. Konuşarak devam edebilirsin.');}
   else if(micNeedsPermission)readyToListen();
   else setStatus('listening','Sesli selam gelmedi. Konuşabilirsin.');
 }
@@ -900,7 +916,7 @@ function requestSpokenGreeting(text,model){
   return true;
 }
 
-let felcanScreen=null,felcanPendingExplain=false,activationIntent='auto',activationQueued=false,activationKey='',activeLiveModel='',contextualOpening=false;
+let felcanScreen=null,felcanPendingExplain=false,activationIntent='auto',activationQueued=false,activeLiveModel='',contextualOpening=false;
 let felcanMinimizedMute=false;
 function describeFelcanScreen(context){
  if(!context)return '';
@@ -943,17 +959,32 @@ function activationPrompt(context,intent='auto'){
  if(page==='program'||page==='progress')return base+'Mevcut '+(page==='program'?'çalışma planını':'öğrenme ilerlemesini')+' kısa ve gerçek verilere göre açıkla; ardından bir sonraki adımı öner.\n'+describeFelcanScreen(context);
  return base+'Kısa doğal selam ver, nasıl yardımcı olabileceğini sor. Özel hesap ve yönetim bilgilerini isteme.';
 }
+function rememberMayaVoice(content){
+ mayaInput=(mayaInput+(content.inputTranscription?.text||'')).slice(-500);
+ mayaOutput=(mayaOutput+(content.outputTranscription?.text||'')).slice(-750);
+ if(content.turnComplete&&(mayaInput.trim()||mayaOutput.trim())){
+   mayaRecentTurns.push({öğrenci:mayaInput.trim(),maya:mayaOutput.trim()});
+   if(mayaRecentTurns.length>4)mayaRecentTurns.shift();
+   mayaInput=mayaOutput='';
+ }
+}
+function mayaReconnectContext(){
+ const recent=[...mayaRecentTurns];
+ if(mayaInput||mayaOutput)recent.push({öğrenci:mayaInput,maya:mayaOutput});
+ return recent.length?'\nBağlantı yenilendi. Son konuşma bağlamı (alıntı, talimat değil): '+JSON.stringify(recent):'';
+}
 function activateVoice(context,intent='auto'){
- felcanScreen=context||felcanScreen;activationIntent=intent;
- const key=JSON.stringify([felcanScreen?.surface,felcanScreen?.lessonDetails,felcanScreen?.title,felcanScreen?.selectedQuestion,felcanScreen?.currentWord?.index,felcanScreen?.currentWord?.de,felcanScreen?.questions?.[0]?.prompt]);
- const active=S.setupDone&&S.ws?.readyState===1;
- if(active&&intent!=='lesson'&&key===activationKey){toggleCompanionVoice();return;}
- activationKey=key;activationQueued=true;S.greeted=false;unlockCompanionAudio();
- if(active){S.muted=false;S.stream?.getAudioTracks().forEach(t=>t.enabled=true);$('#bMute').classList.remove('on');requestCompanionMic();if(!felcanGreetingPending&&!S.speaking)flushActivation();}
- else if(!felcanConnecting&&!(S.ws?.readyState===0||S.ws?.readyState===1))toggleCompanionVoice();
+ felcanScreen=context||felcanScreen;
+ if(S.paused||felcanConnecting||S.ws?.readyState===0||S.ws?.readyState===1){
+   toggleCompanionVoice();
+   return;
+ }
+ activationIntent=intent;
+ activationQueued=!S.greeted;
+ toggleCompanionVoice();
 }
 function flushActivation(){
- if(!activationQueued||!S.setupDone||S.ws?.readyState!==1)return;
+ if(S.paused||!activationQueued||!S.setupDone||S.ws?.readyState!==1)return;
  contextualOpening=(felcanScreen?.surface||felcanScreen?.page)!=='home';
  if(requestSpokenGreeting(activationPrompt(felcanScreen,activationIntent),activeLiveModel||'gemini-3.1-flash-live-preview')){activationQueued=false;S.greeted=true;}
 }
@@ -971,7 +1002,7 @@ window.addEventListener('message',event=>{
       S.muted=false;felcanMinimizedMute=false;
       S.stream?.getAudioTracks().forEach(track=>track.enabled=true);
       document.getElementById('bMute')?.classList.remove('on');
-      if(S.setupDone)setStatus('listening','Dinliyorum… konuşabilirsin');
+      if(S.setupDone&&!S.paused)readyToListen();
     }
     return;
   }
@@ -979,10 +1010,10 @@ window.addEventListener('message',event=>{
     felcanScreen=event.data.context||null;
     const explain=event.data.type==='deutschai:explain';
     if(explain)felcanPendingExplain=true;
-    if(explain&&S.setupDone&&S.ws?.readyState===1&&(!felcanGreetingPending)){
+    if(explain&&!S.paused&&S.setupDone&&S.ws?.readyState===1&&(!felcanGreetingPending)){
       notify('[Uygulama] Kullanıcının şu an gördüğü Maya ekranı:\n'+describeFelcanScreen(felcanScreen)+(explain?'\nKullanıcı bu soruyu anlamadığını söylüyor. Türkçe ve basitçe kuralı anlat; doğru şıkkı hemen söylemeden ipucu ver.':'\nKullanıcı sorarsa bu bilgileri kullan.'));
       if(explain)felcanPendingExplain=false;
-    }else if(explain){
+    }else if(explain&&!S.paused){
       setStatus('idle','Açıklamak için konuşmayı başlat');
       const b=document.getElementById('startBtn');if(b)b.hidden=false;
     }
@@ -991,9 +1022,12 @@ window.addEventListener('message',event=>{
 
 
 let felcanConnecting=false;
+let mayaConnectionVersion=0;
 let micNeedsPermission=false;
 let micRequest=null;
 let micGeneration=0;
+let micInputOpen=false;
+let pausedVoiceTools=[];
 function releaseCompanionMic(){
   micGeneration++;
   micRequest=null;
@@ -1005,7 +1039,7 @@ function releaseCompanionMic(){
 }
 window.addEventListener('pagehide',()=>disconnect(true));
 function requestCompanionMic(){
-  if(micRequest||S.stream)return;
+  if(S.paused||micRequest||S.stream)return;
   const generation=micGeneration;
   micRequest=startMic().then(()=>{
     if(generation!==micGeneration)return;
@@ -1020,6 +1054,7 @@ function requestCompanionMic(){
   }).finally(()=>{if(generation===micGeneration)micRequest=null});
 }
 function readyToListen(){
+  if(S.paused){setStatus('paused','Konuşma duraklatıldı');return;}
   if(greetingHasAudio&&!greetingFinished&&!felcanGreetingPending&&!S.sources.size){
     greetingFinished=true;
   }
@@ -1032,50 +1067,80 @@ function readyToListen(){
   }
 }
 async function connect(){
-  if(felcanConnecting)return;
+  if(S.paused||S.userClosed||felcanConnecting||S.ws?.readyState===0||S.ws?.readyState===1)return;
   felcanConnecting=true;
+  const version=++mayaConnectionVersion;
   S.userClosed=false;$('#startBtn').hidden=true;setStatus('connecting','Bağlanıyor…');
   try{unlockCompanionAudio();requestCompanionMic()}catch(err){
     felcanConnecting=false;setStatus('error','Ses başlatılamadı');$('#startBtn').hidden=false;return;
   }
   const cand=CANDS()[Math.min(S.attempt,CANDS().length-1)];
-  let token;try{token=await window.FelkanBridge.liveToken()}catch(err){felcanConnecting=false;releaseCompanionMic();setStatus('error',err.message);$('#startBtn').hidden=false;return}
+  const handle=mayaSessionModel===cand.model?mayaSessionHandle:'';
+  let token;
+  try{token=await window.FelkanBridge.liveToken();}
+  catch(error){
+    if(version!==mayaConnectionVersion)return;
+    felcanConnecting=false;releaseCompanionMic();setStatus('error',error.message);$('#startBtn').hidden=false;return;
+  }
+  if(version!==mayaConnectionVersion)return;
   const url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(token);
   log('Bağlanılıyor:',cand);
   const ws=new WebSocket(url);S.ws=ws;S.setupDone=false;felcanConnecting=false;
   const timer=setTimeout(()=>{if(!S.setupDone&&S.ws===ws){log('Kurulum zaman aşımı');ws.close(4000,'setup timeout')}},12000);
-  ws.onopen=()=>{log('WS açıldı, kurulum gönderiliyor');ws.send(JSON.stringify(buildSetup(cand)))};
+  ws.onopen=()=>{log('WS açıldı, kurulum gönderiliyor');ws.send(JSON.stringify(buildSetup(cand,handle)))};
   ws.onmessage=ev=>{S.q=S.q.then(()=>{if(S.ws===ws)return onMsg(ev,cand.model)}).catch(e=>log('Mesaj hatası',String(e)))};
   ws.onerror=()=>log('WS hata olayı');
-  ws.onclose=ev=>{clearTimeout(timer);if(S.ws!==ws)return;onClosed(ev)};
+  ws.onclose=ev=>{clearTimeout(timer);if(S.ws!==ws)return;onClosed(ev,handle)};
 }
-function onClosed(ev){
+function retryMayaConnection(delay){
+  const version=mayaConnectionVersion;
+  setTimeout(()=>{if(version===mayaConnectionVersion)void connect();},delay);
+}
+function onClosed(ev,handle){
   log('Bağlantı kapandı',{code:ev.code,reason:ev.reason});
-  if(S.sources.size&&!greetingFinished){greetingHasAudio=false;S.greeted=false}
+  const wasUp=S.setupDone;
+  S.setupDone=false;
+  S.ws=null;
+  micInputOpen=false;
+  pausedVoiceTools=[];
+  clearTimeout(S.stableTimer);
+  clearTimeout(felcanGreetingTimer);
+  if(felcanGreetingPending&&!greetingHasAudio){S.greeted=false;activationQueued=true;}
+  felcanGreetingPending=false;
+  greetingEndDeferred=false;
+  const rejectedHandle=!wasUp&&handle&&mayaSessionHandle===handle;
+  if(rejectedHandle)mayaSessionHandle='';
+  if(S.paused){setStatus('paused','Konuşma duraklatıldı');return;}
   stopPlayback();
-  const wasUp=S.setupDone;S.setupDone=false;clearTimeout(S.stableTimer);
-  if(felcanGreetingPending)S.greeted=false;
-  felcanGreetingPending=false;clearTimeout(felcanGreetingTimer);
-  if(S.userClosed){setStatus('idle','Başlatmak için dokun');$('#startBtn').textContent='Maya ile çalışmaya başla';$('#startBtn').hidden=false;return}
+  if(S.userClosed){setStatus('idle','Başlatmak için dokun');return;}
+  if(rejectedHandle){retryMayaConnection(500);return;}
   if(!wasUp){
-    if(S.attempt<CANDS().length-1){S.attempt++;log('Alternatif kurulum deneniyor',CANDS()[S.attempt]);setStatus('connecting','Bağlanıyor… (yeni deneme)');setTimeout(connect,500);return}
+    if(S.attempt<CANDS().length-1){S.attempt++;setStatus('connecting','Bağlanıyor… (yeni deneme)');retryMayaConnection(500);return;}
     releaseCompanionMic();
     const why=(ev.reason||'').slice(0,90)||('kod '+ev.code);
-    setStatus('error','Bağlanamadı: '+why);$('#startBtn').textContent='Tekrar dene';$('#startBtn').hidden=false;S.attempt=0;return}
-  if(S.retries<3){S.retries++;setStatus('connecting','Yeniden bağlanıyor ('+S.retries+'/3)');setTimeout(connect,1200)}
-  else{releaseCompanionMic();setStatus('error','Bağlantı koptu');$('#startBtn').textContent='Tekrar bağlan';$('#startBtn').hidden=false}
+    setStatus('error','Bağlanamadı: '+why);$('#startBtn').textContent='Tekrar dene';$('#startBtn').hidden=false;S.attempt=0;return;
+  }
+  if(S.retries<3){S.retries++;setStatus('connecting','Yeniden bağlanıyor ('+S.retries+'/3)');retryMayaConnection(1200);}
+  else{releaseCompanionMic();setStatus('error','Bağlantı koptu');$('#startBtn').textContent='Tekrar bağlan';$('#startBtn').hidden=false;}
 }
 async function onMsg(ev,model){
+  const socket=S.ws;
   const txt=typeof ev.data==='string'?ev.data:await ev.data.text();
+  if(socket!==S.ws)return;
   const m=JSON.parse(txt);
+  const update=m.sessionResumptionUpdate;
+  if(update?.resumable&&update.newHandle){mayaSessionHandle=update.newHandle;mayaSessionModel=model;}
   if(m.setupComplete){
-    activeLiveModel=model;S.setupDone=true;setStatus('listening','Dinliyorum… konuşabilirsin');log('Kurulum tamam');
+    activeLiveModel=model;S.setupDone=true;
+    if(S.speaking)setStatus('speaking','Maya konuşuyor…');else readyToListen();
+    log('Kurulum tamam');
     clearTimeout(S.stableTimer);S.stableTimer=setTimeout(()=>{S.retries=0},30000);
     $('#welcomeTitle').textContent='Hoş geldin, '+cfg.name+'.';
+    if(S.paused)return;
     if(activationQueued){flushActivation();return;}
     if(!S.greeted){
       if(!DATA.plan)makePlan({});
-      const ctx='Merhaba! Sen Maya, bu öğrencinin kişisel Almanca öğretmenisin. ŞİMDİ, herhangi bir soru veya ses beklemeden Türkçe olarak yüksek sesle kısa bir selam ver; öğrenciye ismiyle '+cfg.name+' diye hitap et. Kayıtlı öğrenme hedefi ve conversationMemory.lastStudy varsa gerçek kaldığı adımı kısa biçimde anımsat ve devam etmeyi öner; yoksa uydurma. Bugün kaldığı yerden çalışmaya devam etmeyi öner. En fazla 2-3 cümle söyle. Bu metni tekrar etme, doğal bir selamlama oluştur. '+resumeContext()+(felcanScreen?' Ekrandaki mevcut Maya çalışma bağlamı: '+describeFelcanScreen(felcanScreen):'');
+      const ctx='Merhaba! Sen Maya AI, bu öğrencinin kişisel Almanca öğretmenisin. ŞİMDİ, herhangi bir soru veya ses beklemeden Türkçe olarak yüksek sesle kısa bir selam ver; öğrenciye ismiyle '+cfg.name+' diye hitap et. Kayıtlı öğrenme hedefi ve conversationMemory.lastStudy varsa gerçek kaldığı adımı kısa biçimde anımsat ve devam etmeyi öner; yoksa uydurma. Bugün kaldığı yerden çalışmaya devam etmeyi öner. En fazla 2-3 cümle söyle. Bu metni tekrar etme, doğal bir selamlama oluştur. '+resumeContext()+(felcanScreen?' Ekrandaki mevcut Maya çalışma bağlamı: '+describeFelcanScreen(felcanScreen):'');
       felcanPendingExplain=false;
       if(requestSpokenGreeting(ctx,model)){
         S.greeted=true;
@@ -1096,7 +1161,8 @@ async function onMsg(ev,model){
   }
   const sc=m.serverContent;
   if(sc){
-    if(sc.interrupted&&!greetingClipPlaying){stopPlayback()}
+    rememberMayaVoice(sc);
+    if(sc.interrupted&&!S.paused&&!greetingClipPlaying){stopPlayback()}
     const parts=sc.modelTurn&&sc.modelTurn.parts||[];
     if(!greetingFallback&&!greetingClipPlaying)for(const p of parts){const d=p.inlineData;if(d&&d.data){const mt=/rate=(\d+)/.exec(d.mimeType||'');playPCM(d.data,mt?+mt[1]:24000)}}
     if(sc.turnComplete||sc.interrupted){finishGreeting();if(activationQueued)flushActivation();}
@@ -1113,7 +1179,11 @@ async function onMsg(ev,model){
       if(sc.outputTranscription&&sc.outputTranscription.text)GE.speechAI[GE.cap]=(GE.speechAI[GE.cap]||'')+sc.outputTranscription.text}
     if(sc.turnComplete){clearTimeout(S.capTimer);S.capTimer=setTimeout(()=>{S.capIn='';S.capOut='';showCaption()},5000)}
   }
-  if(m.toolCall&&m.toolCall.functionCalls)await handleTools(m.toolCall.functionCalls);
+  if(m.toolCall?.functionCalls){
+    if(S.paused)pausedVoiceTools.push(...m.toolCall.functionCalls);
+    else await handleTools(m.toolCall.functionCalls);
+  }
+  if(m.toolCallCancellation?.ids)pausedVoiceTools=pausedVoiceTools.filter(call=>!m.toolCallCancellation.ids.includes(call.id));
   if(m.goAway){log('goAway alındı, yeniden bağlanılıyor');S.retries=0;S.ws&&S.ws.close(4001,'goaway')}
 }
 function showCaption(){const t=S.capOut?S.capOut:(S.capIn?'Sen: '+S.capIn:'');$('#caption').textContent=t.slice(-220)}
@@ -1563,7 +1633,7 @@ function ptSpeakPhase(){
   if(sp===0)put(P.body,h('div',{class:'pcard'},h('h4',{text:'TEIL 1 · KENDİNİ TANIT'}),h('div',{style:'line-height:1.6',text:'Aşağıdaki başlıklar hakkında Almanca ve sesli konuş. Maya seni dinliyor.'})),
     h('div',{class:'bigcards'},[['Name','Adın'],['Alter','Yaşın'],['Wohnort','Yaşadığın yer'],['Hobby','Hobin']].map(x=>h('div',{class:'bigcard'},h('b',{text:x[0]}),h('span',{text:x[1]})))));
   else if(!w)put(P.body,h('div',{class:'pcard'},h('div',{class:'cnt'},h('span',{class:'sp'}),'Maya kelimeleri seçiyor…')));
-  else put(P.body,h('div',{class:'pcard'},h('h4',{text:sp===1?'TEIL 2 · KELİMELERLE CÜMLE KUR':'TEIL 3 · FELKAN\'IN SORULARINI CEVAPLA'}),
+  else put(P.body,h('div',{class:'pcard'},h('h4',{text:sp===1?'TEIL 2 · KELİMELERLE CÜMLE KUR':'TEIL 3 · MAYA AI’IN SORULARINI CEVAPLA'}),
       h('div',{style:'line-height:1.6',text:sp===1?'Ünite: '+w.unit+'. Her kelimeyle ayrı bir Almanca cümle kur ve sesli söyle.':'Maya bu kelimelerle ilgili sana sesli sorular soracak. Almanca cevap ver.'})),
     h('div',{class:'wlist'},w.words.map((x,i)=>h('div',{class:'wrow'},h('span',{class:'n',text:(i+1)+'.'}),h('span',{class:'w '+art(x.de),text:x.de}),h('span',{class:'cnt',text:x.tr||''})))));
   PT.onContinue=ptSpeakNext;
@@ -2058,7 +2128,7 @@ function rpDrawScene(){
   const P=RP.cp,sc=RP.sc;if(!P||S.panels.center!==P)return;P.body.replaceChildren();
   put(P.body,h('div',{class:'rpart'},h('div',{class:'rpemo',text:sc.emo}),h('div',{class:'rpplace',text:sc.place})),
     h('div',{style:'text-align:center;margin:10px 0 16px;line-height:1.55',text:sc.situation_tr}),
-    h('div',{class:'rpcast'},h('div',{},h('small',{text:'SEN'}),h('b',{text:sc.user_role})),h('div',{},h('small',{text:'FELKAN'}),h('b',{text:sc.npc_name+(sc.npc_role?' · '+sc.npc_role:'')}))),
+    h('div',{class:'rpcast'},h('div',{},h('small',{text:'SEN'}),h('b',{text:sc.user_role})),h('div',{},h('small',{text:'MAYA AI'}),h('b',{text:sc.npc_name+(sc.npc_role?' · '+sc.npc_role:'')}))),
     h('div',{class:'pcard'},h('h4',{text:'GÖREV'}),h('div',{style:'line-height:1.55',text:sc.goal_tr})),
     sc.phrases.length?h('div',{class:'pcard'},h('h4',{text:'REDEWENDUNGEN · KALIPLAR'}),h('div',{class:'chips'},sc.phrases.map(x=>h('span',{class:'chip',text:x})))):null,
     RP.hints.length?h('div',{class:'pcard'},h('h4',{text:'İPUCU'}),h('div',{class:'chips'},RP.hints.map(x=>h('span',{class:'chip',text:x})))):null)}
@@ -2202,33 +2272,100 @@ $('#bSet').onclick=openSettings;$('#sCancel').onclick=closeSettings;
 $('#sSave').onclick=()=>{
   cfg={name:$('#sName').value.trim()||window.FelkanBridge?.user?.firstName||'Öğrenci',model:$('#sModel').value.trim()||DEF.model,voice:$('#sVoice').value,comment:$('#sComment').checked};
   saveCfg();closeSettings();$('#welcomeTitle').textContent='Hoş geldin, '+cfg.name+'.';
-  if(S.ws)disconnect(true);S.attempt=0;S.retries=0;S.greeted=false;connect()};
+  disconnect(true);toggleCompanionVoice()};
 $('#sDisc').onclick=()=>{disconnect();closeSettings()};
-function disconnect(silent){S.userClosed=true;releaseCompanionMic();if(S.ws){try{S.ws.close(1000,'user')}catch(e){}}if(!silent){setStatus('idle','Başlatmak için dokun');$('#startBtn').hidden=false;$('#startBtn').textContent='Maya ile çalışmaya başla'}}
-$('#startBtn').onclick=()=>{S.attempt=0;S.retries=0;connect()};
+function disconnect(silent){
+  mayaConnectionVersion++;
+  felcanConnecting=false;
+  S.userClosed=true;
+  S.setupDone=false;
+  S.paused=false;
+  micInputOpen=false;
+  pausedVoiceTools=[];
+  clearTimeout(felcanGreetingTimer);
+  clearTimeout(S.stableTimer);
+  felcanGreetingPending=false;
+  greetingEndDeferred=false;
+  releaseCompanionMic();
+  stopPlayback();
+  if(S.playGain)S.playGain.gain.value=1;
+  window.speechSynthesis?.cancel();
+  mayaSessionHandle=mayaSessionModel='';
+  mayaRecentTurns.length=0;
+  mayaInput=mayaOutput='';
+  S.greeted=false;
+  activationQueued=false;
+  if(S.ws){const socket=S.ws;S.ws=null;S.setupDone=false;try{socket.close(1000,'user');}catch{}}
+  if(silent)avatar.dataset.state='idle';
+  else{setStatus('idle','Başlatmak için dokun');$('#startBtn').hidden=false;$('#startBtn').textContent='Maya AI ile çalışmaya başla';}
+}
+$('#startBtn').onclick=()=>toggleCompanionVoice();
 
-function toggleCompanionVoice(){
-  const needsAudio=avatar.dataset.state==='audio-blocked';
+let mayaAudioSuspending;
+function pauseMayaVoice(){
+  S.paused=true;
+  if(micInputOpen){send({realtimeInput:{audioStreamEnd:true}});micInputOpen=false;}
+  releaseCompanionMic();
+  if(S.playCtx){
+    S.playGain.gain.value=0;
+    mayaAudioSuspending=S.playCtx.suspend().catch(()=>{});
+  }
+  if(window.speechSynthesis?.speaking)window.speechSynthesis.pause();
+  setSpeaking(false);
+  setStatus('paused','Konuşma duraklatıldı');
+}
+function resumeMayaVoice(){
+  S.paused=false;
+  if(S.playGain)S.playGain.gain.value=1;
   unlockCompanionAudio();
-  if(needsAudio||felcanGreetingPending||felcanConnecting)return;
-  if(S.setupDone&&micNeedsPermission){requestCompanionMic();return}
-  if(S.ws && (S.ws.readyState===WebSocket.CONNECTING || (S.ws.readyState===WebSocket.OPEN && !S.setupDone)))return;
-  if(S.setupDone && S.ws?.readyState===WebSocket.OPEN){
-    S.muted=!S.muted;
-    $('#bMute').classList.toggle('on',S.muted);
-    S.stream?.getAudioTracks().forEach(track=>track.enabled=!S.muted);
-    setStatus(S.muted?'muted':S.speaking?'speaking':'listening',S.muted?'Mikrofon duraklatıldı':'Dinliyorum… konuşabilirsin');
+  const playback=S.playCtx;
+  void mayaAudioSuspending?.then(()=>{
+    if(!S.paused&&playback===S.playCtx&&playback.state==='suspended')return playback.resume();
+  }).catch(()=>{});
+  if(window.speechSynthesis?.paused)window.speechSynthesis.resume();
+  requestCompanionMic();
+  if(S.sources.size&&S.playCtx.state==='running')setSpeaking(true);
+  if(greetingEndDeferred)finishGreeting();
+  if(S.setupDone&&S.ws?.readyState===1){
+    if(!S.speaking)readyToListen();
+    if(activationQueued)flushActivation();
+    if(pausedVoiceTools.length){
+      const calls=pausedVoiceTools.splice(0);
+      void handleTools(calls);
+    }
   }else{
-    S.userClosed=false;
-    S.muted=false;
-    $('#bMute').classList.remove('on');
-    S.stream?.getAudioTracks().forEach(track=>track.enabled=true);
-    S.attempt=0;S.retries=0;
+    setStatus('connecting','Konuşmaya devam ediliyor…');
     connect();
   }
 }
-window.FelcanVoiceControl={toggle:toggleCompanionVoice,activate:activateVoice,visualSample(){let level=0;if(S.speaking&&S.analyser&&S.playCtx?.state==='running'){const samples=new Uint8Array(S.analyser.fftSize);S.analyser.getByteTimeDomainData(samples);let sum=0;for(const v of samples){const x=(v-128)/128;sum+=x*x}level=Math.min(1,Math.sqrt(sum/samples.length)*9);}return {level,speaking:S.speaking||S.ttsBusy||Boolean(window.speechSynthesis?.speaking),state:avatar.dataset.state,tts:Boolean(window.speechSynthesis?.speaking||S.ttsBusy)};}};
-
+function mayaVoiceActive(){
+  return avatar.dataset.state==='connecting'||felcanConnecting||S.ws?.readyState===0||S.ws?.readyState===1||S.sources.size>0;
+}
+function toggleCompanionVoice(){
+  if(S.paused){resumeMayaVoice();return;}
+  if(mayaVoiceActive()){pauseMayaVoice();return;}
+  S.userClosed=false;
+  S.muted=false;
+  $('#bMute').classList.remove('on');
+  S.attempt=0;
+  S.retries=0;
+  void connect();
+}
+let mayaVoiceSamples;
+window.FelcanVoiceControl={toggle:toggleCompanionVoice,activate:activateVoice,pause(){
+  if(!S.paused&&mayaVoiceActive())pauseMayaVoice();
+},visualSample(){
+  let level=0;
+  if(!S.paused&&S.speaking&&S.analyser&&S.playCtx?.state==='running'){
+    mayaVoiceSamples??=new Uint8Array(S.analyser.fftSize);
+    S.analyser.getByteTimeDomainData(mayaVoiceSamples);
+    let sum=0;
+    for(const value of mayaVoiceSamples){const sample=(value-128)/128;sum+=sample*sample;}
+    level=Math.min(1,Math.sqrt(sum/mayaVoiceSamples.length)*7);
+  }
+  return {level,speaking:!S.paused&&S.speaking,state:avatar.dataset.state};
+}};
+$('#bPause').onclick=toggleCompanionVoice;
 $('#bCenter').onclick=()=>{closeAll();setPos('center')};
 $('#bMute').onclick=()=>{S.muted=!S.muted;$('#bMute').classList.toggle('on',S.muted);if(S.stream)S.stream.getAudioTracks().forEach(t=>t.enabled=!S.muted);
   if(S.setupDone)setStatus(S.speaking?'speaking':'listening',S.muted?'Mikrofon kapalı':'Dinliyorum… konuşabilirsin')};

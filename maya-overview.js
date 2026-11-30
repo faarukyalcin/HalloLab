@@ -68,7 +68,7 @@
               <button type="submit">${icon('send')} Gönder</button>
             </form>
             <div class="maya-spotlight-actions">
-              ${route('live', `${icon('mic')} Sesli konuş`, 'maya-ask')}
+              ${route('live', `${icon('mic')} <span data-maya-voice-label>Sesli konuş</span>`, 'maya-ask')}
               <button type="button" class="maya-chat-prompt" data-maya-prompt="seviyeme uygun bir konuşma pratiği başlat.">Konuşma pratiği</button>
               <button type="button" class="maya-chat-prompt" data-maya-prompt="Almanca artikelleri kısa örneklerle anlat.">Gramer sor</button>
             </div>

@@ -55,7 +55,7 @@
       let answer;
       try { answer = JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1)); } catch {}
       if (!answer || typeof answer !== 'object' || Array.isArray(answer))
-        throw Error('Felkan geçerli bir çalışma döndürmedi.');
+        throw Error('Maya AI geçerli bir çalışma döndürmedi.');
       return answer;
     }
     const data = await geminiRequest("/models/gemini-3.8-flash:generateContent", {

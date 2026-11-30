@@ -894,47 +894,84 @@
     frame.contentWindow.postMessage({type:explain?'deutschai:explain':'deutschai:context',context},location.origin);
   }
 
-  let editHologramRequested=false;
-  let editHologramFrame=0;
-  function showEditHologram(){
-    let el=document.getElementById('da-edit-hologram');
+  let mayaHologramRequested=false;
+  let mayaHologramFrame=0;
+  let mayaVoiceState='idle',mayaVoiceMessage='';
+  const activeVoiceStates=['connecting','listening','speaking','muted','audio-blocked','mic-blocked'];
+  function showMayaHologram(){
+    let el=document.getElementById('maya-voice-panel');
     if(!el){
-      const style=document.createElement('style');
-      style.textContent="\n#da-edit-hologram{--h:calc(var(--s)*1.12);--mouth:.08;filter:drop-shadow(0 0 14px #8f9aff65)}\n#da-edit-hologram .orb{display:none!important}\n#da-edit-hologram .halo{inset:8% -5% 0;opacity:.45}\n#da-edit-hologram .edit-hologram{width:100%;height:100%;display:block;overflow:visible;position:relative}\n#da-edit-hologram .eh-figure{transform-origin:50% 90%;animation:eh-breathe 5s ease-in-out infinite}\n#da-edit-hologram .eh-head{transform-origin:120px 155px;animation:eh-head 7s ease-in-out infinite}\n#da-edit-hologram .eh-eyes{transform-origin:120px 106px;animation:eh-blink 5.7s infinite}\n#da-edit-hologram .eh-mouth-open{transform-origin:120px 140px;transform:scaleY(var(--mouth));transition:transform 45ms linear}\n#da-edit-hologram[data-state=\"speaking\"] .eh-brows{animation:eh-express 2.2s ease-in-out infinite}\n#da-edit-hologram[data-state=\"speaking\"] .eh-head{animation-duration:3.2s}\n#da-edit-hologram[data-state=\"listening\"] .eh-head{animation:eh-listen 4.5s ease-in-out infinite}\n#da-edit-hologram[data-state=\"connecting\"] .eh-figure{animation:eh-connect 1.5s ease-in-out infinite}\n#da-edit-hologram[data-pos=\"center\"]{--s:clamp(160px,min(48vw,44vh),340px);top:45%}\n#da-edit-hologram:not([data-pos=\"center\"]){--s:118px}\n#da-edit-hologram .label{top:100%;max-width:min(90vw,290px)}\n@keyframes eh-breathe{50%{transform:translateY(-3px) scale(1.012)}}\n@keyframes eh-head{35%{transform:rotate(-2deg)}70%{transform:rotate(2deg)}}\n@keyframes eh-listen{50%{transform:rotate(-3deg) translateY(1px)}}\n@keyframes eh-express{50%{transform:translateY(-1.8px)}}\n@keyframes eh-blink{0%,45%,49%,90%,94%,100%{transform:scaleY(1)}47%,92%{transform:scaleY(.08)}}\n@keyframes eh-connect{50%{opacity:.65}}\n\n#da-edit-hologram{position:fixed;z-index:110;right:20px;bottom:24px;width:150px;height:195px;pointer-events:none;--mouth:.08;filter:drop-shadow(0 0 12px #a38aff70);text-align:center}\n#da-edit-hologram[hidden]{display:none!important}\n#da-edit-hologram .edit-hologram{height:155px;width:100%}\n#da-edit-hologram .eh-caption{display:inline-block;max-width:100%;padding:6px 10px;border-radius:20px;background:#191b35ed;color:#f3eaff;border:1px solid #9575c7;font:600 11px/1.3 system-ui}\n#da-edit-hologram .eh-close{position:absolute;top:4px;right:0;width:30px;height:30px;border-radius:50%;border:1px solid #9675c8;background:#1d1935;color:white;pointer-events:auto;cursor:pointer}\n@media(max-width:999px){#da-edit-hologram{right:auto;left:50%;transform:translateX(-50%);bottom:calc(83px + env(safe-area-inset-bottom,0px));width:128px;height:165px}#da-edit-hologram .edit-hologram{height:130px}}\n@media(prefers-reduced-motion:reduce){#da-edit-hologram .eh-figure,#da-edit-hologram .eh-head,#da-edit-hologram .eh-eyes,#da-edit-hologram .eh-brows{animation:none!important}}\n#da-edit-hologram .eh-arm{transform-origin:68px 200px;transform:rotate(var(--gesture,0deg));transition:transform 110ms ease-out}#da-edit-hologram .eh-hand-right{transform-origin:175px 199px;transform:rotate(var(--gesture-right,0deg));transition:transform 150ms ease-out}#da-edit-hologram .eh-mouth-open{transform:none!important;transition:none!important}#da-edit-hologram[data-state=\"speaking\"] .eh-head{animation:none;transform:rotate(var(--nod,0deg));transition:transform 110ms ease-out}#da-edit-hologram[data-state=\"speaking\"] .eh-brows{animation:none;transform:translateY(var(--brow,0px));transition:transform 100ms ease-out}#da-edit-hologram{width:165px;height:205px}#da-edit-hologram .edit-hologram{height:173px}@media(max-width:999px){#da-edit-hologram{width:145px;height:178px}#da-edit-hologram .edit-hologram{height:145px}}";
-      document.head.append(style);
-      el=document.createElement('div');el.id='da-edit-hologram';el.dataset.state='connecting';
-      el.innerHTML="<svg class=\"edit-hologram\" viewBox=\"0 0 240 280\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Maya’nın konuşma hologramı\"><defs>\n<linearGradient id=\"ehSkin2\" x2=\".8\" y2=\"1\"><stop stop-color=\"#ffe0d1\"/><stop offset=\".6\" stop-color=\"#e7aa9d\"/><stop offset=\"1\" stop-color=\"#b5798f\"/></linearGradient><linearGradient id=\"ehHair2\" x2=\".9\" y2=\"1\"><stop stop-color=\"#a47a75\"/><stop offset=\".35\" stop-color=\"#573744\"/><stop offset=\"1\" stop-color=\"#211c38\"/></linearGradient><linearGradient id=\"ehJacket2\" x2=\".8\" y2=\"1\"><stop stop-color=\"#8193e3\"/><stop offset=\".5\" stop-color=\"#4657a2\"/><stop offset=\"1\" stop-color=\"#242b59\"/></linearGradient><radialGradient id=\"ehAura2\"><stop stop-color=\"#726dff\" stop-opacity=\".34\"/><stop offset=\"1\" stop-color=\"#8f70ff\" stop-opacity=\"0\"/></radialGradient></defs>\n<ellipse cx=\"120\" cy=\"144\" rx=\"119\" ry=\"130\" fill=\"url(#ehAura2)\"/><g class=\"eh-figure\">\n<ellipse cx=\"124\" cy=\"40\" rx=\"31\" ry=\"30\" fill=\"url(#ehHair2)\" stroke=\"#b3a0ff\" stroke-width=\"2\"/><path d=\"M75 134Q54 105 63 67Q73 27 118 30Q174 24 183 76Q189 108 164 150Z\" fill=\"url(#ehHair2)\" stroke=\"#a3a0ff\" stroke-width=\"1.5\"/>\n<path d=\"M106 150V174L77 183 120 221 161 183 135 174V150\" fill=\"url(#ehSkin2)\"/><path d=\"M100 172L120 192 140 172 172 183Q192 193 199 255L43 255Q47 202 66 185Z\" fill=\"url(#ehJacket2)\" stroke=\"#b3c3ff\" stroke-width=\"1.6\"/><path d=\"M103 175L120 195 137 175 132 253H108Z\" fill=\"#c6d8ff\"/><path d=\"M99 173L82 190 106 210 99 222 117 254M141 173L158 190 134 210 141 222 123 254\" fill=\"#6176c4\" stroke=\"#a3b5ff\" stroke-width=\"1.2\"/><circle cx=\"155\" cy=\"214\" r=\"8\" fill=\"#e4dcff\"/><text x=\"155\" y=\"217\" font-size=\"8\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#5350a6\">HL</text>\n<g class=\"eh-arm\"><path d=\"M67 189Q49 195 41 215L26 191 12 200 29 241Q39 257 54 244L83 211Z\" fill=\"url(#ehJacket2)\" stroke=\"#a6b8ff\" stroke-width=\"1.6\"/><path d=\"M27 194L17 175Q13 167 8 168Q3 170 8 181L1 177Q-3 181 5 190L15 200Q22 204 27 194Z\" transform=\"translate(4 0)\" fill=\"url(#ehSkin2)\" stroke=\"#efc5c9\" stroke-width=\"1.2\"/><path d=\"M13 185L20 190\" stroke=\"#ae7786\" fill=\"none\"/></g>\n<g class=\"eh-hand-right\"><path d=\"M174 190Q195 203 198 230L218 244 210 256 183 248 165 211Z\" fill=\"url(#ehJacket2)\" stroke=\"#a6b8ff\" stroke-width=\"1.6\"/><path d=\"M210 243Q220 239 227 245L235 251Q237 256 229 256L215 254Z\" fill=\"url(#ehSkin2)\" stroke=\"#efc5c9\"/></g>\n<g class=\"eh-head\"><path d=\"M75 78Q80 45 119 44Q160 43 169 79L164 117Q159 148 139 162Q120 174 101 162Q79 148 76 117Z\" fill=\"url(#ehSkin2)\" stroke=\"#edc9e4\" stroke-width=\"1.2\"/><path d=\"M74 96Q60 65 81 45Q103 22 133 36Q169 39 176 70L168 93Q159 74 142 66Q125 60 115 48Q103 73 79 81Z\" fill=\"url(#ehHair2)\" stroke=\"#a99aff\" stroke-width=\"1.3\"/><path d=\"M79 71Q93 42 115 40M132 42Q160 50 168 72\" fill=\"none\" stroke=\"#d6a5ae\" stroke-opacity=\".6\" stroke-width=\"2\"/>\n<g class=\"eh-brows\" stroke=\"#563745\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M86 96Q98 88 110 95\"/><path d=\"M130 95Q142 88 154 96\"/></g>\n<g class=\"eh-eyes\"><path d=\"M84 108Q97 95 112 107Q99 119 84 108M128 107Q142 95 156 108Q141 119 128 107\" fill=\"#fff9ff\" stroke=\"#6c465e\" stroke-width=\"1.5\"/><circle cx=\"99\" cy=\"107\" r=\"6\" fill=\"#8b5a42\"/><circle cx=\"141\" cy=\"107\" r=\"6\" fill=\"#8b5a42\"/><circle cx=\"99\" cy=\"107\" r=\"3.4\" fill=\"#292139\"/><circle cx=\"141\" cy=\"107\" r=\"3.4\" fill=\"#292139\"/><circle cx=\"101\" cy=\"105\" r=\"1.7\" fill=\"white\"/><circle cx=\"143\" cy=\"105\" r=\"1.7\" fill=\"white\"/></g>\n<path d=\"M120 109L116 126Q120 130 125 126\" fill=\"none\" stroke=\"#b87e8c\" stroke-width=\"1.5\"/><ellipse cx=\"87\" cy=\"130\" rx=\"9\" ry=\"4\" fill=\"#ea7991\" opacity=\".4\"/><ellipse cx=\"153\" cy=\"130\" rx=\"9\" ry=\"4\" fill=\"#ea7991\" opacity=\".4\"/>\n<g class=\"eh-mouth\"><path class=\"eh-lips\" d=\"M105 141Q113 136 120 139Q127 136 135 141Q120 154 105 141\" fill=\"#bd526e\"/><ellipse class=\"eh-mouth-open\" cx=\"120\" cy=\"143\" rx=\"10\" ry=\"7\" fill=\"#492239\"/><path class=\"eh-teeth\" d=\"M110 140Q120 138 130 140L128 143H112Z\" fill=\"#fff5ee\"/></g>\n<path d=\"M68 104V83Q68 45 120 37Q170 42 174 83V104\" fill=\"none\" stroke=\"#b5b5ff\" stroke-width=\"5\"/><rect x=\"62\" y=\"93\" width=\"15\" height=\"29\" rx=\"7\" fill=\"#5963b6\" stroke=\"#b3d5ff\" stroke-width=\"2\"/><rect x=\"163\" y=\"93\" width=\"15\" height=\"29\" rx=\"7\" fill=\"#5963b6\" stroke=\"#b3d5ff\" stroke-width=\"2\"/><path d=\"M70 117Q71 139 99 143\" fill=\"none\" stroke=\"#b3d5ff\" stroke-width=\"3\"/><rect x=\"95\" y=\"140\" width=\"11\" height=\"5\" rx=\"2.5\" fill=\"#342c64\" stroke=\"#b3d5ff\"/></g></g>\n<ellipse cx=\"120\" cy=\"259\" rx=\"91\" ry=\"12\" fill=\"#745dff\" fill-opacity=\".18\" stroke=\"#b5a3ff\" stroke-width=\"2\"/><ellipse cx=\"120\" cy=\"259\" rx=\"67\" ry=\"7\" fill=\"none\" stroke=\"#a7e7ff\" stroke-width=\"1.6\"/></svg><button class=\"eh-close\" type=\"button\" aria-label=\"Hologramı gizle\">×</button><span class=\"eh-caption\" role=\"status\">Maya · Bağlanıyor…</span>";
-      el.querySelector('.eh-close').onclick=()=>{editHologramRequested=false;el.hidden=true;cancelAnimationFrame(editHologramFrame);editHologramFrame=0;};
+      el=document.createElement('section');
+      el.id='maya-voice-panel';
+      el.setAttribute('aria-label','Maya AI sesli görüşme');
+      el.innerHTML="<svg class=\"maya-voice-hologram\" viewBox=\"0 0 240 280\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Maya AI konuşma hologramı\"><defs>\n<linearGradient id=\"ehSkin2\" x2=\".8\" y2=\"1\"><stop stop-color=\"#ffe0d1\"/><stop offset=\".6\" stop-color=\"#e7aa9d\"/><stop offset=\"1\" stop-color=\"#b5798f\"/></linearGradient><linearGradient id=\"ehHair2\" x2=\".9\" y2=\"1\"><stop stop-color=\"#a47a75\"/><stop offset=\".35\" stop-color=\"#573744\"/><stop offset=\"1\" stop-color=\"#211c38\"/></linearGradient><linearGradient id=\"ehJacket2\" x2=\".8\" y2=\"1\"><stop stop-color=\"#8193e3\"/><stop offset=\".5\" stop-color=\"#4657a2\"/><stop offset=\"1\" stop-color=\"#242b59\"/></linearGradient><radialGradient id=\"ehAura2\"><stop stop-color=\"#726dff\" stop-opacity=\".34\"/><stop offset=\"1\" stop-color=\"#8f70ff\" stop-opacity=\"0\"/></radialGradient></defs>\n<ellipse cx=\"120\" cy=\"144\" rx=\"119\" ry=\"130\" fill=\"url(#ehAura2)\"/><g class=\"eh-figure\">\n<ellipse cx=\"124\" cy=\"40\" rx=\"31\" ry=\"30\" fill=\"url(#ehHair2)\" stroke=\"#b3a0ff\" stroke-width=\"2\"/><path d=\"M75 134Q54 105 63 67Q73 27 118 30Q174 24 183 76Q189 108 164 150Z\" fill=\"url(#ehHair2)\" stroke=\"#a3a0ff\" stroke-width=\"1.5\"/>\n<path d=\"M106 150V174L77 183 120 221 161 183 135 174V150\" fill=\"url(#ehSkin2)\"/><path d=\"M100 172L120 192 140 172 172 183Q192 193 199 255L43 255Q47 202 66 185Z\" fill=\"url(#ehJacket2)\" stroke=\"#b3c3ff\" stroke-width=\"1.6\"/><path d=\"M103 175L120 195 137 175 132 253H108Z\" fill=\"#c6d8ff\"/><path d=\"M99 173L82 190 106 210 99 222 117 254M141 173L158 190 134 210 141 222 123 254\" fill=\"#6176c4\" stroke=\"#a3b5ff\" stroke-width=\"1.2\"/><circle cx=\"155\" cy=\"214\" r=\"8\" fill=\"#e4dcff\"/><text x=\"155\" y=\"217\" font-size=\"8\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#5350a6\">HL</text>\n<g class=\"eh-arm\"><path d=\"M67 189Q49 195 41 215L26 191 12 200 29 241Q39 257 54 244L83 211Z\" fill=\"url(#ehJacket2)\" stroke=\"#a6b8ff\" stroke-width=\"1.6\"/><path d=\"M27 194L17 175Q13 167 8 168Q3 170 8 181L1 177Q-3 181 5 190L15 200Q22 204 27 194Z\" transform=\"translate(4 0)\" fill=\"url(#ehSkin2)\" stroke=\"#efc5c9\" stroke-width=\"1.2\"/><path d=\"M13 185L20 190\" stroke=\"#ae7786\" fill=\"none\"/></g>\n<g class=\"eh-hand-right\"><path d=\"M174 190Q195 203 198 230L218 244 210 256 183 248 165 211Z\" fill=\"url(#ehJacket2)\" stroke=\"#a6b8ff\" stroke-width=\"1.6\"/><path d=\"M210 243Q220 239 227 245L235 251Q237 256 229 256L215 254Z\" fill=\"url(#ehSkin2)\" stroke=\"#efc5c9\"/></g>\n<g class=\"eh-head\"><path d=\"M75 78Q80 45 119 44Q160 43 169 79L164 117Q159 148 139 162Q120 174 101 162Q79 148 76 117Z\" fill=\"url(#ehSkin2)\" stroke=\"#edc9e4\" stroke-width=\"1.2\"/><path d=\"M74 96Q60 65 81 45Q103 22 133 36Q169 39 176 70L168 93Q159 74 142 66Q125 60 115 48Q103 73 79 81Z\" fill=\"url(#ehHair2)\" stroke=\"#a99aff\" stroke-width=\"1.3\"/><path d=\"M79 71Q93 42 115 40M132 42Q160 50 168 72\" fill=\"none\" stroke=\"#d6a5ae\" stroke-opacity=\".6\" stroke-width=\"2\"/>\n<g class=\"eh-brows\" stroke=\"#563745\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M86 96Q98 88 110 95\"/><path d=\"M130 95Q142 88 154 96\"/></g>\n<g class=\"eh-eyes\"><path d=\"M84 108Q97 95 112 107Q99 119 84 108M128 107Q142 95 156 108Q141 119 128 107\" fill=\"#fff9ff\" stroke=\"#6c465e\" stroke-width=\"1.5\"/><circle cx=\"99\" cy=\"107\" r=\"6\" fill=\"#8b5a42\"/><circle cx=\"141\" cy=\"107\" r=\"6\" fill=\"#8b5a42\"/><circle cx=\"99\" cy=\"107\" r=\"3.4\" fill=\"#292139\"/><circle cx=\"141\" cy=\"107\" r=\"3.4\" fill=\"#292139\"/><circle cx=\"101\" cy=\"105\" r=\"1.7\" fill=\"white\"/><circle cx=\"143\" cy=\"105\" r=\"1.7\" fill=\"white\"/></g>\n<path d=\"M120 109L116 126Q120 130 125 126\" fill=\"none\" stroke=\"#b87e8c\" stroke-width=\"1.5\"/><ellipse cx=\"87\" cy=\"130\" rx=\"9\" ry=\"4\" fill=\"#ea7991\" opacity=\".4\"/><ellipse cx=\"153\" cy=\"130\" rx=\"9\" ry=\"4\" fill=\"#ea7991\" opacity=\".4\"/>\n<g class=\"eh-mouth\"><path class=\"eh-lips\" d=\"M105 141Q113 136 120 139Q127 136 135 141Q120 154 105 141\" fill=\"#bd526e\"/><ellipse class=\"eh-mouth-open\" cx=\"120\" cy=\"143\" rx=\"10\" ry=\"7\" fill=\"#492239\"/><path class=\"eh-teeth\" d=\"M110 140Q120 138 130 140L128 143H112Z\" fill=\"#fff5ee\"/></g>\n<path d=\"M68 104V83Q68 45 120 37Q170 42 174 83V104\" fill=\"none\" stroke=\"#b5b5ff\" stroke-width=\"5\"/><rect x=\"62\" y=\"93\" width=\"15\" height=\"29\" rx=\"7\" fill=\"#5963b6\" stroke=\"#b3d5ff\" stroke-width=\"2\"/><rect x=\"163\" y=\"93\" width=\"15\" height=\"29\" rx=\"7\" fill=\"#5963b6\" stroke=\"#b3d5ff\" stroke-width=\"2\"/><path d=\"M70 117Q71 139 99 143\" fill=\"none\" stroke=\"#b3d5ff\" stroke-width=\"3\"/><rect x=\"95\" y=\"140\" width=\"11\" height=\"5\" rx=\"2.5\" fill=\"#342c64\" stroke=\"#b3d5ff\"/></g></g>\n<ellipse cx=\"120\" cy=\"259\" rx=\"91\" ry=\"12\" fill=\"#745dff\" fill-opacity=\".18\" stroke=\"#b5a3ff\" stroke-width=\"2\"/><ellipse cx=\"120\" cy=\"259\" rx=\"67\" ry=\"7\" fill=\"none\" stroke=\"#a7e7ff\" stroke-width=\"1.6\"/></svg>"+
+        '<strong class="maya-voice-name">Maya AI</strong><button class="eh-close" type="button" aria-label="Ses panelini kapat">×</button>'+
+        '<div class="maya-voice-controls"><span class="eh-caption" role="status"></span><button class="maya-voice-toggle" type="button">Duraklat</button></div>';
+      el.querySelector('.maya-voice-toggle').onclick=()=>startFelcanVoice();
+      el.querySelector('.eh-close').onclick=()=>{
+        mayaHologramRequested=false;
+        if(!felcanReady&&felcanRequested){
+          pendingVoicePaused=true;
+          felcanVisual('paused','Konuşma duraklatıldı');
+        }else felcanFrame()?.contentWindow?.FelcanVoiceControl?.pause();
+        el.hidden=true;
+        cancelAnimationFrame(mayaHologramFrame);
+        mayaHologramFrame=0;
+      };
       document.body.append(el);
     }
     el.hidden=false;
-    if(!editHologramFrame){
-      let smooth=0, gesture=0;
-      const animate=(now)=>{editHologramFrame=0;if(el.hidden)return;let level=0,speaking=false;try{const sample=felcanFrame()?.contentWindow?.FelcanVoiceControl?.visualSample?.();speaking=Boolean(sample?.speaking);level=Number(sample?.level)||0;if(sample?.tts&&speaking&&level<.025)level=.28+.22*Math.abs(Math.sin(now*.023));}catch{}if(!speaking&&el.dataset.state==='speaking'){speaking=true;level=.18+.22*Math.abs(Math.sin(now*.027));}if(!speaking)level=0;level=Math.min(1,Math.max(0,level));smooth+=(level-smooth)*.55;gesture+=(level-gesture)*.12;const mouth=el.querySelector('.eh-mouth-open');if(mouth){mouth.setAttribute('ry',String(.45+smooth*8));mouth.setAttribute('rx',String(8+smooth*3));}const lips=el.querySelector('.eh-lips');if(lips)lips.setAttribute('d','M105 141Q113 '+(138-smooth*2)+' 120 139Q127 '+(138-smooth*2)+' 135 141Q120 '+(146+smooth*15)+' 105 141');el.querySelector('.eh-teeth')?.setAttribute('opacity',String(Math.min(1,smooth*3)));el.style.setProperty('--gesture',(-gesture*24+Math.sin(now*.004)*gesture*9)+'deg');el.style.setProperty('--gesture-right',(gesture*12)+'deg');el.style.setProperty('--nod',(Math.sin(now*.006)*gesture*5)+'deg');el.style.setProperty('--brow',(-gesture*4)+'px');editHologramFrame=requestAnimationFrame(animate);};
-      editHologramFrame=requestAnimationFrame(animate);
-    }
     return el;
   }
-  function felcanVisual(state,message){
-    const existing=document.getElementById('da-edit-hologram');
-    if(state==='idle'){if(existing)existing.hidden=true;cancelAnimationFrame(editHologramFrame);editHologramFrame=0;}
-    else if(editHologramRequested){const el=showEditHologram();el.dataset.state=state;el.querySelector('.eh-caption').textContent=({connecting:'Bağlanıyor…',speaking:'Maya konuşuyor',listening:'Seni dinliyorum',muted:'Mikrofon kapalı',error:'Bağlantı hatası','audio-blocked':'Sesi aç','mic-blocked':'Mikrofon izni gerekli'})[state]||message||'Maya';}
-
-    for(const mobile of document.querySelectorAll('#nav [data-page="live"], .maya-rail [data-maya-route="live"], .maya-dock [data-maya-route="live"]')){
-      mobile.dataset.voice=state;
-      mobile.title=message||'Maya ile konuş';
-      const label=mobile.querySelector('.study-route-label');
-      if(label)label.textContent=state==='audio-blocked'?'Sesi aç':'Maya';
-      mobile.setAttribute('aria-label',state==='audio-blocked'?'Maya’nın sesini aç':'Maya ile konuş');
+  function animateMayaHologram(panel,speaking){
+    if(mayaHologramFrame){cancelAnimationFrame(mayaHologramFrame);mayaHologramFrame=0;}
+    const mouth=panel.querySelector('.eh-mouth-open');
+    const teeth=panel.querySelector('.eh-teeth');
+    mouth.setAttribute('ry','.5');
+    teeth?.setAttribute('opacity','0');
+    if(!speaking||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    let level=0;
+    const paint=()=>{
+      if(panel.hidden||panel.dataset.state!=='speaking'){mayaHologramFrame=0;return;}
+      const sample=felcanFrame()?.contentWindow?.FelcanVoiceControl?.visualSample?.();
+      level+=((sample?.speaking?Number(sample.level)||0:0)-level)*.32;
+      mouth.setAttribute('ry',String(.5+level*6));
+      teeth?.setAttribute('opacity',String(level*.9));
+      mayaHologramFrame=requestAnimationFrame(paint);
+    };
+    mayaHologramFrame=requestAnimationFrame(paint);
+  }
+  function refreshVoiceControls(){
+    const active=activeVoiceStates.includes(mayaVoiceState);
+    const text=active?'Duraklat':mayaVoiceState==='paused'?'Devam et':'Sesli konuş';
+    for(const button of document.querySelectorAll('#nav [data-page="live"],[data-maya-route="live"],#da-felcan-float')){
+      button.dataset.voice=mayaVoiceState;
+      button.title=mayaVoiceMessage||text;
+      button.setAttribute('aria-label',text==='Sesli konuş'?'Maya AI ile sesli konuş':'Maya AI sesli görüşme: '+text);
+      button.setAttribute('aria-pressed',String(active));
+      const label=button.querySelector('[data-maya-voice-label]');
+      if(label&&label.textContent!==text)label.textContent=text;
     }
-    const button=document.getElementById('da-felcan-float');
-    if(!button)return;
-    button.dataset.voice=state;
-    button.title=message?'Maya · '+message:'Maya ile konuş';
-    button.setAttribute('aria-pressed',String(['connecting','listening','speaking','muted'].includes(state)));
-    button.setAttribute('aria-label',state==='idle'?'Maya ile sesli konuşmaya başla':state==='error'?'Maya bağlantısını yeniden dene':state==='audio-blocked'?'Maya’nın sesini aç':state==='mic-blocked'?'Maya için mikrofon izni ver':state==='muted'?'Maya mikrofonunu aç':'Maya mikrofonunu duraklat');
-    const sub=button.querySelector('.da-felcan-sub');
-    if(sub)sub.textContent=message||({idle:'Konuşmak için dokun',connecting:'Bağlanıyor…',listening:'Seni dinliyorum',speaking:'Maya konuşuyor',muted:'Mikrofon duraklatıldı',error:'Tekrar dokun'}[state]||'Maya');
+    const panel=document.getElementById('maya-voice-panel');
+    if(panel){
+      panel.querySelector('.maya-voice-toggle').textContent=text;
+      panel.querySelector('.maya-voice-toggle').setAttribute('aria-pressed',String(active));
+    }
+  }
+  function felcanVisual(state,message){
+    mayaVoiceState=state;
+    mayaVoiceMessage=message;
+    const panel=document.getElementById('maya-voice-panel');
+    if(state==='idle'&&panel){
+      animateMayaHologram(panel,false);
+      panel.hidden=true;
+    }else if(mayaHologramRequested&&state!=='idle'){
+      const el=showMayaHologram();
+      el.dataset.state=state;
+      el.querySelector('.eh-caption').textContent=({paused:'Konuşma duraklatıldı',connecting:'Bağlanıyor…',speaking:'Maya AI konuşuyor',listening:'Seni dinliyorum',muted:'Mikrofon kapalı',error:message||'Bağlantı hatası','audio-blocked':'Ses bekleniyor','mic-blocked':'Mikrofon izni gerekli'})[state]||message||'Maya AI';
+      if(state!=='speaking'||!mayaHologramFrame)animateMayaHologram(el,state==='speaking');
+    }
+    refreshVoiceControls();
   }
   function ensureFelcanRuntime(){
     if(!auth)return null;
@@ -943,39 +980,41 @@
     runtime=document.createElement('div');
     runtime.id='da-felcan-runtime';
     const iframe=document.createElement('iframe');
-    iframe.title='Maya sesli bağlantı';
+    iframe.title='Maya AI sesli bağlantı';
     iframe.allow='microphone; autoplay';
     iframe.tabIndex=-1;
     iframe.setAttribute('aria-hidden','true');
-    iframe.src='./felkan.html?compact=1&v=maya-shell-1';
+    iframe.src='./felkan.html?compact=1&v=maya-pause-1';
     iframe.addEventListener('load',()=>{
       felcanReady=true;
       window.deutschaiApplyTheme?.();
       sendFelcanContext(true);
-      if(felcanRequested){
-        felcanRequested=false;
-        startFelcanVoice(pendingVoiceIntent);
-      }
+      if(felcanRequested&&!pendingVoicePaused)startFelcanVoice(pendingVoiceIntent);
     });
     runtime.append(iframe);
     document.body.append(runtime);
     return runtime;
   }
-  let pendingVoiceIntent='auto';
+  let pendingVoiceIntent='auto',pendingVoicePaused=false;
   function startFelcanVoice(intent='auto'){
-    if(auth){editHologramRequested=true;const el=showEditHologram();el.dataset.state=document.getElementById('da-felcan-float')?.dataset.voice||'connecting';}
-
-    if(typeof intent!=='string')intent='auto';
     if(!auth)return show();
-    ensureFelcanRuntime();
-    if(!felcanReady){pendingVoiceIntent=intent;felcanRequested=true;felcanVisual('connecting','Hazırlanıyor…');return}
+    if(typeof intent!=='string')intent='auto';
+    mayaHologramRequested=true;
+    if(!felcanReady){
+      if(felcanRequested)pendingVoicePaused=!pendingVoicePaused;
+      else{felcanRequested=true;pendingVoiceIntent=intent;pendingVoicePaused=false;}
+      ensureFelcanRuntime();
+      felcanVisual(pendingVoicePaused?'paused':'connecting',pendingVoicePaused?'Konuşma duraklatıldı':'Hazırlanıyor…');
+      return;
+    }
+    if(felcanRequested){intent=pendingVoiceIntent;felcanRequested=false;pendingVoicePaused=false;}
+    showMayaHologram();
     try{
       const voice=felcanFrame()?.contentWindow?.FelcanVoiceControl;
-      if(!voice?.toggle){felcanVisual('error','Bağlantıyı yeniden dene');return}
-      const context=felcanScreenContext();
-      if(voice.activate)voice.activate(context,intent);else voice.toggle();
+      if(!voice?.activate){felcanVisual('error','Bağlantıyı yeniden dene');return;}
+      voice.activate(felcanScreenContext(),intent);
     }catch(error){
-      console.warn('Maya ses bağlantısı:',error);
+      console.warn('Maya AI ses bağlantısı:',error);
       felcanVisual('error','Ses başlatılamadı');
     }
   }
@@ -1022,7 +1061,7 @@
     setInterval(()=>{if(felcanReady&&document.visibilityState==='visible')sendFelcanContext()},5000);
   }
   window.deutschaiStore=store;
-  window.DeutschAI={api:request,store,showWelcomeTour:()=>showWelcomeTour(true),getEditMemory:editMemory,saveEditMemory,openCommunity:community,get user(){return auth?.user||null;},get ready(){return !!origin && !!auth;},logout,showAdmin:admin,openFelkan:felkan,openStudySection:editOpenSection,getLearningSummary:()=>auth?editLearningSummary():null,getStudyContext:number=>auth?felcanScreenContext(number):null};
+  window.DeutschAI={api:request,store,showWelcomeTour:()=>showWelcomeTour(true),getEditMemory:editMemory,saveEditMemory,openCommunity:community,get user(){return auth?.user||null;},get ready(){return !!origin && !!auth;},logout,showAdmin:admin,openFelkan:felkan,refreshVoiceControls,openStudySection:editOpenSection,getLearningSummary:()=>auth?editLearningSummary():null,getStudyContext:number=>auth?felcanScreenContext(number):null};
   window.addEventListener('message',event=>{
     const frame=felcanFrame();
     if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow)return;
