@@ -133,7 +133,7 @@ async function main(req,env){
  }
  if(route==='/community'&&req.method==='GET'){
   const offset=Math.max(0,Math.min(100000,Number.parseInt(url.searchParams.get('offset')||'0',10)||0));
-  const rows=await env.DB.prepare("SELECT u.id,u.username,u.role,CASE WHEN u.id=(SELECT value FROM app_settings WHERE key='founder_user_id') THEN 1 ELSE 0 END AS is_founder FROM users u ORDER BY is_founder DESC,CASE WHEN u.role='admin' THEN 0 ELSE 1 END,u.username,u.id LIMIT 25 OFFSET ?").bind(offset).all();
+  const rows=await env.DB.prepare("SELECT u.id,u.username,u.role,CASE WHEN (u.id=(SELECT value FROM app_settings WHERE key='founder_user_id') OR EXISTS(SELECT 1 FROM app_settings f WHERE f.key='founder_member:'||u.id)) AND NOT EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) THEN 1 ELSE 0 END AS is_founder, EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) AS founder_hidden FROM users u ORDER BY is_founder DESC,CASE WHEN u.role='admin' AND NOT EXISTS(SELECT 1 FROM app_settings h WHERE h.key='founder_hidden:'||u.id) THEN 0 ELSE 1 END,u.username,u.id LIMIT 25 OFFSET ?").bind(offset).all();
   const members=await Promise.all(rows.results.map(async u=>{
    const entries=await env.DB.prepare("SELECT bucket,data FROM user_states WHERE user_id=? AND bucket IN ('deutschai-personal-profile-v1','deutschai-ai-profile-v1','deutschai-ai-placement-v1','deutschai-ai-placement-exam-v1','deutschai-online-v1')").bind(u.id).all();
    const parsed={};for(const entry of entries.results){try{parsed[entry.bucket]=JSON.parse(JSON.parse(entry.data).raw)||{}}catch{}}
@@ -147,7 +147,7 @@ async function main(req,env){
    const lessons=Array.isArray(s.completed)?new Set(s.completed.filter(v=>typeof v==='string')).size:0;
    const badges=[];if(assessedLevel)badges.push('Seviye tespiti');if(lessons>=1)badges.push('İlk ders');if(lessons>=5)badges.push('5 ders');if(lessons>=10)badges.push('10 ders');
    const photo=typeof p.photo==='string'&&p.photo.length<60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo)?p.photo:'';
-   return {username:u.username,role:u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,badges:visible?badges:[],lessons:visible?lessons:null,visible};
+   return {username:u.username,role:u.founder_hidden?'user':u.is_founder?'founder':u.role==='admin'?'admin':'user',displayName:typeof p.displayName==='string'&&p.displayName.trim()?p.displayName.trim().slice(0,60):u.username,photo:visible?photo:'',level:visible?level:null,assessedLevel:visible?assessedLevel:null,provisional,badges:visible?badges:[],lessons:visible?lessons:null,visible};
   }));
   return answer({members,nextOffset:rows.results.length===25?offset+25:null});
  }
@@ -181,7 +181,30 @@ async function main(req,env){
  if(route.startsWith('/admin/')){
   if(user.role!=='admin')return error('Yönetici yetkisi gerekli',403);
   const founder=await env.DB.prepare("SELECT value FROM app_settings WHERE key='founder_user_id'").first();
-  const isFounder=founder?.value===user.id;
+  const extraFounders=await env.DB.prepare("SELECT value FROM app_settings WHERE key LIKE 'founder_member:%'").all();
+   const founderIds=new Set([founder?.value,...extraFounders.results.map(r=>r.value)]);
+   const isFounder=founderIds.has(user.id);
+   if(route==='/admin/founder/visibility'&&req.method==='PUT'){
+    if(!isFounder)return error('Yalnızca kurucular kullanabilir',403);
+    const x=await body(req);if(typeof x.hidden!=='boolean')return error('Geçersiz görünürlük');
+    const key='founder_hidden:'+user.id;
+    if(x.hidden)await env.DB.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(key,'1',now()).run();
+    else await env.DB.prepare("DELETE FROM app_settings WHERE key=?").bind(key).run();
+    return answer({ok:true,hidden:x.hidden});
+   }
+   if(route==='/admin/founder/grant'&&req.method==='PUT'){
+    if(!isFounder)return error('Yalnızca kurucular yetki verebilir',403);
+    const x=await body(req),id=String(x.userId||'');
+    if(!/^[a-f0-9-]{36}$/i.test(id))return error('Geçersiz hesap');
+    if(founderIds.has(id))return answer({ok:true});
+    const target=await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(id).first();
+    if(!target)return error('Hesap bulunamadı',404);
+    await env.DB.batch([
+     env.DB.prepare("UPDATE users SET role='admin' WHERE id=?").bind(id),
+     env.DB.prepare("INSERT OR IGNORE INTO app_settings(key,value,updated_at) SELECT ?,id,? FROM users WHERE id=?").bind('founder_member:'+id,now(),id)
+    ]);
+    return answer({ok:true});
+   }
   if(route==='/admin/users'&&req.method==='GET'){
    // Never expose password hashes, salts, session tokens or API secrets.
    const rows=await env.DB.prepare("SELECT id,username,first_name,last_name,email,role,created_at FROM users ORDER BY created_at DESC LIMIT 500").all();
@@ -195,8 +218,8 @@ async function main(req,env){
    const stats=new Map(totals.results.map(row=>[row.user_id,row]));
    return answer({users:rows.results.map(u=>{
     const v=stats.get(u.id)||{};
-    return {...safeUser(u),isFounder:founder?.value===u.id,createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
-   }),total:count.count,accountManagement:true,isFounder});
+    return {...safeUser(u),isFounder:founderIds.has(u.id),createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
+   }),total:count.count,accountManagement:true,isFounder,founderHidden:isFounder&&!!(await env.DB.prepare('SELECT key FROM app_settings WHERE key=?').bind('founder_hidden:'+user.id).first())});
   }
   if(route==='/admin/users/activity'&&req.method==='GET'){
    const id=String(url.searchParams.get('userId')||'');
@@ -215,10 +238,10 @@ async function main(req,env){
    const target=await env.DB.prepare('SELECT id,role FROM users WHERE id=?').bind(id).first();
    if(!target)return error('Hesap bulunamadı',404);
    if(!isFounder)return error('Yönetici yetkilerini yalnızca kurucu değiştirebilir',403);
-   if(target.id===founder?.value)return error('Kurucu hesabının yetkisi değiştirilemez',403);
+   if(founderIds.has(target.id))return error('Kurucu hesabının yetkisi değiştirilemez',403);
    if(target.id===user.id&&role!=='admin')return error('Kendi yönetici yetkini kaldıramazsın',403);
    const [changed]=await env.DB.batch([
-    env.DB.prepare(`UPDATE users SET role=? WHERE id=?
+    env.DB.prepare(`UPDATE users SET role=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM app_settings f WHERE (f.key='founder_user_id' OR f.key='founder_member:'||users.id) AND f.value=users.id)
      AND (?<>'user' OR role<>'admin' OR (SELECT COUNT(*) FROM users WHERE role='admin')>1)`).bind(role,id,role),
     env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND EXISTS (SELECT 1 FROM users WHERE id=? AND role=?)').bind(id,id,role)
    ]);
@@ -229,12 +252,12 @@ async function main(req,env){
    const x=await body(req),id=String(x.userId||'');
    if(!/^[a-f0-9-]{36}$/i.test(id))return error('Geçersiz hesap');
    if(id===user.id)return error('Kendi hesabını bu panelden silemezsin',403);
-   if(id===founder?.value)return error('Kurucu hesabı silinemez',403);
+   if(founderIds.has(id))return error('Kurucu hesabı silinemez',403);
    const target=await env.DB.prepare('SELECT username,role FROM users WHERE id=?').bind(id).first();
    if(!target)return error('Hesap bulunamadı',404);
    if(target.role==='admin'&&!isFounder)return error('Yönetici hesaplarını yalnızca kurucu silebilir',403);
    if(x.confirmUsername!==target.username)return error('Kullanıcı adı doğrulanamadı');
-   const removed=await env.DB.prepare(`DELETE FROM users WHERE id=? AND username=?
+   const removed=await env.DB.prepare(`DELETE FROM users WHERE id=? AND username=? AND NOT EXISTS (SELECT 1 FROM app_settings f WHERE (f.key='founder_user_id' OR f.key='founder_member:'||users.id) AND f.value=users.id)
     AND (role<>'admin' OR (SELECT COUNT(*) FROM users WHERE role='admin')>1)`).bind(id,target.username).run();
    if(!removed.meta?.changes)return error('Hesap silinemedi veya son yönetici korunuyor',409);
    return answer({ok:true});
