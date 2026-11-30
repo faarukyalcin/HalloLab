@@ -662,7 +662,7 @@
     async function load(){
       more.disabled=true;
       try{
-        const data=await request('/community?offset='+offset);
+        const data=await request('/community?offset='+offset+'&refresh='+Date.now(),{cache:'no-store'});
         if(!list.isConnected)return;
         if(offset===0)list.replaceChildren();
         for(const m of data.members||[]){
@@ -672,7 +672,7 @@
           if(typeof m.photo==='string'&&m.photo.length<60000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.photo)){const img=document.createElement('img');img.src=m.photo;img.alt='';avatar.append(img)}else {const img=document.createElement('img');img.src=mayaAvatar(m.username);img.alt='';avatar.append(img)}
           const body=document.createElement('div');body.style.minWidth='0';const title=document.createElement('strong');title.textContent=name;const meta=document.createElement('small');meta.textContent='@'+m.username+(m.visible?' · '+(m.level||'Seviye belirlenmedi'):' · Seviye belirlenmedi');body.append(title,meta);if(/^(A1|A2|B1|B2|C1|C2)$/.test(m.assessedLevel||'')||(m.badges||[]).includes('Seviye tespiti')&&/^(A1|A2|B1|B2|C1|C2)$/.test(m.level||'')){const tag=document.createElement('span');tag.className='da-level-tag';tag.textContent=m.assessedLevel||m.level;tag.title=m.provisional?'Geçici seviye tahmini':'Seviye tespit sonucu';body.append(tag)}
           if(m.role==='founder'||m.role==='admin'){const roles=document.createElement('div');roles.className='da-community-badges';const chip=document.createElement('span');chip.textContent=m.role==='founder'?'👑 Kurucu':'🛡️ Yönetici';roles.append(chip);body.append(roles)}
-          if(m.visible!==false){const info=document.createElement('small');info.textContent=String(m.lessons||0)+' tamamlanan ders';body.append(info)}{const badges=document.createElement('div');badges.className='da-community-badges';for(const badge of m.badges||[]){const chip=document.createElement('span');chip.textContent='🏅 '+badge;badges.append(chip)}for(const badge of m.customBadges||[]){const chip=document.createElement('span');chip.className='da-custom-award';chip.textContent=badge.icon+' '+badge.label;badges.append(chip)}const count=badges.childElementCount;if(count){const total=document.createElement('small');total.className='da-community-award-count';total.textContent=count+' rozet';body.append(total)}if(count)body.append(badges)}
+          if(m.visible!==false){const info=document.createElement('small');info.textContent=String(m.lessons||0)+' tamamlanan ders';body.append(info)}{const badges=document.createElement('div');badges.className='da-community-badges';for(const badge of m.badges||[]){const chip=document.createElement('span');chip.textContent='🏅 '+badge;badges.append(chip)}for(const badge of m.customBadges||[]){const chip=document.createElement('span');chip.className='da-custom-award';chip.textContent=(badge.icon||'🏅')+' '+badge.label;chip.title='Yönetim tarafından verilen özel rozet';badges.append(chip)}if((m.customBadges||[]).length){const heading=document.createElement('small');heading.className='da-community-special-title';heading.textContent='Özel rozetler';body.append(heading)}const count=badges.childElementCount;if(count){const total=document.createElement('small');total.className='da-community-award-count';total.textContent=count+' rozet';body.append(total)}if(count)body.append(badges)}
           card.append(avatar,body);list.append(card);
         }
         if(!list.childElementCount)list.textContent='Henüz topluluk üyesi yok.';
@@ -964,7 +964,7 @@ html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit
 
 html body #da-auth-screen .da-admin-person-avatar{overflow:hidden;border-radius:50%!important;flex-shrink:0}
 html body #da-auth-screen .da-admin-person-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
-html body #da-auth-screen .da-community-member>div{flex:1;min-width:0}
+html body #da-auth-screen .da-community-member>div{flex:1;min-width:0;overflow:visible!important}html body #da-auth-screen .da-community-badges .da-custom-award{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:static!important;color:var(--ink,#eee5ff)!important;background:#9670db22!important;border:1px solid #b58aff88!important;max-height:none!important}html body #da-auth-screen .da-community-special-title{font-size:11px!important;color:var(--muted,#bba9d9);margin-top:8px!important}
 html body #da-auth-screen .da-community-badges{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:6px!important;max-height:none!important}
 html body #da-auth-screen .da-community-badges span{display:inline-flex!important;align-items:center;white-space:normal;overflow-wrap:anywhere;max-width:100%;font-size:11px!important}
 html body #da-auth-screen .da-profile-aurora .da-edit-fields{display:flex;flex-direction:column;gap:15px;min-width:0;padding:18px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--paper) 86%,transparent)}
