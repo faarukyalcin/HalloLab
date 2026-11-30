@@ -554,6 +554,11 @@
           };
           const actions=document.createElement('div');actions.className='da-admin-actions';
           actions.append(select);
+          if(data.isFounder===true&&!u.isFounder&&u.id!==auth.user.id){
+            const grant=document.createElement('button');grant.type='button';grant.textContent='Kurucu yetkisi ver';
+            grant.onclick=async()=>{if(!confirm('@'+u.username+' hesabına kurucu yetkisi verilsin mi? Bu kişi başka kurucular atayabilir. Ana kurucu bu yetkiyi geri alabilir.'))return;grant.disabled=true;try{await request('/admin/founder/grant',{method:'PUT',body:JSON.stringify({userId:u.id})});await load();showTab('accounts')}catch(err){alert(err.message);grant.disabled=false}};
+            actions.append(grant);
+          }
           if(data.isRootFounder===true&&u.isFounder&&!u.isRootFounder&&u.id!==auth.user.id){
             const revoke=document.createElement('button');revoke.type='button';revoke.textContent='Kurucu yetkisini kaldır';revoke.className='da-admin-danger';
             revoke.onclick=async()=>{if(!confirm('@'+u.username+' hesabının kuruculuğu kaldırılsın mı? Yönetici yetkileri korunur.'))return;revoke.disabled=true;try{await request('/admin/founder/revoke',{method:'PUT',body:JSON.stringify({userId:u.id})});await load();showTab('accounts')}catch(err){alert(err.message);revoke.disabled=false}};
@@ -614,7 +619,7 @@
   }
   function claimAdmin() {
     const e=overlay();
-    e.innerHTML='<div class="da-card"><h1>Kurucu anahtarını doğrula</h1><p>Cloudflare üzerinde oluşturduğun ADMIN_BOOTSTRAP_SECRET değerini gir. Anahtar yalnızca ana kurucu hesabını doğrular; tarayıcıda saklanmaz. Başka hesaplara kuruculuk verilemez.</p><form id="da-claim"><label>Kurulum sırrı<input name="bootstrapSecret" type="password" autocomplete="off" required></label><p class="da-error" role="alert"></p><button type="submit">Kurucu Hesabımı Doğrula</button> <button type="button" id="da-close">Kapat</button></form></div>';
+    e.innerHTML='<div class="da-card"><h1>Kurucu anahtarını doğrula</h1><p>Cloudflare üzerinde oluşturduğun ADMIN_BOOTSTRAP_SECRET değerini gir. Anahtar yalnızca ana kurucu hesabını doğrular; tarayıcıda saklanmaz. Diğer kurucular panelden atanabilir; ana kurucunun korumalı yetkisini alamazlar.</p><form id="da-claim"><label>Kurulum sırrı<input name="bootstrapSecret" type="password" autocomplete="off" required></label><p class="da-error" role="alert"></p><button type="submit">Kurucu Hesabımı Doğrula</button> <button type="button" id="da-close">Kapat</button></form></div>';
     e.querySelector('#da-close').onclick=()=>e.hidden=true;
     e.querySelector('form').onsubmit=async event=>{
       event.preventDefault();
