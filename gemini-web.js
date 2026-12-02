@@ -49,7 +49,7 @@
       const room=3000-head.length-40;
       const prompt=head+(request.length<=room-tail.length?request+tail:request.length<=room?request:request.slice(0,room))+'\nSadece JSON döndür.';
       const response = await window.DeutschAI.api('/ai/generate',{
-        method:'POST',body:JSON.stringify({task:prompt,profile:input.profile||{}}),signal:input.signal
+        method:'POST',body:JSON.stringify({task:prompt,profile:{level:p.level,daily:p.dailyMinutes||p.daily}}),signal:input.signal
       });
       const raw = String(response.text || '').trim();
       let answer;
