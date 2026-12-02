@@ -23,6 +23,10 @@ function examDays(deadline,today){
 }
 function reviewQueue(words,now=Date.now()){return (Array.isArray(words)?words:[]).filter(w=>w&&Number(w.dueAt||0)<=now).sort((a,b)=>Number(a.dueAt||0)-Number(b.dueAt||0)||Number(b.mistakes||0)-Number(a.mistakes||0))}
 function cleanReport(a){const feedback=typeof a?.feedbackTr==='string'?a.feedbackTr.trim().slice(0,1200):'';if(!feedback)return null;const rows=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).slice(0,6).map(x=>x.trim().slice(0,400)):[];return {feedback,strengths:rows(a.strengths),corrections:rows(a.corrections),next:rows(a.next)}}
-const api={summarize,answerIndex,examDays,reviewQueue,cleanReport};
+function resumable(batches,revision,level){
+ const routes=['lessons','grammar','words','practice','writing','exam'];
+ return routes.map(route=>({route,batch:batches?.[route]})).filter(({route,batch:b})=>b?.content&&(!revision||b.goalRevision===revision)&&(!b.curriculum?.level||b.curriculum.level===level)&&!b.result&&!(route==='words'&&b.deck?.done)&&!(b.content.source==='starter'&&(b.vocabFirst?.done||b.vocabFirst?.skipped))&&b.content.source!=='local-fallback').sort((a,b)=>String(b.batch.at||'').localeCompare(String(a.batch.at||'')))[0]||null;
+}
+const api={summarize,answerIndex,examDays,reviewQueue,cleanReport,resumable};
 root.MayaInsights=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
