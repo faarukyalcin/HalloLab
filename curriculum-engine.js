@@ -13,7 +13,7 @@ function decide({language='de',level='A1',evidence=[],goal=null,skill=null}={}){
  const order=(a,b)=>weight(a)-weight(b)||nodes.indexOf(a)-nodes.indexOf(b);
  const pack=(n,mode,reason)=>({language,nodeId:n.id,topic:n.topic,skill:n.skill,level:n.level,route:routes[n.skill],mode,reason});
  const resolve=(n,seen=new Set())=>{if(seen.has(n.id))return n;seen.add(n.id);for(const id of n.requires){const p=byId.get(id),e=p&&status(p);if(p&&((e&&e.status==='zorlanıyor')||(levels.indexOf(p.level)===current&&!passed(p))))return resolve(p,seen)}return n};
- const urgent=eligible.filter(n=>status(n)?.status==='zorlanıyor'||status(n)?.due).sort((a,b)=>Number(!!status(b)?.due)-Number(!!status(a)?.due)||((status(a)?.accuracy??0)-(status(b)?.accuracy??0)));
+ const urgent=eligible.filter(n=>status(n)?.due).sort((a,b)=>Number(!!status(b)?.due)-Number(!!status(a)?.due)||((status(a)?.accuracy??0)-(status(b)?.accuracy??0)));
  if(urgent.length){const n=resolve(urgent[0]);return pack(n,'review',n.id===urgent[0].id?'Cevapların veya tekrar tarihi bu konuyu öncelikli kılıyor.':'Ön koşul bilgisi yeniden çalışılmalı.')}
  const unseen=eligible.filter(n=>!status(n)).sort(order);const unlocked=unseen.filter(n=>resolve(n).id===n.id);
  if(unlocked.length)return pack(unlocked[0],'teach','Bu konu henüz ölçülmedi; ön koşulları uygun.');

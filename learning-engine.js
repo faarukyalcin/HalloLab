@@ -15,7 +15,10 @@ function createEngine(store,clock=()=>Date.now(),language='de'){
   const now=clock(),old=Object.hasOwn(db.topics,key)?db.topics[key]:null;
   const t=old||{topic,level,skill,nodeId,language,total:0,correct:0,independent:0,independentCorrect:0,streak:0,reviewStage:0,days:[],recent:[],lastAt:0,dueAt:0};
   t.total++;if(e.correct)t.correct++;t.recent=[...t.recent,e.correct?1:0].slice(-10);
-  if(!e.assisted){
+  const questionKey=clean(e.questionKey,180);
+  const repeated=!!questionKey&&(Array.isArray(t.independentKeys)?t.independentKeys:[]).includes(questionKey);
+  if(!e.assisted&&!repeated){
+    if(questionKey)t.independentKeys=[...(Array.isArray(t.independentKeys)?t.independentKeys:[]),questionKey].slice(-80);
     t.independent++;if(e.correct)t.independentCorrect++;
     t.independentRecent=[...(Array.isArray(t.independentRecent)?t.independentRecent:[]),e.correct?1:0].slice(-10);
     t.streak=e.correct?t.streak+1:0;
