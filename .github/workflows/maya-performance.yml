@@ -1,0 +1,33 @@
+name: Maya performance comparison
+on:
+  push:
+    branches: [maya-2-intelligence]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare baseline
+        run: git worktree add --detach /tmp/maya-baseline a01f30b038d97b1ad19c42c3734687c65d1bd0b6
+      - name: Install isolated browser test dependency
+        run: |
+          npm install --prefix /tmp/maya-benchmark --no-audit --no-fund playwright@1.51.1
+          /tmp/maya-benchmark/node_modules/.bin/playwright install --with-deps chromium
+      - name: Benchmark baseline and candidate
+        env:
+          NODE_PATH: /tmp/maya-benchmark/node_modules
+        run: node tests/performance.cjs /tmp/maya-baseline "$GITHUB_WORKSPACE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maya-performance-results
+          path: maya-performance-results.json
+          if-no-files-found: ignore
