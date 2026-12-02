@@ -952,6 +952,7 @@ function activationPrompt(context,intent='auto'){
  const page=context?.surface||context?.page||'home',lesson=context?.lessonDetails;
  const base='ŞİMDİ öğrencinin sesini veya sorusunu beklemeden Türkçe sesli konuşmaya başla. ';
  if(page==='exam'||page==='placement')return base+'Bu bir sınav ekranı. Yalnız sınavın nasıl kullanılacağını kısaca anlat; soru çözme, doğru cevap ve ipucu verme.';
+ if(page==='writing'&&intent==='roleplay'&&context?.speakingTask){const t=context.speakingTask;return 'Almanca rol oyununu hemen başlat. Rol: '+String(t.role).slice(0,100)+'. Seviye: '+String(t.level).slice(0,5)+'. Öğrencinin iletişim hedefi: '+String(t.objective).slice(0,250)+'. İlk Almanca cümle: '+String(t.opening).slice(0,250)+'. Tek soru sor, cevabı bekle. Türkçe kısa ipucu sadece gerektiğinde; öğrencinin yerine cevap verme. Sonunda kısa yapıcı geribildirim ver; resmi seviye veya telaffuz puanı üretme.';}
  if(page==='home')return base+'Ana sayfadayız. Doğal, kısa bir selam ver ve nasılsın diye sor. Ders anlatmaya kendiliğinden başlama.';
  if(['lessons','grammar'].includes(page)){
   if(!lesson?.text&&!context?.studyText)return base+'Ders henüz hazır değilse bunu söyle, konu uydurma.';

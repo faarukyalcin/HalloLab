@@ -1164,7 +1164,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     const lessonDetails=currentLesson?{stage:Number(currentLesson.dataset.lessonStep)||0,text:[...currentLesson.querySelectorAll('h3,p,.example,.adaptive-example')].filter(n=>n.getClientRects().length).map(n=>n.textContent.trim().slice(0,500)).filter(Boolean).join('\n').slice(0,3200)}:null;
     const studyText=!surface&&pageCode!=='placement'&&pageCode!=='exam'?[...root.querySelectorAll('h1,h2,h3,.lesson p,.lesson li,.example,.study-prompt,.adaptive-passage,.adaptive-word-card span,.adaptive-word-card small')].filter(n=>n.getClientRects().length).slice(0,35).map(n=>n.textContent.trim().slice(0,240)).filter(Boolean).join('\n').slice(0,3600):'';
     return {
-      surface:surface||pageCode,sections:editRoutes,learning:editLearningSummary(),studyText,lessonDetails,currentWord:!surface&&pageCode==='words'?window.deutschaiCurrentWord?.():null,
+      surface:surface||pageCode,sections:editRoutes,learning:editLearningSummary(),studyText,lessonDetails,speakingTask:!surface&&pageCode==='writing'?window.mayaCurrentSpeakingTask?.():null,currentWord:!surface&&pageCode==='words'?window.deutschaiCurrentWord?.():null,
       title:root.querySelector('.top h1, h1, .placement-card h2')?.textContent?.trim()||'Maya',
       page:document.querySelector('#nav [aria-current="page"]')?.dataset.page||'home',
       selectedQuestion:selected,centeredQuestion:centered,visibleQuestions:visible.map(item=>item.number),

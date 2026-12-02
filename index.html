@@ -1451,7 +1451,7 @@ function finishExam(button){
 
 render();
 requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.notifyStartupReady?.()));
-</script><script src="./learning-engine.js?v=engine-6"></script><script src="./maya-insights.js?v=4"></script><script src="./maya-foundations.js?v=3"></script><script src="./maya-practice.js?v=1"></script><script src="./maya-retention.js?v=1"></script><script src="./maya-diagnosis.js?v=1"></script><script src="./maya-writing.js?v=1"></script><script src="./curriculum-engine.js?v=engine-5"></script><script src="./gemini-web.js?v=intelligence-4"></script><script>(() => {
+</script><script src="./learning-engine.js?v=engine-6"></script><script src="./maya-insights.js?v=4"></script><script src="./maya-foundations.js?v=4"></script><script src="./maya-practice.js?v=1"></script><script src="./maya-retention.js?v=1"></script><script src="./maya-diagnosis.js?v=1"></script><script src="./maya-writing.js?v=1"></script><script src="./maya-speaking.js?v=1"></script><script src="./curriculum-engine.js?v=engine-5"></script><script src="./gemini-web.js?v=intelligence-4"></script><script>(() => {
   const desk = window.deutschaiDesktop || window.deutschaiWeb;
   if (!desk) {console.error('Maya öğrenme bağlantısı yüklenemedi.');return;}
   const profileKey = 'deutschai-ai-profile-v1';
@@ -2084,7 +2084,17 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
     }catch(e){if(window.DeutschAI?.user?.id===owner&&page==='writing')hlNotice(e.message||'Yazma değerlendirmesi alınamadı. Taslak korundu.');}
     finally{writingInFlight.delete(stamp);const latest=adaptiveData().latest?.writing;if(window.DeutschAI?.user?.id===owner&&latest?.at===stamp&&page==='writing')refreshAdaptiveArea('writing',latest);}
   };
+  window.mayaCurrentSpeakingTask=()=>{if(page!=='writing')return null;const b=adaptiveData().latest?.writing;return b?.content?.source==='speaking-task'&&!b.formativeComplete?b.content.speakingTask:null};
+  window.mayaCompleteSpeaking=()=>{
+    const d=adaptiveData(),b=d.latest?.writing;if(page!=='writing'||b?.content?.source!=='speaking-task'||b.formativeComplete)return;
+    b.formativeComplete=true;window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(d));learningEngine?.practice({id:b.at+'|speaking',nodeId:b.curriculum?.nodeId,topic:b.curriculum?.topic||b.content.title,level:b.content.speakingTask.level,skill:'speaking'});
+    refreshAdaptiveArea('writing',b);
+  };
+  function speakingTaskMarkup(batch){
+    const t=batch.content.speakingTask;return '<section class="card"><span class="badge">MAYA · GERÇEK HAYAT</span><h2>'+esc(t.title)+'</h2><p>'+esc(t.level)+' · Maya: '+esc(t.role)+'</p><h3>İletişim hedefin</h3><p>'+esc(t.objective)+'</p><p lang="de">'+esc(t.opening)+'</p>'+(batch.formativeComplete?'<p>Pratik tamamlandı olarak işaretlendi. Bu bir konuşma veya telaffuz puanı değildir.</p><button class="btn" onclick="window.mayaAutopilot()">Sıradaki çalışma →</button>':'<button class="btn" onclick="window.DeutschAI?.openFelkan(&quot;roleplay&quot;)">Maya ile role başla</button><button class="btn ghost" onclick="window.mayaCompleteSpeaking()">Pratiği tamamladım</button><p class="muted">Maya ile Almanca konuş; gerektiğinde ipucu iste. Tamamladım seçeneği yalnız öz bildirimi kaydeder.</p>')+'</section>';
+  }
   function adaptiveMarkup(kind, batch) {
+    if(kind==='writing'&&batch?.content?.source==='speaking-task')return speakingTaskMarkup(batch);
     if(kind==='writing'&&batch?.content?.source==='writing-task')return mayaWritingMarkup(batch);
     if(batch?.content?.source==='starter'&&(batch.vocabFirst?.done||batch.vocabFirst?.skipped||vocabFirstPreference()))return '<section class="card"><h2>İlk kelimeler tamamlandı!</h2><p>Şimdi bu temelleri cümlelerle kullanmayı öğrenelim.</p><button class="btn" onclick="window.deutschaiGenerateAdaptiveContent(&quot;lessons&quot;)">İlk kişisel dersimi hazırla →</button></section>';
     if(batch?.content&&vocabFirstKinds.includes(kind)&&!vocabFirstPreference()&&!batch.vocabFirst?.done&&!batch.vocabFirst?.skipped&&!batch.result)return vocabFirstMarkup(kind,batch);
@@ -2121,7 +2131,10 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
  let content,fresh;
  const selectedNode=engineFocus;
  const curated=['lessons','practice'].includes(kind)&&selectedNode?.mode==='teach'&&!window.deutschaiMasterySummary().topics.some(t=>t.nodeId===selectedNode.nodeId)&&old.latest?.[kind]?.curriculum?.nodeId!==selectedNode.nodeId?window.MayaFoundations.get(selectedNode.nodeId):null;
- if(kind==='writing'&&selectedNode?.skill!=='speaking'){
+ if(kind==='writing'&&selectedNode?.skill==='speaking'){
+   const level=placement?.level||profile.level||state.level||'A1',task=window.MayaSpeaking.choose(level,old.latest?.writing?.content?.speakingTask?.id);
+   content={source:'speaking-task',title:task.title,topic:selectedNode.topic,speakingTask:task,questions:[]};fresh=[];
+ }else if(kind==='writing'&&selectedNode?.skill!=='speaking'){
    const level=placement?.level||profile.level||state.level||'A1',task=window.MayaWriting.choose(level,old.latest?.writing?.content?.writingTask?.id);
    content={source:'writing-task',title:task.title,topic:selectedNode?.topic||task.title,writingTask:task,questions:[]};fresh=[];
  }else if(curated){content=curated;fresh=curated.questions;}else if(kind==='words'){
