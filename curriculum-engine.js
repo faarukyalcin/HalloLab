@@ -6,19 +6,19 @@ const routes={grammar:'grammar',vocabulary:'words',reading:'practice',listening:
 function decide({language='de',level='A1',evidence=[],goal=null,skill=null}={}){
  const nodes=packs[language];if(!nodes)return {mode:'unavailable',reason:'Bu dilin müfredatı henüz eklenmedi.'};
  const current=Math.max(0,levels.indexOf(level)),byId=new Map(nodes.map(n=>[n.id,n])),known=new Map(evidence.filter(e=>e.nodeId).map(e=>[e.nodeId,e]));
- const status=n=>known.get(n.id),passed=n=>status(n)?.status==='pekişti';
+ const status=n=>known.get(n.id),passed=n=>status(n)?.status==='pekişti',ready=n=>{const e=status(n);return passed(n)||!!(e&&e.independent>=4&&e.independentAccuracy>=80&&e.recentIndependentWrong<=1&&!e.due)};
  const eligible=nodes.filter(n=>levels.indexOf(n.level)===current&&(!skill||n.skill===skill));
  const exam=/ydt|yks|yds/i.test(goal?.label||'');
  const weight=n=>exam?({reading:0,vocabulary:1,grammar:2,listening:5,writing:5,speaking:5}[n.skill]??4):((current===0?{vocabulary:0,grammar:1,reading:2,listening:3,writing:4,speaking:5}:{grammar:0,vocabulary:1,reading:2,listening:3,writing:4,speaking:5})[n.skill]??6);
  const order=(a,b)=>weight(a)-weight(b)||nodes.indexOf(a)-nodes.indexOf(b);
  const pack=(n,mode,reason)=>({language,nodeId:n.id,topic:n.topic,skill:n.skill,level:n.level,route:routes[n.skill],mode,reason});
- const resolve=(n,seen=new Set())=>{if(seen.has(n.id))return n;seen.add(n.id);for(const id of n.requires){const p=byId.get(id),e=p&&status(p);if(p&&((e&&e.status==='zorlanıyor')||(levels.indexOf(p.level)===current&&!passed(p))))return resolve(p,seen)}return n};
+ const resolve=(n,seen=new Set())=>{if(seen.has(n.id))return n;seen.add(n.id);for(const id of n.requires){const p=byId.get(id),e=p&&status(p);if(p&&((e&&e.status==='zorlanıyor')||(levels.indexOf(p.level)===current&&!ready(p))))return resolve(p,seen)}return n};
  const urgent=eligible.filter(n=>status(n)?.due).sort((a,b)=>Number(!!status(b)?.due)-Number(!!status(a)?.due)||((status(a)?.accuracy??0)-(status(b)?.accuracy??0)));
  if(urgent.length){const n=resolve(urgent[0]);return pack(n,'review',n.id===urgent[0].id?'Cevapların veya tekrar tarihi bu konuyu öncelikli kılıyor.':'Ön koşul bilgisi yeniden çalışılmalı.')}
  const unseen=eligible.filter(n=>!status(n)).sort(order);const unlocked=unseen.filter(n=>resolve(n).id===n.id);
  if(unlocked.length)return pack(unlocked[0],'teach','Bu konu henüz ölçülmedi; ön koşulları uygun.');
- const developing=eligible.filter(n=>!passed(n)).sort((a,b)=>(status(a)?.independent||0)-(status(b)?.independent||0)||order(a,b));
- if(developing.length){const n=resolve(developing[0]);return pack(n,'practice','Bağımsız uygulama ve zaman aralıklı ölçüm gerekiyor.')}
+ const developing=eligible.filter(n=>!passed(n)).sort((a,b)=>(status(a)?.lastAt||0)-(status(b)?.lastAt||0)||order(a,b));
+ if(developing.length){const n=developing.find(x=>resolve(x).id===x.id)||resolve(developing[0]);return pack(n,'practice','Bağımsız uygulama ve zaman aralıklı ölçüm gerekiyor.')}
  return eligible.length?pack(eligible[0],'assessment','Bu çalışma düzeyinde gözlenen konular pekişti; kapsamlı seviye kontrolü gerekiyor.'):{mode:'unavailable',reason:'Uygun konu bulunamadı.'};
 }
 root.DilCurriculum={packs,decide,levels};
