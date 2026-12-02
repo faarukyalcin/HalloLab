@@ -46,6 +46,13 @@
   const syncKeys = key => /^deutschai-|^felkan_/.test(key);
   const pending = new Map();
   const timers = new Map();
+  const inFlight = new Set();
+  const outboxKey = () => prefix()+'__maya_outbox_v1';
+  function dirtyKeys(){try{const keys=JSON.parse(get(outboxKey())||'[]');return new Set(Array.isArray(keys)?keys.filter(k=>typeof k==='string'&&syncKeys(k)):[])}catch{return new Set()}}
+  function markDirty(key,dirty){const keys=dirtyKeys();dirty?keys.add(key):keys.delete(key);try{keys.size?put(outboxKey(),JSON.stringify([...keys])):del(outboxKey())}catch(error){console.warn('Maya outbox:',error?.name)}}
+  function queueSave(key,delay=850){clearTimeout(timers.get(key));timers.set(key,setTimeout(()=>{timers.delete(key);void savePending(key)},delay));}
+  function resumePending(){if(!auth||!origin)return;for(const key of dirtyKeys()){const raw=get(prefix()+key);if(typeof raw==='string'){pending.set(key,{raw,owner:auth.user.id,attempt:0});queueSave(key)}}}
+  window.addEventListener('online',resumePending);
   const safe = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function request(path, options = {}) {
     if (!origin) throw Error('Backend kurulumu henüz tamamlanmadı');
@@ -66,12 +73,19 @@
   }
   async function savePending(key) {
     if (!auth || !origin || !pending.has(key)) return;
-    const raw = pending.get(key);
-    pending.delete(key);
+    const entry=pending.get(key);
+    if(entry.owner!==auth.user.id||inFlight.has(key))return;
+    if(navigator.onLine===false)return;
+    inFlight.add(key);
     try {
-      await request('/state', {method:'PUT',body:JSON.stringify({bucket:bucket(key),data:{raw}})});
-    } catch (error) {
-      console.warn('Maya bulut kayıt hatası:',key,error);
+      await request('/state',{method:'PUT',body:JSON.stringify({bucket:bucket(key),data:{raw:entry.raw}})});
+      if(auth?.user?.id===entry.owner&&pending.get(key)===entry){pending.delete(key);markDirty(key,false)}
+    } catch(error) {
+      if(auth?.user?.id===entry.owner&&pending.get(key)===entry&&(!error.status||error.status===429||error.status>=500)&&entry.attempt<5){entry.attempt++;queueSave(key,Math.min(30000,1000*2**entry.attempt))}
+      console.warn('Maya bulut kayıt hatası:',key,error?.status||error?.name);
+    } finally {
+      inFlight.delete(key);
+      if(auth?.user?.id===entry.owner&&pending.has(key)&&pending.get(key)!==entry&&!timers.has(key))queueSave(key);
     }
   }
   const store = {
@@ -80,9 +94,9 @@
       const k=String(key),v=String(value);
       put(origin ? prefix()+k : k,v);
       if (origin && auth && syncKeys(k)) {
-        pending.set(k,v);
-        clearTimeout(timers.get(k));
-        timers.set(k,setTimeout(() => savePending(k),850));
+        markDirty(k,true);
+        pending.set(k,{raw:v,owner:auth.user.id,attempt:0});
+        queueSave(k);
       }
     },
     removeItem(key) { del(origin ? prefix()+key : String(key)); },
@@ -101,7 +115,9 @@
       return [bucket(key),key];
     }));
     let changed=false;
+    const dirtyBuckets=new Set([...dirtyKeys()].map(bucket));
     for (const [id,entry] of Object.entries(data.buckets || {})) {
+      if(dirtyBuckets.has(id))continue;
       const key=match.get(id)||id;
       const value=entry?.data?.raw;
       if (typeof value === 'string' && get(prefix()+key)!==value) {
@@ -378,6 +394,7 @@
   }
   async function logout() {
     try {await request('/auth/logout',{method:'POST'});} catch {}
+    for(const timer of timers.values())clearTimeout(timer);timers.clear();pending.clear();
     auth=null;clearSession();sessionStorage.removeItem('da-hydrated');location.reload();
   }
   const adminLayout=document.createElement('style');
@@ -1404,6 +1421,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
       if(hydrate(cloudState)){
         sessionStorage.setItem('da-hydrated','1');location.reload();return;
       }
+      resumePending();
       account();
       floatingFelcan();
       startStudyAttendance();

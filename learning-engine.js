@@ -17,6 +17,7 @@ function createEngine(store,clock=()=>Date.now(),language='de'){
   t.total++;if(e.correct)t.correct++;t.recent=[...t.recent,e.correct?1:0].slice(-10);
   if(!e.assisted){
     t.independent++;if(e.correct)t.independentCorrect++;
+    t.independentRecent=[...(Array.isArray(t.independentRecent)?t.independentRecent:[]),e.correct?1:0].slice(-10);
     t.streak=e.correct?t.streak+1:0;
     const date=new Date(now).toISOString().slice(0,10);t.days=[...new Set([...t.days,date])].slice(-12);
     if(!e.correct)t.reviewStage=0;
@@ -33,7 +34,8 @@ function createEngine(store,clock=()=>Date.now(),language='de'){
   const now=clock(),all=Object.entries(load().topics).map(([id,t])=>{
     const accuracy=t.total?Math.round(t.correct/t.total*100):0,independentAccuracy=t.independent?Math.round(t.independentCorrect/t.independent*100):null;
     const recent=t.recent.length?t.recent.reduce((a,b)=>a+b,0)/t.recent.length:0;
-    const status=t.independent>=5&&t.days.length>=2&&t.streak>=3&&independentAccuracy>=80&&recent>=.8?'pekişti':t.total<3?'ölçülüyor':recent<.6?'zorlanıyor':'gelişiyor';
+    const independentRecent=Array.isArray(t.independentRecent)&&t.independentRecent.length?t.independentRecent.reduce((a,b)=>a+b,0)/t.independentRecent.length:recent;
+    const status=t.independent>=5&&t.days.length>=2&&t.streak>=3&&independentAccuracy>=80&&independentRecent>=.8?'pekişti':t.total<3?'ölçülüyor':recent<.6?'zorlanıyor':'gelişiyor';
     return {id,nodeId:t.nodeId||null,language:t.language||language,topic:t.topic,level:t.level,skill:t.skill,accuracy,independentAccuracy,total:t.total,independent:t.independent,status,dueAt:t.dueAt,due:!!t.dueAt&&t.dueAt<=now,lastAt:t.lastAt};
   }).filter(x=>!level||x.level===level);
   const priority=all.filter(x=>x.due||x.status==='zorlanıyor').sort((a,b)=>Number(b.due)-Number(a.due)||a.accuracy-b.accuracy||a.dueAt-b.dueAt);

@@ -66,6 +66,8 @@
             <div class="maya-spotlight-actions">
               <button type="button" class="maya-chat-prompt" data-maya-prompt="seviyeme uygun bir konuşma pratiği başlat.">Konuşma pratiği</button>
               <button type="button" class="maya-chat-prompt" data-maya-prompt="Almanca artikelleri kısa örneklerle anlat.">Gramer sor</button>
+              <button type="button" class="maya-chat-prompt" data-maya-prompt="Seviyeme uygun Almanca kafe simülasyonu başlat. Garson rolünde tek soru sor; cevabımdan sonra kısa düzeltme ve yeni soru ver.">Kafe pratiği</button>
+              <button type="button" class="maya-chat-prompt" data-maya-prompt="Seviyeme uygun Almanca iş görüşmesi simülasyonu başlat. Görüşmeci rolünde tek soru sor ve cevaplarıma kısa Türkçe geri bildirim ver.">İş görüşmesi</button>
             </div>
           </div>
         </section>

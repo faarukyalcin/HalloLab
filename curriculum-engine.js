@@ -9,7 +9,7 @@ function decide({language='de',level='A1',evidence=[],goal=null,skill=null}={}){
  const status=n=>known.get(n.id),passed=n=>status(n)?.status==='pekişti';
  const eligible=nodes.filter(n=>levels.indexOf(n.level)===current&&(!skill||n.skill===skill));
  const exam=/ydt|yks|yds/i.test(goal?.label||'');
- const weight=n=>exam?({reading:0,vocabulary:1,grammar:2,listening:5,writing:5,speaking:5}[n.skill]??4):({grammar:0,vocabulary:1,reading:2,listening:3,writing:4,speaking:5}[n.skill]??6);
+ const weight=n=>exam?({reading:0,vocabulary:1,grammar:2,listening:5,writing:5,speaking:5}[n.skill]??4):((current===0?{vocabulary:0,grammar:1,reading:2,listening:3,writing:4,speaking:5}:{grammar:0,vocabulary:1,reading:2,listening:3,writing:4,speaking:5})[n.skill]??6);
  const order=(a,b)=>weight(a)-weight(b)||nodes.indexOf(a)-nodes.indexOf(b);
  const pack=(n,mode,reason)=>({language,nodeId:n.id,topic:n.topic,skill:n.skill,level:n.level,route:routes[n.skill],mode,reason});
  const resolve=(n,seen=new Set())=>{if(seen.has(n.id))return n;seen.add(n.id);for(const id of n.requires){const p=byId.get(id),e=p&&status(p);if(p&&((e&&e.status==='zorlanıyor')||(levels.indexOf(p.level)===current&&!passed(p))))return resolve(p,seen)}return n};
