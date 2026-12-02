@@ -393,6 +393,7 @@
     };
   }
   async function logout() {
+    window.MayaVoiceAcademy?.stop();window.MayaSpeech?.reset();
     try {await request('/auth/logout',{method:'POST'});} catch {}
     for(const timer of timers.values())clearTimeout(timer);timers.clear();pending.clear();
     auth=null;clearSession();sessionStorage.removeItem('da-hydrated');location.reload();

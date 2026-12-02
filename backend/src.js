@@ -1,3 +1,5 @@
+import '../maya-foundations.js';
+const approvedMayaSpeech=globalThis.MayaFoundations.approvedSpeech();
 /* Maya Cloudflare Worker + D1: user-authenticated data and Gemini broker.
    Secrets: ENCRYPTION_SECRET (base64 32-byte AES key), ADMIN_BOOTSTRAP_SECRET.
    Never add real values to GitHub or client-side JavaScript. */
@@ -429,7 +431,8 @@ async function main(req,env){
   const x=await body(req),text=typeof x.text==='string'?x.text.normalize('NFC').trim():'';
   if(!text||text.length>650)return error('Seslendirilecek Almanca metin 1–650 karakter olmalı.');
   const pace=x.pace==='slow'?'slow':'normal',voiceName='Kore',model=env.GEMINI_TTS_MODEL||'gemini-3.1-flash-tts-preview';
-  const fingerprint=await sha(JSON.stringify([user.id,model,voiceName,pace,text,'v1']));
+  const scope=approvedMayaSpeech.has(text)?'public-curated-v1':'account:'+user.id;
+  const fingerprint=await sha(JSON.stringify([scope,model,voiceName,pace,text,'v1']));
   const cacheKey=new Request(new URL('/__maya_static/tts/'+fingerprint,req.url).href);
   const cache=globalThis.caches?.default;
   try{const cached=await cache?.match(cacheKey);if(cached)return answer(await cached.json())}catch{}

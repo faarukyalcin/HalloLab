@@ -28,6 +28,8 @@
   window.FelkanStorage = storage;
   window.FelkanBridge = {
     get user() { return auth?.user || null; },
+    get ready(){return !!(apiBase&&auth?.token)},
+    async speechRequest(path,opts={}){if(path!=='/ai/tts'||!apiBase||!auth?.token)throw Error('Önce Maya hesabına giriş yapmalısın');const response=await fetch(apiBase+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth.token},body:opts.body,signal:opts.signal});const data=await response.json();if(!response.ok)throw Object.assign(Error(data.error||'Maya sesi alınamadı.'),{status:response.status});return data},
     async liveToken() {
       if (!apiBase || !auth?.token) throw Error('Önce Maya hesabına giriş yapmalısın');
       const response = await fetch(apiBase + '/ai/live-token', {
