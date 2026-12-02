@@ -66,6 +66,8 @@
             <div class="maya-spotlight-actions">
               <button type="button" class="maya-chat-prompt" data-maya-prompt="seviyeme uygun bir konuşma pratiği başlat.">Konuşma pratiği</button>
               <button type="button" class="maya-chat-prompt" data-maya-prompt="Almanca artikelleri kısa örneklerle anlat.">Gramer sor</button>
+              <button type="button" class="maya-chat-prompt" data-maya-prompt="Seviyeme uygun Almanca kafe simülasyonu başlat. Garson rolünde tek soru sor; cevabımdan sonra kısa düzeltme ve yeni soru ver.">Kafe pratiği</button>
+              <button type="button" class="maya-chat-prompt" data-maya-prompt="Seviyeme uygun Almanca iş görüşmesi simülasyonu başlat. Görüşmeci rolünde tek soru sor ve cevaplarıma kısa Türkçe geri bildirim ver.">İş görüşmesi</button>
             </div>
           </div>
         </section>
@@ -79,6 +81,7 @@
       </div>
       <div class="maya-mobile">
         <p class="maya-mobile-heading">Bugün ne çalışmak istersin?</p>
+        <button type="button" class="maya-outline" data-maya-autopilot>✦ Maya ile eğitime devam et →</button>
         <div class="maya-filters" aria-label="Öğrenme kartlarını filtrele">${[['all','Tümü'],['live','Konuşma'],['grammar','Gramer'],['words','Kelime'],['writing','Yazma']].map(([id, label]) => `<button type="button" data-maya-filter="${id}" aria-pressed="${id === 'all'}">${label}</button>`).join('')}</div>
         <section class="maya-learning-cards" aria-label="Öğrenme alanları">${mobileCards.map(([id,title,description]) => `<button type="button" class="maya-learning-card" data-maya-route="${id}" data-maya-card="${id}">${skills[id] == null ? '' : `<span class="maya-skill-score" style="--maya-percent:${skills[id]}%" aria-label="Yüzde ${skills[id]}">${skills[id]}%</span>`}<svg viewBox="0 0 54 54" aria-hidden="true">${cardArt[id]}</svg><strong>${title}</strong><span>${description}</span></button>`).join('')}</section>
         <section class="maya-panel maya-week-mobile"><header><div><h2>Bu hafta</h2><p class="maya-calendar-caption">${weekLabel}</p></div>${route('program', icon('program'), 'maya-icon-button', 'Haftalık programı aç')}</header><div class="maya-days maya-week-preview">${week.map(({date,tasks},i)=>`<button type="button" data-maya-route="program" aria-label="${esc(fullDate.format(date))}, ${tasks.length} çalışma" ${i===today?'aria-current="date"':''}><span>${weekday.format(date)}</span><strong>${date.getDate()}</strong><small>${tasks.length ? tasks.length+' ders' : '—'}</small></button>`).join('')}</div>${route('program','Haftalık programı aç','maya-outline')}</section>

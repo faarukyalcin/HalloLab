@@ -18,7 +18,7 @@
     } catch (error) {
       throw new Error(error.name === "TimeoutError" ? "Gemini isteği zaman aşımına uğradı." : "Gemini sunucusuna bağlanılamadı.");
     }
-    if (!response.ok) throw new Error("Gemini isteği başarısız (HTTP " + response.status + "). API anahtarını ve erişimini kontrol et.");
+    if (!response.ok) throw Object.assign(new Error("Gemini isteği başarısız (HTTP " + response.status + "). API anahtarını ve erişimini kontrol et."),{status:response.status});
     return response.json();
   }
 
@@ -49,11 +49,11 @@
       const room=3000-head.length-40;
       const prompt=head+(request.length<=room-tail.length?request+tail:request.length<=room?request:request.slice(0,room))+'\nSadece JSON döndür.';
       const response = await window.DeutschAI.api('/ai/generate',{
-        method:'POST',body:JSON.stringify({task:prompt,profile:input.profile||{}}),signal:input.signal
+        method:'POST',body:JSON.stringify({task:prompt,profile:{level:p.level,daily:p.dailyMinutes||p.daily}}),signal:input.signal
       });
       const raw = String(response.text || '').trim();
       let answer;
-      try { answer = JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1)); } catch {}
+      try { answer = JSON.parse(raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'')); } catch {}
       if (!answer || typeof answer !== 'object' || Array.isArray(answer))
         throw Error('Maya AI geçerli bir çalışma döndürmedi.');
       return answer;

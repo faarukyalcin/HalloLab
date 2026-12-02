@@ -4,7 +4,7 @@
 <script>if(new URLSearchParams(location.search).get('compact')==='1')document.documentElement.classList.add('compact-felcan');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no"><style id="maya-zoom-lock">html,body{touch-action:pan-x pan-y!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}input,textarea,select{touch-action:manipulation}@media(max-width:900px){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(16px,1em)!important}}</style><script id="maya-zoom-guard">(()=>{const stop=e=>{if(e.cancelable)e.preventDefault()};for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,stop,{capture:true,passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)stop(e)},{capture:true,passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)stop(e)},{capture:true,passive:false});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(['+','-','=','0','Add','Subtract'].includes(e.key)||['NumpadAdd','NumpadSubtract','Numpad0'].includes(e.code)))stop(e)},true);})();</script>
-<title>Maya · Maya Almanca Öğretmeni</title><script src="./api-config.js"></script><script src="./felkan-bridge.js?v=app-awareness-1"></script>
+<title>Maya · Maya Almanca Öğretmeni</title><script src="./api-config.js"></script><script src="./felkan-bridge.js?v=learning-2"></script><script src="./maya-speech.js?v=3"></script>
 <style>
 :root{--card:#1b1338;--opt:#130d2b;--txt:#e8eaf0;--mut:#9aa3b5;--blue:#4c8dff;--pad:56px}
 *{box-sizing:border-box}
@@ -952,6 +952,7 @@ function activationPrompt(context,intent='auto'){
  const page=context?.surface||context?.page||'home',lesson=context?.lessonDetails;
  const base='ŞİMDİ öğrencinin sesini veya sorusunu beklemeden Türkçe sesli konuşmaya başla. ';
  if(page==='exam'||page==='placement')return base+'Bu bir sınav ekranı. Yalnız sınavın nasıl kullanılacağını kısaca anlat; soru çözme, doğru cevap ve ipucu verme.';
+ if(page==='writing'&&intent==='roleplay'&&context?.speakingTask){const t=context.speakingTask;return 'Almanca rol oyununu hemen başlat. Rol: '+String(t.role).slice(0,100)+'. Seviye: '+String(t.level).slice(0,5)+'. Öğrencinin iletişim hedefi: '+String(t.objective).slice(0,250)+'. İlk Almanca cümle: '+String(t.opening).slice(0,250)+'. Tek soru sor, cevabı bekle. Türkçe kısa ipucu sadece gerektiğinde; öğrencinin yerine cevap verme. Sonunda kısa yapıcı geribildirim ver; resmi seviye veya telaffuz puanı üretme.';}
  if(page==='home')return base+'Ana sayfadayız. Doğal, kısa bir selam ver ve nasılsın diye sor. Ders anlatmaya kendiliğinden başlama.';
  if(['lessons','grammar'].includes(page)){
   if(!lesson?.text&&!context?.studyText)return base+'Ders henüz hazır değilse bunu söyle, konu uydurma.';
@@ -1555,17 +1556,17 @@ function showBanner(top,title,sub,ms,dots){const b=$('#stageBanner');
 function hideBanner(){const b=$('#stageBanner');if(!b.classList.contains('show'))return;b.classList.add('out');clearTimeout(bannerT);
   setTimeout(()=>{if(b.classList.contains('out'))b.classList.remove('show','out')},480)}
 
-/* --- Almanca sesli okuma (tarayıcı sesi) --- */
-let ttsVoices=[];const loadVoices=()=>{try{ttsVoices=speechSynthesis.getVoices()||[]}catch(e){}};
-try{loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}
-function ptDeVoice(){loadVoices();const de=ttsVoices.filter(v=>/^de/i.test(v.lang));return de.find(v=>/katja|hedda|google deutsch|anna|vicki|marlene/i.test(v.name))||de[0]||null}
+/* --- Maya AI Almanca sesli okuma --- */
+window.FelkanSpeechAPI={
+ get user(){try{return window.parent!==window?window.parent.DeutschAI?.user:window.FelkanBridge?.user}catch{return null}},
+ get ready(){try{return window.parent!==window?!!window.parent.DeutschAI?.ready:!!window.FelkanBridge?.ready}catch{return false}},
+ api(path,opts){return window.parent!==window?window.parent.DeutschAI.api(path,opts):window.FelkanBridge.speechRequest(path,opts)}
+};
 function ptTTS(text,done){
-  const v=ptDeVoice();if(!v||typeof SpeechSynthesisUtterance==='undefined')return false;
-  const parts=String(text).split(/(?<=[.!?])\s+/).filter(Boolean);let k=0;S.ttsBusy=true;
-  const next=()=>{if(k>=parts.length||!PT.on){S.ttsBusy=false;done();return}
-    const u=new SpeechSynthesisUtterance(parts[k++]);u.voice=v;u.lang=v.lang;u.rate=.9;
-    u.onend=()=>setTimeout(next,250);u.onerror=()=>{S.ttsBusy=false;done()};speechSynthesis.speak(u)};
-  speechSynthesis.cancel();next();return true}
+  S.ttsBusy=true;
+  window.MayaSpeech.speak(String(text),{pace:'slow'}).then(()=>{S.ttsBusy=false;done(true)}).catch(e=>{S.ttsBusy=false;log(e.message||'Maya sesi üretilemedi');done(false)});
+  return true
+}
 function ptPlayerCard(it){
   const left=Math.max(0,2-PT.listen.plays);
   const btn=h('button',{class:'btn pri',id:'ptPlay',disabled:PT.listen.busy||!left,text:PT.listen.busy?'🔊 Okunuyor…':(PT.listen.plays?(left?'↻ Tekrar dinle ('+left+' hak kaldı)':'Dinleme hakkın bitti'):'▶ Metni dinle')});
@@ -1575,11 +1576,9 @@ function ptPlayerUpdate(){const b=$('#ptPlay');if(!b)return;const left=Math.max(
   b.textContent=PT.listen.busy?'🔊 Okunuyor…':(PT.listen.plays?(left?'↻ Tekrar dinle ('+left+' hak kaldı)':'Dinleme hakkın bitti'):'▶ Metni dinle')}
 function ptPlay(it){
   if(!PT.on||PT.listen.busy||PT.listen.plays>=2)return;PT.listen.busy=true;PT.listen.plays++;ptPlayerUpdate();
-  const fin=()=>{PT.listen.busy=false;ptPlayerUpdate()};
-  if(!ptTTS(it.passage,fin)){
-    log('Almanca ses bulunamadı, Maya okuyacak');
-    PT.msgq.unshift({text:'[Uygulama] SEVİYE TESPİTİ dinleme: Aşağıdaki Almanca metni hiçbir şey eklemeden, yavaş ve net şekilde sesli oku, sonra sus:\n"""\n'+it.passage+'\n"""'});
-    setTimeout(fin,Math.min(150000,it.passage.split(/\s+/).length*650+5000))}}
+  const fin=ok=>{if(!PT.on)return;if(!ok){PT.listen.plays=Math.max(0,PT.listen.plays-1);log('Maya sesi hazır değil. Tekrar deneyin.')}PT.listen.busy=false;ptPlayerUpdate()};
+  ptTTS(it.passage,fin);
+}
 
 /* --- akış --- */
 function ptSayText(st,inf){let x='';
@@ -1684,7 +1683,7 @@ setInterval(()=>{if(PT.on)ptPump()},5000);
 
 function ptCancel(){
   PT.on=false;PT.msgq=[];PT.pending=null;PT.cap=null;PT.onContinue=null;PT.tok++;PT.waiting=false;clearTimeout(PT.fallbackT);
-  try{speechSynthesis.cancel()}catch(e){}S.ttsBusy=false;$('#welcome').classList.remove('off');closeAll();hideBanner();setPos('center');
+  try{window.MayaSpeech?.stop()}catch(e){}S.ttsBusy=false;$('#welcome').classList.remove('off');closeAll();hideBanner();setPos('center');
   if(S.setupDone)notify('[Uygulama] Seviye tespiti iptal edildi. Kısaca "Tamam, sınavı bıraktık" de.')}
 
 /* --- fonksiyon çağrıları --- */
@@ -1894,10 +1893,10 @@ function geReset(mod){
 function geConfirm(){if(confirm('Goethe sınavı iptal edilsin mi?'))geCancel()}
 function geCancel(){
   GE.on=false;GE.cap=null;GE.onContinue=null;GE.tok++;GE.aud.tok++;clearTimeout(GE.fallbackT);PT.msgq=[];
-  try{speechSynthesis.cancel()}catch(e){}S.ttsBusy=false;$('#welcome').classList.remove('off');closeAll();hideBanner();setPos('center');
+  try{window.MayaSpeech?.stop()}catch(e){}S.ttsBusy=false;$('#welcome').classList.remove('off');closeAll();hideBanner();setPos('center');
   if(S.setupDone)notify('[Uygulama] Goethe sınavı iptal edildi. Kısaca "Tamam, sınavı bıraktık" de.')}
-function geEnd(){GE.on=false;GE.cap=null;GE.aud.tok++;PT.msgq=[];try{speechSynthesis.cancel()}catch(e){}S.ttsBusy=false;$('#welcome').classList.remove('off');closeAll();hideBanner();setPos('center')}
-function geStopAudio(){GE.aud.tok++;GE.aud.busy=false;try{speechSynthesis.cancel()}catch(e){}S.ttsBusy=false}
+function geEnd(){GE.on=false;GE.cap=null;GE.aud.tok++;PT.msgq=[];try{window.MayaSpeech?.stop()}catch(e){}S.ttsBusy=false;$('#welcome').classList.remove('off');closeAll();hideBanner();setPos('center')}
+function geStopAudio(){GE.aud.tok++;GE.aud.busy=false;try{window.MayaSpeech?.stop()}catch(e){}S.ttsBusy=false}
 
 function geGo(i){
   const st=GE.seq[i];if(!st)return;const prev=GE.seq[i-1];GE.i=i;const t=++GE.tok;
@@ -1939,29 +1938,21 @@ function geHoeren(st){
   const d=GM.hoeren[st.part];GE.aud={tok:GE.aud.tok+1,busy:false,label:'',mode:'',started:false};setPos('top-left');
   geQuiz(st,'center','Hören · Teil '+st.part+' ('+d.items.length+' soru)',d.items,()=>gePlayerCard(st));
   const t=GE.tok;setTimeout(()=>{if(GE.on&&GE.tok===t&&!GE.aud.started)geAudioStart(st)},2500)}
-function geAudioStart(st){
-  const a=GE.aud;if(a.started||!GE.on)return;a.started=true;const tok=++a.tok;a.busy=true;
-  const b=$('#geStart');if(b){b.disabled=true;b.textContent='🔊 Dinleme sürüyor…'}
-  const list=geHearList(st.part),v=ptDeVoice();
-  if(!v||typeof SpeechSynthesisUtterance==='undefined'){
-    a.mode='felkan';geAudLabel('Maya metinleri okuyor…');log('Almanca ses bulunamadı, Maya okuyacak');
-    const times=GM.hoeren[st.part].times;
-    PT.msgq.unshift({text:`[Uygulama] GOETHE HÖREN ${st.part}. bölüm. Aşağıdaki sınav metinlerini sırayla oku. Önce "Beispiel" ya da "Nummer X" başlığını söyle, sonra metni ${times===1?'BİR kez':'İKİ kez (arada 2 saniye ara)'} oku; diyaloglarda erkek ve kadın için sesini değiştir; metinler arasında kısa ara ver. Hiçbir şey ekleme, açıklama yapma, cevapları söyleme, bitince sus:\n"""\n${geHearScript(st.part)}"""`});
-    return}
-  a.mode='tts';S.ttsBusy=true;let k=0;
-  const finish=()=>{if(GE.aud.tok!==tok)return;a.busy=false;S.ttsBusy=false;geAudLabel('Dinleme bitti. Cevaplarını kontrol edip "Bitir"e bas.')};
-  const next=()=>{
-    if(GE.aud.tok!==tok||!GE.on){S.ttsBusy=false;return}
-    if(k>=list.length){finish();return}
-    const it=list[k++];if(it.pause){setTimeout(next,it.pause);return}
-    if(it.lab)geAudLabel('🔊 '+it.lab);
-    const u=new SpeechSynthesisUtterance(it.say||it.t);u.voice=v;u.lang=v.lang;u.rate=it.rate||.88;u.pitch=it.sp==='M'?.78:it.sp==='F'?1.18:1;
-    let fired=false;const go=()=>{if(fired)return;fired=true;setTimeout(next,it.sp?350:700)};
-    u.onend=go;u.onerror=ev=>{if(GE.aud.tok!==tok)return;go()};
-    try{speechSynthesis.speak(u)}catch(e){go()};
-    setTimeout(()=>{if(!fired&&GE.aud.tok===tok&&!speechSynthesis.speaking&&!speechSynthesis.pending)go()},12000)};
-  try{speechSynthesis.cancel()}catch(e){}
-  setTimeout(next,150)}
+async function geAudioStart(st){
+  const a=GE.aud;if(a.started||!GE.on)return;a.started=true;const tok=++a.tok;a.busy=true;S.ttsBusy=true;
+  const b=$('#geStart');if(b){b.disabled=true;b.textContent='Maya dinleme sesi hazırlanıyor…'}
+  try{
+    for(const it of geHearList(st.part)){
+      if(!GE.on||GE.aud.tok!==tok)return;
+      if(it.pause){await new Promise(r=>setTimeout(r,it.pause));continue}
+      if(it.lab)geAudLabel('Maya · '+it.lab);
+      await window.MayaSpeech.speak(it.say||it.t,{pace:'normal'});
+    }
+    if(GE.on&&GE.aud.tok===tok){a.busy=false;geAudLabel('Dinleme bitti. Cevaplarını kontrol edip "Bitir"e bas.')}
+  }catch(e){
+    if(GE.on&&GE.aud.tok===tok){a.started=false;a.busy=false;geAudLabel('Maya sesi alınamadı. Tekrar deneyin.');if(b?.isConnected){b.disabled=false;b.textContent='Tekrar dinle'}}
+  }finally{if(GE.aud.tok===tok)S.ttsBusy=false}
+}
 
 /* --- Lesen --- */
 function geLesen(st){
@@ -2294,7 +2285,7 @@ function disconnect(silent){
   releaseCompanionMic();
   stopPlayback();
   if(S.playGain)S.playGain.gain.value=1;
-  window.speechSynthesis?.cancel();
+  window.MayaSpeech?.stop();
   mayaSessionHandle=mayaSessionModel='';
   mayaRecentTurns.length=0;
   mayaInput=mayaOutput='';
@@ -2315,7 +2306,7 @@ function pauseMayaVoice(){
     S.playGain.gain.value=0;
     mayaAudioSuspending=S.playCtx.suspend().catch(()=>{});
   }
-  if(window.speechSynthesis?.speaking)window.speechSynthesis.pause();
+  void window.MayaSpeech?.pause()?.catch(()=>{});
   setSpeaking(false);
   setStatus('paused','Konuşma duraklatıldı');
 }
@@ -2327,7 +2318,7 @@ function resumeMayaVoice(){
   void mayaAudioSuspending?.then(()=>{
     if(!S.paused&&playback===S.playCtx&&playback.state==='suspended')return playback.resume();
   }).catch(()=>{});
-  if(window.speechSynthesis?.paused)window.speechSynthesis.resume();
+  void window.MayaSpeech?.resume()?.catch(()=>{});
   requestCompanionMic();
   if(S.sources.size&&S.playCtx.state==='running')setSpeaking(true);
   if(greetingEndDeferred)finishGreeting();
