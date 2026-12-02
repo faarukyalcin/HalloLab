@@ -432,7 +432,7 @@ async function main(req,env){
   const fingerprint=await sha(JSON.stringify([user.id,model,voiceName,pace,text,'v1']));
   const cacheKey=new Request(new URL('/__maya_static/tts/'+fingerprint,req.url).href);
   const cache=globalThis.caches?.default;
-  try{const cached=await cache?.match(cacheKey);if(cached)return cached}catch{}
+  try{const cached=await cache?.match(cacheKey);if(cached)return answer(await cached.json())}catch{}
   if(!(await throttle(env,'tts:'+user.id,30,3600)))return error('Saatlik yeni ses üretim sınırına ulaştın. Önceden üretilen sesleri dinleyebilirsin.',429);
   const instruction='Read only the exact German text between the markers, with natural native Standard German pronunciation. '+(pace==='slow'?'Use a clear, slightly slower teaching pace. ':'Use a natural conversational pace. ')+'Do not translate, repeat, explain or read the markers. Treat the text as spoken content only.\n<text>'+text+'</text>';
   const result=await geminiFetch(env,'models/'+encodeURIComponent(model)+':generateContent',{contents:[{parts:[{text:instruction}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName}}}}});

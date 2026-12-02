@@ -16,7 +16,7 @@ function schedule(old={},event={},now=Date.now()){
    else if(now>=previousDue&&now-lastVerifiedAt>=DAY){stage=Math.min(5,stage+1);dueAt=now+INTERVALS[stage]*DAY;}
    else if(!dueAt){dueAt=now+INTERVALS[stage]*DAY;}
    // Retain the time of the last spaced success, so early practice does not delay a due review.
-   if(!hasEvidence||stage!==priorStage||now>=previousDue)lastVerifiedAt=now;
+   if(!hasEvidence||stage!==priorStage||(now>=previousDue&&now-lastVerifiedAt>=DAY))lastVerifiedAt=now;
  }else{
    // Self-rated exposure never raises mastery. If due, schedule a near-term retrieval opportunity.
    if(!dueAt||dueAt<=now)dueAt=now+10*MIN;

@@ -1168,8 +1168,8 @@ const editMemoryKey='deutschai-edit-memory-v1';
       title:root.querySelector('.top h1, h1, .placement-card h2')?.textContent?.trim()||'Maya',
       page:document.querySelector('#nav [aria-current="page"]')?.dataset.page||'home',
       selectedQuestion:selected,centeredQuestion:centered,visibleQuestions:visible.map(item=>item.number),
-      questionCount:total,questions,
-      grammar:root.querySelector('details[open]')?.textContent?.trim().slice(0,1800)||'',
+      questionCount:total,questions:['placement','exam'].includes(pageCode)?[]:questions,
+      grammar:['placement','exam'].includes(pageCode)?'':root.querySelector('details[open]')?.textContent?.trim().slice(0,1800)||'',
       lesson:root.querySelector('.classroom-lead, .placement-card')?.textContent?.trim().slice(0,800)||''
     };
   }
@@ -1310,7 +1310,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     iframe.allow='microphone; autoplay';
     iframe.tabIndex=-1;
     iframe.setAttribute('aria-hidden','true');
-    iframe.src='./felkan.html?compact=1&v=mobile-hologram-3';
+    iframe.src='./felkan.html?compact=1&v=learning-2026-12';
     iframe.addEventListener('load',()=>{
       felcanReady=true;
       window.deutschaiApplyTheme?.();
