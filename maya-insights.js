@@ -22,6 +22,7 @@ function examDays(deadline,today){
  const a=parse(deadline),b=parse(today);return a===null||b===null?null:Math.round((a-b)/86400000)
 }
 function reviewQueue(words,now=Date.now()){return (Array.isArray(words)?words:[]).filter(w=>w&&Number(w.dueAt||0)<=now).sort((a,b)=>Number(a.dueAt||0)-Number(b.dueAt||0)||Number(b.mistakes||0)-Number(a.mistakes||0))}
-const api={summarize,answerIndex,examDays,reviewQueue};
+function cleanReport(a){const feedback=typeof a?.feedbackTr==='string'?a.feedbackTr.trim().slice(0,1200):'';if(!feedback)return null;const rows=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).slice(0,6).map(x=>x.trim().slice(0,400)):[];return {feedback,strengths:rows(a.strengths),corrections:rows(a.corrections),next:rows(a.next)}}
+const api={summarize,answerIndex,examDays,reviewQueue,cleanReport};
 root.MayaInsights=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -1,0 +1,2 @@
+const fs=require('node:fs');const vm=require('node:vm');const test=require('node:test');
+for(const file of ['index.html','felkan.html'])test(file+' inline JS parses',()=>{const html=fs.readFileSync(file,'utf8');for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){if(/\bsrc\s*=/.test(m[1])||/\btype\s*=\s*["'](?:application\/json|application\/ld\+json|importmap)/i.test(m[1]))continue;if(/\btype\s*=\s*["']module/i.test(m[1]))continue;new vm.Script(m[2],{filename:file});}});
