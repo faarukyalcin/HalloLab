@@ -1,0 +1,3 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{diagnose}=require('../maya-diagnosis.js');
+test('one error or insufficient independent evidence does not trigger diagnosis',()=>assert.deepEqual(diagnose([{nodeId:'de:a1-articles',independent:1,recentIndependentWrong:1},{nodeId:'de:a1-present',independent:8,recentIndependentWrong:1}]),[]));
+test('repeated independent errors produce a bounded topic hypothesis',()=>{const r=diagnose([{nodeId:'de:a1-articles',topic:'Artikel',independent:5,recentIndependentWrong:3,independentAccuracy:40}]);assert.equal(r[0].category,'article');assert.equal(r[0].confidence,'hypothesis');assert.equal(r[0].recentWrong,3)});

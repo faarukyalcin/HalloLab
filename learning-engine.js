@@ -39,7 +39,7 @@ function createEngine(store,clock=()=>Date.now(),language='de'){
     const recent=t.recent.length?t.recent.reduce((a,b)=>a+b,0)/t.recent.length:0;
     const independentRecent=Array.isArray(t.independentRecent)&&t.independentRecent.length?t.independentRecent.reduce((a,b)=>a+b,0)/t.independentRecent.length:recent;
     const status=t.independent>=5&&t.days.length>=2&&t.streak>=3&&independentAccuracy>=80&&independentRecent>=.8?'pekişti':t.total<3?'ölçülüyor':recent<.6?'zorlanıyor':'gelişiyor';
-    return {id,nodeId:t.nodeId||null,language:t.language||language,topic:t.topic,level:t.level,skill:t.skill,accuracy,independentAccuracy,total:t.total,independent:t.independent,status,dueAt:t.dueAt,due:!!t.dueAt&&t.dueAt<=now,lastAt:t.lastAt};
+    return {id,nodeId:t.nodeId||null,language:t.language||language,topic:t.topic,level:t.level,skill:t.skill,accuracy,independentAccuracy,total:t.total,independent:t.independent,recentIndependentWrong:Array.isArray(t.independentRecent)?t.independentRecent.filter(v=>v===0).length:0,status,dueAt:t.dueAt,due:!!t.dueAt&&t.dueAt<=now,lastAt:t.lastAt};
   }).filter(x=>!level||x.level===level);
   const priority=all.filter(x=>x.due||x.status==='zorlanıyor').sort((a,b)=>Number(b.due)-Number(a.due)||a.accuracy-b.accuracy||a.dueAt-b.dueAt);
   return {topics:all.sort((a,b)=>b.lastAt-a.lastAt),priority:priority.slice(0,8),next:priority[0]||null,observations:all.reduce((n,t)=>n+t.total,0)};
