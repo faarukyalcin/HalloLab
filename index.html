@@ -1450,7 +1450,7 @@ function finishExam(button){
 
 render();
 requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.notifyStartupReady?.()));
-</script><script src="./learning-engine.js?v=engine-3"></script><script src="./maya-insights.js?v=3"></script><script src="./curriculum-engine.js?v=engine-3"></script><script src="./gemini-web.js?v=intelligence-4"></script><script>(() => {
+</script><script src="./learning-engine.js?v=engine-3"></script><script src="./maya-insights.js?v=3"></script><script src="./maya-foundations.js?v=1"></script><script src="./curriculum-engine.js?v=engine-3"></script><script src="./gemini-web.js?v=intelligence-4"></script><script>(() => {
   const desk = window.deutschaiDesktop || window.deutschaiWeb;
   if (!desk) {console.error('Maya öğrenme bağlantısı yüklenemedi.');return;}
   const profileKey = 'deutschai-ai-profile-v1';
@@ -1605,7 +1605,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
     // Only grammar/reading MCQ lessons currently yield independent evidence.
     // Other skills are presented as training, not certified competence.
     engineFocus=d;plannedStudy=null;reviewFocus=null;
-    const route=d.skill==='grammar'?'lessons':d.route;
+    const route=['grammar','vocabulary'].includes(d.skill)?'lessons':d.route;
     if(page!==route)setPage(route);else render();
     if(!adaptiveBusy)void window.deutschaiGenerateAdaptiveContent(route,true);
     return true;
@@ -1885,7 +1885,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   const lessonKinds=['lessons','grammar'];
   function recordLearning(kind,batch,q,index,ok,assisted=false){
     if(!batch||!q)return;
-    learningEngine?.record({id:batch.at+'|'+kind+'|'+index,topic:batch.curriculum?.topic||q.topic||batch.content?.topic||batch.content?.title||q.skill||kind,skill:batch.curriculum?.skill||q.skill||(lessonKinds.includes(kind)?'grammar':kind),nodeId:batch.curriculum?.nodeId,level:batch.curriculum?.level||placement?.level||profile.level||state.level,correct:!!ok,assisted:assisted||['listening','writing','speaking','vocabulary'].includes(batch.curriculum?.skill)});
+    learningEngine?.record({id:batch.at+'|'+kind+'|'+index,topic:batch.curriculum?.topic||q.topic||batch.content?.topic||batch.content?.title||q.skill||kind,skill:batch.curriculum?.skill||q.skill||(lessonKinds.includes(kind)?'grammar':kind),nodeId:batch.curriculum?.nodeId,level:batch.curriculum?.level||placement?.level||profile.level||state.level,correct:!!ok,assisted:assisted||['listening','writing','speaking'].includes(batch.curriculum?.skill)});
   }
   function masteryMarkup(){
     const m=window.deutschaiMasterySummary(),goal=window.deutschaiGetLearningGoal?.();
@@ -2039,7 +2039,8 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   window.deutschaiGenerateAdaptiveContent=async(kind,automatic=false)=>{if(!adaptiveKinds.includes(kind)||adaptiveBusy)return;const root=document.querySelector('#adaptive-ai-root');if(!root||root.dataset.kind!==kind)return;adaptiveBusy=true;adaptiveBusyKind=kind;delete adaptiveErrors[kind];const old=adaptiveData();root.innerHTML=adaptiveMarkup(kind,null);const loading=root.querySelector('.adaptive-loading');if(loading)loading.textContent=kind==='words'?'Yeni kelime kartları hazırlanıyor…':'Maya yeni konu, örnek ve soruları hazırlıyor…';const button=root.querySelector('.adaptive-ai-head .btn');if(button){button.disabled=true;button.textContent='Seviyene göre hazırlanıyor…';}const seen=old.seen?.[kind]||[];const topic=[...new Set([...(window.deutschaiMasterySummary?.().priority||[]).map(x=>x.topic),...(profile.focusAreas||placement?.focusAreas||[])])].slice(0,12).join(', ')||'son yanlışlar';const excluded=seen.slice(-35).join(' | ');const prompts={lessons:'lesson',grammar:'lesson',practice:'lesson',exam:'exam',writing:'lesson'};const requestText={writing:'4 hazırlık sorusu, title, writingPrompt, speakingPrompt. Yazma ve konuşma görevi Almanca olsun.',lessons:'Tek konu: title, topic, explanation (Türkçe), examples:[{de,tr}] (3-4 yeni örnek), questions (6).',grammar:'Tek gramer konusu: title, topic, explanation (Türkçe), examples:[{de,tr}] (3-4 yeni örnek), questions (6).',practice:'10 yeni karma alıştırma: title, questions; varsa passage.',exam:'10 özgün çoktan seçmeli deneme sorusu: title, disclaimer, questions; varsa readingText. Öğrencinin gerçek sınav hedefini kullan, hedef yoksa genel Almanca. Resmi soru kopyalama.'};try{
  let content,fresh;
  const selectedNode=engineFocus;
- if(kind==='words'){
+ const curated=kind==='lessons'&&selectedNode?.mode==='teach'&&!window.deutschaiMasterySummary().topics.some(t=>t.nodeId===selectedNode.nodeId)&&old.latest?.lessons?.curriculum?.nodeId!==selectedNode.nodeId?window.MayaFoundations.get(selectedNode.nodeId):null;
+ if(curated){content=curated;fresh=curated.questions;}else if(kind==='words'){
    content=await nextVocabularyDeck(old,seen);
    fresh=content.vocabulary;
  }else{
@@ -2425,7 +2426,9 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
     else if (page === 'ai') { document.body.classList.remove('welcome-mode'); if (liveActive || liveConnecting) liveRelease(); teacherPage(); }
     else { document.body.classList.remove('welcome-mode'); if (liveActive || liveConnecting) liveRelease(); if(adaptiveKinds.includes(page)){exclusiveStudy(page,{lessons:'Dersler',words:'Kelime kartları',grammar:'Gramer',practice:'Alıştırmalar',exam:'Deneme sınavı',writing:'Yazma & konuşma'}[page]);}else if(page==='progress'){progress();document.querySelector('#view')?.insertAdjacentHTML('beforeend',vocabFirstSetting()+vocabReviewPanel());mayaExtraLearningPanels();}else baseRender(); }
   };
-  async function ensureDailyPlan(force = false) {
+  let pendingDailyPlan=null;
+  function ensureDailyPlan(force=false){if(pendingDailyPlan)return pendingDailyPlan;pendingDailyPlan=buildDailyPlan(force).finally(()=>{pendingDailyPlan=null});return pendingDailyPlan;}
+  async function buildDailyPlan(force = false) {
     if ((!placement && profile.learningPath!=='zero') || !profile.onboardingComplete || (!force && dailyPack?.date === localDate() && dailyPack?.content?.source !== 'local-fallback')) return;
     const text='Bugünün tarihi '+localDate()+'. Öğrencinin seviye, günlük süre, son cevap ve yanlışlarına göre kişisel hedefe uygun Almanca programını hazırla. Goethe yalnız öğrencinin hedefiyse kullanılmalı. Okuma, yazma, konuşma ve gramer görevleri koy; toplam süre hedefini aşma.';
     const answer=await requestDailyPlan(text);const schedule=Array.isArray(answer.schedule)?answer.schedule:[],target=Number(profile.dailyMinutes)||30,total=schedule.reduce((sum,item)=>sum+Math.max(0,Number(item.minutes)||0),0);
