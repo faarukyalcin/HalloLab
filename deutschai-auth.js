@@ -592,7 +592,34 @@
             hide.onclick=async()=>{hide.disabled=true;try{await request('/admin/founder/visibility',{method:'PUT',body:JSON.stringify({hidden:!data.founderHidden})});await load();showTab('accounts')}catch(err){alert(err.message);hide.disabled=false}};
             actions.append(hide);
           }
-          if(data.accountManagement){
+          if(data.isRootFounder===true&&data.rootSecurity===true){
+            const security=document.createElement('button');security.type='button';security.textContent='Hesap güvenliği';
+            security.onclick=async()=>{
+              security.disabled=true;
+              try{
+                const info=await request('/admin/users/security?userId='+encodeURIComponent(u.id));
+                const dialog=document.createElement('dialog');dialog.className='da-admin-action-dialog';
+                const heading=document.createElement('h2');heading.textContent='@'+u.username+' · Hesap güvenliği';
+                const summary=document.createElement('p');summary.textContent='Durum: '+(info.suspended?'Askıda':'Aktif')+' · Açık oturum: '+info.activeSessions+' · Son etkinlik: '+(info.lastSeen?new Date(info.lastSeen*1000).toLocaleString('tr-TR'):'Kayıt yok');
+                const status=document.createElement('p');status.setAttribute('role','status');
+                const row=document.createElement('div');row.className='da-admin-actions';
+                const close=document.createElement('button');close.type='button';close.textContent='Kapat';close.onclick=()=>dialog.close();row.append(close);
+                if(!info.protected){
+                  for(const [action,label] of [[info.suspended?'restore':'suspend',info.suspended?'Hesabı yeniden aç':'Hesabı askıya al'],['revoke','Tüm oturumları kapat']]){
+                    const btn=document.createElement('button');btn.type='button';btn.textContent=label;
+                    btn.onclick=async()=>{
+                      if(!confirm('@'+u.username+' · '+label+'?'))return;
+                      for(const b of row.querySelectorAll('button'))b.disabled=true;
+                      try{await request('/admin/users/security',{method:'PUT',body:JSON.stringify({userId:u.id,action})});dialog.close();await load();showTab('accounts');accountStatus.textContent='Hesap güvenliği güncellendi.'}
+                      catch(err){status.textContent=err.message;for(const b of row.querySelectorAll('button'))b.disabled=false}
+                    };row.append(btn);
+                  }
+                }
+                dialog.append(heading,summary,status,row);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+              }catch(err){accountStatus.textContent=err.message}finally{security.disabled=false}
+            };actions.append(security);
+          }
+          if(data.accountManagement&&data.isRootFounder===true){
             if(u.role==='user'){
               const reset=document.createElement('button');reset.type='button';reset.textContent='Parolayı sıfırla';
               reset.onclick=()=>accountAction(u,'password');actions.append(reset);
