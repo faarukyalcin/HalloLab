@@ -1006,7 +1006,7 @@ function applyTheme(){
 window.deutschaiApplyTheme=applyTheme;
 function toggleTheme(){state.theme=isDarkTheme()?baseTheme():(state.theme==='light'?'dark':state.theme+'-dark');save();render()}
 function planSteps(){const d=Number(state.daily)||20;return d<=10?['3 dk kelime tekrarı','4 dk ders','3 dk alıştırma']:d<=20?['5 dk kelime tekrarı','10 dk ders','5 dk alıştırma']:['7 dk kelime tekrarı','15 dk ders','8 dk alıştırma']}
-function dailyWords(){const ids=vocabIds(), due=ids.filter(cardDue);return (due.length?due:ids).slice(0,3).map(i=>({i,w:DATA.vocabulary[i]}));}
+function dailyWords(){const ids=vocabIds(), due=ids.filter(cardDue);due.sort((a,b)=>(state.adaptiveReview?.[mayaReviewKey(a)]?.due||0)-(state.adaptiveReview?.[mayaReviewKey(b)]?.due||0));return (due.length?due:ids).slice(0,3).map(i=>({i,w:DATA.vocabulary[i]}));}
 function reviewBox(label='Günün kelime tekrarı'){const ws=dailyWords();return `<section class="card"><div class="section-title"><div><h2>${label}</h2><small class="muted">Ders başında ve sonunda kısa tekrar.</small></div><button class="btn ghost" onclick="setPage('words')">Tüm kelimeler →</button></div><div class="tiles">${ws.map(x=>`<button class="tile" onclick="this.querySelector('small').textContent='${escapeHtml(x.w.tr)}'+' · '+('${escapeHtml(x.w.example_de||'')}')"><span>${escapeHtml(x.w.article||'Aa')}</span><b>${escapeHtml(x.w.de)}</b><small>${escapeHtml(x.w.category||'')}</small></button>`).join('')}</div></section>`}
 let currentLessonId;
 function openLesson(id){restoreOverviewTools();currentLessonId=id;trackTime();lastStudyInput=performance.now();const l=DATA.lessons.find(x=>x.id===id);if(!l)return;page='lesson';renderNav();const examples=(l.examples||[]).map(e=>`<div class="example"><b>${escapeHtml(e.de)}</b><span>${escapeHtml(e.tr)}</span></div>`).join('');document.querySelector('#view').innerHTML=`<header class="top"><div><div class="eyebrow">${l.level} · DERS</div><h1>${escapeHtml(l.title)}</h1></div><button class="btn ghost" onclick="setPage('lessons')">← Derslere dön</button></header>${reviewBox('Ders başı · kelime ısınması')}<article class="card lesson"><h3>Konu özeti</h3><p>${escapeHtml(l.intro_tr||'')}</p>${l.points?.length?`<ul>${l.points.map(p=>`<li>${escapeHtml(p)}</li>`).join('')}</ul>`:''}<h3>Örnekler</h3>${examples}<div class="study-shortcuts"><button class="btn ghost" onclick="showLessonPractice('${id}')">Ders alıştırmaları</button><button class="btn" onclick="completeLesson('${id}')">Dersi tamamla</button></div><div id="lesson-practice"></div></article>`}
@@ -1174,7 +1174,18 @@ state.studyDays ??= {};
 state.reviewQuestions ??= [];
 addCurriculum();
 const vocabIds = () => DATA.vocabulary.map((word,index)=>({word,index})).filter(({word})=>word.level===state.level).map(({index})=>index);
-const cardDue = index => !state.learned[index] || Date.now()-state.learned[index]>=REPEAT_AFTER || state.wrongWords.includes(index);
+// Adaptive spaced repetition, preserving legacy progress.
+function mayaReviewKey(index){const w=DATA.vocabulary[index];return JSON.stringify(['de',w?.article||'',w?.de||'',w?.tr||'']);}
+function mayaReviewRecord(index,ok,now=Date.now()){
+  const cards=state.adaptiveReview||(state.adaptiveReview={});
+  const key=mayaReviewKey(index),old=cards[key]||{};
+  const days=ok?Math.min(180,Math.max(1,Math.round((Number(old.days)||0)*2.1))):0;
+  cards[key]={days,due:now+(ok?days*86400000:600000),reviews:(Number(old.reviews)||0)+1,lapses:(Number(old.lapses)||0)+(ok?0:1)};
+}
+const cardDue = index => {
+  const card=state.adaptiveReview?.[mayaReviewKey(index)];
+  return card&&Number.isFinite(card.due)?Date.now()>=card.due:(!state.learned[index] || Date.now()-state.learned[index]>=REPEAT_AFTER || state.wrongWords.includes(index));
+};
 function studyKey(offset=0, date=new Date()) {
   const day = new Date(date);
   day.setDate(day.getDate()+offset);
@@ -1339,11 +1350,13 @@ function wordAnswer(index,button,value){
   showAnswer(box,button,correct,ok);
   if(ok){state.learned[index]=Date.now();state.wrongWords=state.wrongWords.filter(i=>i!==index);awardStudy('word:'+index,3);}
   else { if(!state.wrongWords.includes(index))state.wrongWords.push(index); awardStudy('word-attempt:'+index,0); }
+  mayaReviewRecord(index,ok);
   state.attempts.push({ok,word:true,at:Date.now()});
   document.querySelector('#word-feedback').textContent=ok?'Doğru. Kelime hazinene eklendi.':'Doğru cevap: '+correct+'. Tekrar sırasına eklendi.';
   save();
 }
 function markWord(index){
+  mayaReviewRecord(index,true);
   state.learned[index]=Date.now();
   state.wrongWords=state.wrongWords.filter(i=>i!==index);
   awardStudy('word:'+index,3);save();
