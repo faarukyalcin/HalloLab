@@ -36,7 +36,7 @@ async function currentUser(req,env) {
  const hash = await sha(token);
  return env.DB.prepare(`SELECT u.id,u.username,u.first_name,u.last_name,u.email,u.role,
  s.token_hash FROM sessions s JOIN users u ON u.id=s.user_id
- WHERE s.token_hash=? AND s.expires_at>?`).bind(hash,now()).first();
+ WHERE s.token_hash=? AND s.expires_at>? AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key='account_suspended:'||u.id)`).bind(hash,now()).first();
 }
 function safeUser(u){return {id:u.id,username:u.username,firstName:u.first_name,lastName:u.last_name,email:u.email,role:u.role};}
 async function logLogin(env,userId){
@@ -48,7 +48,7 @@ async function logLogin(env,userId){
 async function loginUser(env,u) {
  const token = rand(36);
  const issued=await env.DB.prepare(`INSERT INTO sessions(token_hash,user_id,expires_at,created_at)
-  SELECT ?,id,?,? FROM users WHERE id=? AND password_hash=?`)
+  SELECT ?,id,?,? FROM users WHERE id=? AND password_hash=? AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key='account_suspended:'||users.id)`)
   .bind(await sha(token),now()+7*86400,now(),u.id,u.password_hash).run();
  if(!issued.meta?.changes)return error('Kullanıcı adı veya şifre yanlış',401);
  await logLogin(env,u.id);
@@ -116,6 +116,7 @@ async function main(req,env){
   }
   const u=await env.DB.prepare('SELECT * FROM users WHERE username=? COLLATE NOCASE').bind(username).first();
   if(!u||!p||await passwordHash(p,u.password_salt,env)!==u.password_hash)return error('Kullanıcı adı veya şifre yanlış',401);
+  if(await env.DB.prepare("SELECT key FROM app_settings WHERE key=?").bind('account_suspended:'+u.id).first())return error('Hesap askıya alınmış',403);
   const result=await loginUser(env,u);
   if(result.ok)await env.DB.prepare('DELETE FROM login_attempts WHERE key=?').bind(await sha(loginKey)).run();
   return result;
@@ -279,6 +280,30 @@ async function main(req,env){
     ]);
     return answer({ok:true,role:'admin'});
    }
+  if(route==='/admin/users/security'&&['GET','PUT'].includes(req.method)){
+   if(!isRootFounder)return error('Yalnızca ana kurucu kullanabilir',403);
+   const x=req.method==='GET'?{userId:url.searchParams.get('userId')}:await body(req);
+   const id=String(x.userId||'');
+   if(!/^[a-f0-9-]{36}$/i.test(id))return error('Geçersiz hesap');
+   const target=await env.DB.prepare('SELECT id,username FROM users WHERE id=?').bind(id).first();
+   if(!target)return error('Hesap bulunamadı',404);
+   const key='account_suspended:'+id;
+   if(req.method==='GET'){
+    const suspended=!!(await env.DB.prepare('SELECT key FROM app_settings WHERE key=?').bind(key).first());
+    const sessions=await env.DB.prepare('SELECT COUNT(*) AS count FROM sessions WHERE user_id=? AND expires_at>?').bind(id,now()).first();
+    const last=await env.DB.prepare('SELECT MAX(last_seen_at) AS lastSeen FROM activity_days WHERE user_id=?').bind(id).first();
+    return answer({suspended,activeSessions:sessions?.count||0,lastSeen:last?.lastSeen||null,protected:founderIds.has(id)||id===user.id});
+   }
+   if(founderIds.has(id)||id===user.id)return error('Kurucu hesabı korunuyor',403);
+   if(!['suspend','restore','revoke'].includes(x.action))return error('Geçersiz işlem');
+   const guard="EXISTS (SELECT 1 FROM app_settings WHERE key='founder_user_id' AND value=?) AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key='founder_root_inactive') AND NOT EXISTS (SELECT 1 FROM app_settings WHERE (key='founder_user_id' OR key LIKE 'founder_member:%') AND value=?)";
+   const statements=[];
+   if(x.action==='suspend')statements.push(env.DB.prepare("INSERT INTO app_settings(key,value,updated_at) SELECT ?,'1',? WHERE "+guard+" ON CONFLICT(key) DO UPDATE SET value='1',updated_at=excluded.updated_at").bind(key,now(),user.id,id));
+   if(x.action==='restore')statements.push(env.DB.prepare('DELETE FROM app_settings WHERE key=? AND '+guard).bind(key,user.id,id));
+   if(x.action!=='restore')statements.push(env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND '+guard).bind(id,user.id,id));
+   await env.DB.batch(statements);
+   return answer({ok:true});
+  }
   if(route==='/admin/users'&&req.method==='GET'){
    // Never expose password hashes, salts, session tokens or API secrets.
    const rows=await env.DB.prepare("SELECT id,username,first_name,last_name,email,role,created_at FROM users ORDER BY created_at DESC LIMIT 500").all();
@@ -297,7 +322,7 @@ async function main(req,env){
    return answer({users:rows.results.map(u=>{
     const v=stats.get(u.id)||{};
     return {...safeUser(u),photo:photos.get(u.id)||'',isFounder:activeFounder(u.id),isRootFounder:founder?.value===u.id&&!inactive,isProtectedFounder:founder?.value===u.id,createdAt:u.created_at,totalSeconds:v.total_seconds||0,last7Seconds:v.last7_seconds||0,visitedDays:v.visited_days||0,lastVisit:v.last_day||null};
-   }),total:count.count,accountManagement:true,isFounder,isRootFounder,founderHidden:isFounder&&!!(await env.DB.prepare('SELECT key FROM app_settings WHERE key=?').bind('founder_hidden:'+user.id).first())});
+   }),total:count.count,accountManagement:isRootFounder,rootSecurity:true,isFounder,isRootFounder,founderHidden:isFounder&&!!(await env.DB.prepare('SELECT key FROM app_settings WHERE key=?').bind('founder_hidden:'+user.id).first())});
   }
   if(route==='/admin/users/badges'){
    const x=req.method==='GET'?{userId:url.searchParams.get('userId')}:await body(req),id=String(x.userId||'');
@@ -349,6 +374,7 @@ async function main(req,env){
    return answer({ok:true,role});
   }
   if(route==='/admin/users'&&req.method==='DELETE'){
+   if(!isRootFounder)return error('Yalnızca ana kurucu hesap silebilir',403);
    const x=await body(req),id=String(x.userId||'');
    if(!/^[a-f0-9-]{36}$/i.test(id))return error('Geçersiz hesap');
    if(id===user.id)return error('Kendi hesabını bu panelden silemezsin',403);
@@ -363,6 +389,7 @@ async function main(req,env){
    return answer({ok:true});
   }
   if(route==='/admin/users/password'&&req.method==='PUT'){
+   if(!isRootFounder)return error('Yalnızca ana kurucu parola sıfırlayabilir',403);
    const x=await body(req),id=String(x.userId||''),password=x.password;
    if(!/^[a-f0-9-]{36}$/i.test(id)||typeof password!=='string'||password.length<10||password.length>128)return error('Geçerli hesap ve 10–128 karakterlik parola gerekli');
    const target=await env.DB.prepare('SELECT role FROM users WHERE id=?').bind(id).first();
