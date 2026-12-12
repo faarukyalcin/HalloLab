@@ -1,0 +1,19 @@
+name: Maya Global contract checks
+on:
+  push:
+    branches: [maya-global]
+  pull_request:
+    paths:
+      - 'maya-global/**'
+      - '.github/workflows/maya-global-checks.yml'
+permissions:
+  contents: read
+jobs:
+  language-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node maya-global/language-core.test.cjs

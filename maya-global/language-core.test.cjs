@@ -1,0 +1,36 @@
+/* Run: node maya-global/language-core.test.cjs */
+const core=require('./language-core.cjs');
+const runTests=function runTests(core){
+  let count=0;
+  const check=(name,fn)=>{if(!fn())throw Error("FAIL: "+name);count++;};
+  const rejects=fn=>{try{fn();return false}catch{return true}};
+  const p=core.legacyGermanProfile();
+  const japanese=core.validateProfile({...p,targetLanguage:"ja",level:"pre-A1"});
+  const course={id:"tr~ja",curriculumApproved:true,contentApproved:true,localeApproved:true,integrationApproved:true};
+  check("legacy default",()=>p.targetLanguage==="de"&&p.uiLanguage==="tr"&&p.explanationLanguage==="tr");
+  check("existing level preserved",()=>core.legacyGermanProfile("B2").level==="B2");
+  check("canonical locale",()=>core.canonicalTag("zh-hans")==="zh-Hans");
+  check("invalid locale",()=>rejects(()=>core.canonicalTag("a_b")));
+  check("unsupported locale",()=>rejects(()=>core.getLanguage("zz")));
+  check("prototype names denied",()=>rejects(()=>core.getLanguage("constructor")));
+  check("Arabic rtl",()=>core.getLanguage("ar").direction==="rtl");
+  check("Persian rtl",()=>core.getLanguage("fa").direction==="rtl");
+  check("German ltr",()=>core.getLanguage("de").direction==="ltr");
+  check("Chinese scripts separate",()=>core.progressKey("zh-Hans")!==core.progressKey("zh-Hant"));
+  check("target progress isolated",()=>core.progressKey("ja")!==core.progressKey("de"));
+  check("ledger isolated",()=>core.teachingLedgerKey("ja")!==core.teachingLedgerKey("de"));
+  check("course pair direction",()=>core.courseId("en","de")!==core.courseId("de","en"));
+  check("same explanation and target rejected",()=>rejects(()=>core.validateProfile({...p,explanationLanguage:"de"})));
+  check("invalid level rejected",()=>rejects(()=>core.validateProfile({...p,level:"D1"})));
+  check("invalid goal rejected",()=>rejects(()=>core.validateProfile({...p,goal:"random"})));
+  check("beginner route",()=>japanese.level==="pre-A1");
+  check("default closed",()=>!core.globalCourseAvailable(japanese));
+  check("incomplete approval denied",()=>!core.globalCourseAvailable(japanese,[{...course,contentApproved:false}]));
+  check("wrong pair denied",()=>!core.globalCourseAvailable(japanese,[{...course,id:"en~ja"}]));
+  check("explicit complete approval",()=>core.globalCourseAvailable(japanese,[course]));
+  check("all catalog rows pending global review",()=>Object.values(core.languages).every(l=>!l.globalReady));
+  check("immutable catalog",()=>Object.isFrozen(core.languages)&&Object.isFrozen(core.languages.de));
+  check("no UI language change to progress ID",()=>core.progressKey(core.validateProfile({...japanese,uiLanguage:"en"}).targetLanguage)===core.progressKey("ja"));
+  return count;
+};
+console.log('Maya Global language contract: '+runTests(core)+' checks passed');
