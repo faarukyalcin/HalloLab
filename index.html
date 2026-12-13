@@ -783,6 +783,29 @@ studyView.before(studyFrame);
 const studyNavigation=studyFrame.querySelector('.maya-study-navigation');
 const studyToolbar=studyFrame.querySelector('.maya-toolbar');
 const studyTitle=studyFrame.querySelector('#maya-study-title');
+// The mobile dock lives outside the replaceable page and its animation layer.
+const persistentDockHost=document.createElement('div');
+persistentDockHost.className='maya-study-frame maya-persistent-dock';
+document.body.appendChild(persistentDockHost);
+let persistentDockKey='';
+function syncPersistentDock(active,shortcuts){
+  const key=shortcuts.join('|');
+  if(key!==persistentDockKey){
+    persistentDockHost.innerHTML=window.MayaOverview.navigation({esc:escapeHtml,icon:navIcon,navItems,shortcuts,active}).dock;
+    persistentDockKey=key;
+  }
+  for(const button of persistentDockHost.querySelectorAll('[data-maya-route]')){
+    if(button.dataset.mayaRoute===active)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
+  persistentDockHost.querySelector('[data-maya-menu]')?.toggleAttribute('data-current',active!=='live'&&!shortcuts.includes(active));
+}
+persistentDockHost.addEventListener('click',event=>{
+  const trigger=event.target.closest('[data-maya-menu],[data-maya-route]');
+  if(!trigger)return;
+  if(trigger.hasAttribute('data-maya-menu'))toggleMobileMore();
+  else setPage(trigger.dataset.mayaRoute);
+});
 function openOverviewSearch(){
   const input=document.getElementById('hl-search-input');
   if(!input)return;
@@ -856,6 +879,7 @@ function renderNav() {
   const focused = document.activeElement;
   const active = page === 'welcome' ? 'home' : ['lesson','lesson-end'].includes(page) ? 'lessons' : page;
   const shortcuts=mobileShortcuts();
+  syncPersistentDock(active,shortcuts);
   const structureKey=state.theme+'|'+shortcuts.join(',');
   const navKey=active+'|'+structureKey;
   if(nav.dataset.renderKey===navKey)return;
@@ -2402,4 +2426,12 @@ html body .app.study-app .main :is(.card,.stat,.adaptive-ai-panel,.placement-car
 body :is(.maya-overview,.maya-study-frame,.study-app,.mobile-more-menu) :is(button,[role=button]){transition-property:transform,opacity,background-color,color,border-color!important;transition-duration:120ms!important;transition-timing-function:ease-out!important;touch-action:manipulation}
 @media(pointer:coarse){body :is(.maya-overview,.maya-study-frame,.study-app,.mobile-more-menu) button:not(:disabled):active{opacity:.82}}
 @media(prefers-reduced-motion:reduce){body :is(.maya-overview,.maya-study-frame,.study-app,.mobile-more-menu) :is(button,[role=button]){transition:none!important}}
+</style><style id="maya-persistent-mobile-dock-v1">
+body > .maya-persistent-dock{display:none}
+@media(max-width:999px){
+  body:has(.app.study-app > #view > .maya-overview) > .maya-persistent-dock,
+  body:has(.app.study-app > .maya-study-frame:not([hidden])) > .maya-persistent-dock{display:contents}
+  body .app.study-app :is(.maya-overview,.maya-study-frame) .maya-dock{display:none!important}
+  body > .maya-persistent-dock .maya-dock{animation:none!important;transition:none!important;z-index:30}
+}
 </style></body></html>
