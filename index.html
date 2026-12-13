@@ -735,7 +735,7 @@ if('scrollRestoration' in history)history.scrollRestoration='manual';
 function resetStudyScroll(){
  const root=document.scrollingElement;
  if(root)root.scrollTop=0;
- window.scrollTo({top:0,left:0,behavior:'instant'});
+ if(window.scrollX||window.scrollY)window.scrollTo({top:0,left:0,behavior:'instant'});
  const view=document.getElementById('view');if(view)view.scrollTop=0;
 }
 window.deutschaiResetStudyScroll=resetStudyScroll;
@@ -748,8 +748,10 @@ function setPage(p){
   if (p === 'community') { if(window.DeutschAI?.ready)window.DeutschAI.openCommunity();else hlNotice('Topluluğu açmak için hesabına giriş yap veya bağlantını kontrol et.');return; }
   if (p === 'live' && window.DeutschAI?.ready) { try { const result=window.DeutschAI.openFelkan(); if(result&&typeof result.catch==='function')result.catch(()=>hlNotice('Maya bağlantısı kurulamadı. Tekrar dene.')); } catch(error){hlNotice('Maya açılamadı. Tekrar dene.');} return; }
 
+  const next=p==='ai'?'live':p;
+  if(next===page)return;
   trackTime();
-  page=p==='ai'?'live':p;
+  page=next;
   renderNav();
   render();
   resetStudyScroll();
@@ -854,9 +856,18 @@ function renderNav() {
   const focused = document.activeElement;
   const active = page === 'welcome' ? 'home' : ['lesson','lesson-end'].includes(page) ? 'lessons' : page;
   const shortcuts=mobileShortcuts();
-  const navKey=active+'|'+state.theme+'|'+shortcuts.join(',');
+  const structureKey=state.theme+'|'+shortcuts.join(',');
+  const navKey=active+'|'+structureKey;
   if(nav.dataset.renderKey===navKey)return;
+  if(nav.dataset.renderKey&&nav.dataset.structureKey===structureKey){
+    for(const button of document.querySelectorAll('#nav [data-page],#mobile-more-menu [data-page]')){
+      if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    }
+    nav.dataset.renderKey=navKey;
+    return;
+  }
   nav.dataset.renderKey=navKey;
+  nav.dataset.structureKey=structureKey;
   const route = ([id, , name]) => {
     const label = { home: 'Ana sayfa', words: 'Kelimeler', practice: 'Pratik', live: 'Maya' }[id] || name;
     return `<button type="button" data-page="${id}" ${id==='live'?'class="mobile-felcan-route" aria-label="Maya ile konuş"':''} ${active === id ? 'aria-current="page"' : ''} onclick="setPage('${id}')"><span class="study-icon" aria-hidden="true">${navIcon({live:'mic',lessons:'book'}[id]||id)}</span><span class="study-route-label">${label}</span></button>`;
@@ -961,22 +972,11 @@ function queueStudyEntrance(){
   studyEntranceFrame=requestAnimationFrame(()=>{
     const view=document.getElementById('view');
     if(!view||reduceStudyMotion.matches||typeof view.animate!=='function')return;
-    const dashboard=view.querySelector('.hl-dashboard');
-    const panels=dashboard
-      ? dashboard.querySelectorAll(':scope > :is(.hl-search, .hl-banner, .hl-metrics), :scope > :is(.hl-study, .hl-extra) > section')
-      : view.children;
-    const sections=Array.from(panels)
-      .filter(element=>!element.hidden&&!element.matches('.top[hidden],script,style')&&element.getClientRects().length)
-      .slice(0,7);
-    studyEntrances=sections.map((element,index)=>element.animate(
-      [{opacity:.45,transform:'translateY(13px) scale(.987)'},{opacity:1,transform:'none'}],
-      {duration:290,delay:Math.min(index,5)*24,easing:'cubic-bezier(.19,.72,.25,1)',fill:'backwards'}
-    ));
-    const icon=document.querySelector('#nav [aria-current="page"] .study-icon');
-    if(icon)studyEntrances.push(icon.animate(
-      [{transform:'scale(.88)'},{transform:'scale(1.13)',offset:.55},{transform:'none'}],
-      {duration:260,easing:'ease-out'}
-    ));
+    // One compositor-friendly transition instead of multiple glass panel animations.
+    studyEntrances=[view.animate(
+      [{opacity:.84},{opacity:1}],
+      {duration:160,easing:'cubic-bezier(.2,.65,.3,1)'}
+    )];
   });
 }
 reduceStudyMotion.addEventListener('change',event=>{
@@ -2397,4 +2397,9 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>window.deutschaiDesktop?.not
   };
   render();
 })();
-</script><script src="./learning-features.js"></script></body></html>
+</script><script src="./learning-features.js"></script><style id="maya-performance-v1">
+html body .app.study-app .main :is(.card,.stat,.adaptive-ai-panel,.placement-card,.da-personal,.assistant-program-column,.assistant-progress-column,.assistant-extra,.assistant-assessment,.learning-overview .card):not(.study-next){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body :is(.maya-overview,.maya-study-frame,.study-app,.mobile-more-menu) :is(button,[role=button]){transition-property:transform,opacity,background-color,color,border-color!important;transition-duration:120ms!important;transition-timing-function:ease-out!important;touch-action:manipulation}
+@media(pointer:coarse){body :is(.maya-overview,.maya-study-frame,.study-app,.mobile-more-menu) button:not(:disabled):active{opacity:.82}}
+@media(prefers-reduced-motion:reduce){body :is(.maya-overview,.maya-study-frame,.study-app,.mobile-more-menu) :is(button,[role=button]){transition:none!important}}
+</style></body></html>
