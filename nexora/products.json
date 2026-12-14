@@ -1,0 +1,55 @@
+{
+  "brand": "Nexora AI",
+  "version": 1,
+  "products": [
+    {
+      "id": "learn",
+      "name": "Nexora Learn",
+      "upstream": "https://github.com/faarukyalcin/HalloLab",
+      "status": "legacy-preview"
+    },
+    {
+      "id": "voice",
+      "name": "Nexora Voice",
+      "upstream": "https://github.com/VoiceStudio-Labs/VoiceStudio",
+      "license": "AGPL-3.0",
+      "status": "pending",
+      "note": "Upstream has moved to debpalash/VoiceStudio; verify current license before importing."
+    },
+    {
+      "id": "notes",
+      "name": "Nexora Notes",
+      "upstream": "https://github.com/lynote-ai/local-ai-note-taker",
+      "license": "MIT",
+      "status": "pending"
+    },
+    {
+      "id": "business",
+      "name": "Nexora Business",
+      "upstream": "https://github.com/jasonc00person/fewchat",
+      "license": "MIT",
+      "status": "pending"
+    },
+    {
+      "id": "agent",
+      "name": "Nexora Agent",
+      "upstream": "https://github.com/xyc999-ai/go-bot",
+      "license": "MIT",
+      "status": "pending"
+    },
+    {
+      "id": "studio",
+      "name": "Nexora Studio",
+      "upstream": "https://github.com/iterative-computer/powermove",
+      "license": "AGPL-3.0",
+      "status": "pending"
+    },
+    {
+      "id": "workspace",
+      "name": "Nexora Workspace",
+      "upstream": "https://usetuff.com/",
+      "license": null,
+      "status": "license-review"
+    }
+  ]
+}
