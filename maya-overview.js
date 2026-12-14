@@ -45,7 +45,7 @@
           ${icon('search')}<input id="hl-search-input" type="search" placeholder="Ders veya kelime ara" autocomplete="off" aria-controls="hl-search-results" aria-expanded="false" role="combobox" aria-autocomplete="list">
           <div class="hl-search-results" hidden><div id="hl-search-results" role="listbox" aria-label="Arama sonuçları"></div><div class="hl-search-preview" hidden></div></div><span class="hl-visually-hidden" aria-live="polite" id="hl-search-status"></span>
         </form>
-        <div class="maya-toolbar"><span class="maya-tools-slot"></span></div>
+        <div class="maya-toolbar"><a href="./nexora/" aria-label="Nexora uygulamaları" title="Tüm uygulamalar" style="display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none;font-size:12px;white-space:nowrap;padding:8px;border-radius:12px;border:1px solid #ffffff24">Nexora</a><span class="maya-tools-slot"></span></div>
       </header>
       <div class="maya-desktop">
         <section class="maya-panel maya-spotlight" aria-labelledby="maya-spotlight-title">

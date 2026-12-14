@@ -1,0 +1,93 @@
+{
+  "brand": "Nexora AI",
+  "version": 3,
+  "products": [
+    {
+      "id": "learn",
+      "name": "Nexora Learn",
+      "upstream": "https://github.com/faarukyalcin/HalloLab",
+      "status": "legacy-preview",
+      "category": "Eğitim",
+      "description": "Kişisel dil eğitimi ve akıllı tekrarlar.",
+      "letter": "L",
+      "accent": "#7b8aff"
+    },
+    {
+      "id": "voice",
+      "name": "Nexora Voice",
+      "upstream": "https://github.com/debpalash/VoiceStudio",
+      "license": "AGPL-3.0",
+      "status": "pending",
+      "category": "Ses",
+      "description": "Seslendirme ve dublaj stüdyosu.",
+      "letter": "V",
+      "accent": "#bc8cff",
+      "revision": "a9855fc026b9344b87f33d2ed39dc3a520329451",
+      "preview": true
+    },
+    {
+      "id": "notes",
+      "name": "Nexora Notes",
+      "upstream": "https://github.com/lynote-ai/local-ai-note-taker",
+      "license": "MIT",
+      "status": "pending",
+      "category": "Notlar",
+      "description": "Toplantı kayıtları, transkripsiyon ve özetler.",
+      "letter": "N",
+      "accent": "#5ce0cc",
+      "revision": "d9e497a047286d07cba0bf1680d73c5513620332",
+      "preview": true
+    },
+    {
+      "id": "business",
+      "name": "Nexora Business",
+      "upstream": "https://github.com/jasonc00person/fewchat",
+      "license": "MIT",
+      "status": "pending",
+      "category": "İşletme",
+      "description": "Instagram mesaj ve müşteri iletişimi otomasyonu.",
+      "letter": "B",
+      "accent": "#6ac9ff",
+      "revision": "5633d16e00f4623196285f122b2b75dcc67820c8",
+      "preview": true
+    },
+    {
+      "id": "agent",
+      "name": "Nexora Agent",
+      "upstream": "https://github.com/xyc999-ai/go-bot",
+      "license": "MIT",
+      "status": "pending",
+      "category": "Otomasyon",
+      "description": "Kişisel yapay zekâ ajanları ve görevler.",
+      "letter": "A",
+      "accent": "#ffad75",
+      "revision": "c4c85302a78d84a7bed8a584d3511e0ac55297dc",
+      "preview": true
+    },
+    {
+      "id": "studio",
+      "name": "Nexora Studio",
+      "upstream": "https://github.com/iterative-computer/powermove",
+      "license": "AGPL-3.0",
+      "status": "pending",
+      "category": "Video",
+      "description": "Video düzenleme ve içerik üretimi.",
+      "letter": "S",
+      "accent": "#ff8aba",
+      "revision": "958d81682c54a21661a1858e60f4cb13e1c32c34",
+      "preview": true
+    },
+    {
+      "id": "workspace",
+      "name": "Nexora Workspace",
+      "upstream": "https://usetuff.com/",
+      "license": null,
+      "status": "license-review",
+      "category": "Çalışma alanı",
+      "description": "Ekip ve proje yönetimi.",
+      "letter": "W",
+      "accent": "#9cafff",
+      "preview": true
+    }
+  ]
+}
