@@ -39,6 +39,12 @@ test('word memory separates accounts and levels',()=>{
 test('practice metrics use explicit answer correctness, including incorrect answers with a correct-answer explanation',()=>{
   assert.deepEqual(core.practiceStats([{done:'1',correct:'true'},{done:'1',correct:'false',feedback:'Doğru cevap: der Hund'},{done:'0',correct:'true'}]),{total:3,completed:2,correct:1,wrong:1,percent:67,accuracy:50});
 });
+test('generated practice accepts valid answer formats but never treats an invalid answer as correct',()=>{
+  const options=['Hund','Katze','Haus','Buch'];
+  const questions=[{options,answerIndex:1},{options,answer:'C'},{options,answer:'buch'},{options,answer:'99'}];
+  assert.deepEqual(questions.map(core.answerIndex),[1,2,3,-1]);
+  assert.deepEqual(core.adaptiveStats(questions,{0:1,1:1,2:3}),{total:4,completed:3,correct:2,wrong:1,percent:75,accuracy:67});
+});
 test('hash routes preserve a lesson ID and reject malformed or unsupported routes',()=>{
   const lesson=core.routeFor('lesson','a1-begruessung');
   assert.equal(lesson,'#lessons/a1-begruessung');assert.deepEqual(core.parseRoute(lesson),{page:'lesson',lessonId:'a1-begruessung'});

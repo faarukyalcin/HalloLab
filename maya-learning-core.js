@@ -65,6 +65,17 @@
     return { total: rows.length, completed, correct, wrong: completed - correct, percent: rows.length ? Math.round(completed / rows.length * 100) : 0, accuracy: completed ? Math.round(correct / completed * 100) : 0 };
   }
 
+  function answerIndex(question) {
+    const options=Array.isArray(question?.options)?question.options:[];
+    const value=question?.answerIndex??question?.answer;
+    const normalized=String(value??'').trim();
+    let index=Number.isInteger(value)?value:/^\d+$/.test(normalized)?Number(normalized):/^[A-D]$/i.test(normalized)?normalized.toUpperCase().charCodeAt(0)-65:options.findIndex(x=>String(x).normalize('NFC').trim().toLocaleLowerCase('de')===normalized.normalize('NFC').toLocaleLowerCase('de'));
+    return Number.isInteger(index)&&index>=0&&index<options.length?index:-1;
+  }
+  function adaptiveStats(questions, selected={}) {
+    return practiceStats((questions||[]).map((q,i)=>({done:selected[i]===undefined?'0':'1',correct:String(answerIndex(q)>=0&&Number(selected[i])===answerIndex(q))})));
+  }
+
   function routeFor(page, lessonId) {
     if (page === 'lesson' && /^[\w-]+$/.test(lessonId || '')) return `#lessons/${lessonId}`;
     if (page === 'lesson-end') return '#lessons';
@@ -98,7 +109,7 @@
     return result;
   }
 
-  const core = { createWordReview, practiceStats, routeFor, parseRoute, loadChat, saveChat, chatContext, CHAT_KEY };
+  const core = { createWordReview, practiceStats, answerIndex, adaptiveStats, routeFor, parseRoute, loadChat, saveChat, chatContext, CHAT_KEY };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   root.MayaCore = Object.freeze(core);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -10,10 +10,11 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
  const browser=await chromium.launch({headless:true});
  try{
    const page=await browser.newPage({viewport:{width:1280,height:800}});
+   page.on('pageerror',error=>console.error('Browser error:',error.message));
    await page.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="";'}));
    await page.goto(base+'/#words');
    await page.getByRole('button',{name:'Kelime kartını çevir'}).click();
-   await page.getByRole('button',{name:/Kolay/}).click();
+   await page.locator('#maya-word-card .rate-easy').click();
    const reviews=await page.evaluate(()=>JSON.parse(localStorage.getItem('deutschai-word-reviews-a1-v1')));
    assert.equal(Object.values(reviews.cards).length,1);assert.equal(Object.values(reviews.cards)[0].rating,'easy');
    await page.reload();await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();assert.ok(page.url().endsWith('#words'));
