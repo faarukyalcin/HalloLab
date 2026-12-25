@@ -1,8 +1,38 @@
 "use strict";
 (() => {
   const apiBase = "https://generativelanguage.googleapis.com/v1beta";
+  const DEFAULT_TEXT_MODEL = "gemini-2.5-flash";
+  const DEFAULT_LIVE_MODEL = "models/gemini-3.1-flash-live-preview";
   let sessionKey = "";
   const brokerReady = () => Boolean(window.DEUTSCHAI_API_URL && window.DeutschAI?.ready);
+
+  function parseJsonObject(raw) {
+    const cleaned = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    let answer = null;
+    try { answer = JSON.parse(cleaned); } catch {
+      const start = cleaned.indexOf("{");
+      const end = cleaned.lastIndexOf("}");
+      if (start >= 0 && end > start) {
+        try { answer = JSON.parse(cleaned.slice(start, end + 1)); } catch {}
+      }
+    }
+    return answer && typeof answer === "object" && !Array.isArray(answer) ? answer : null;
+  }
+
+  function buildMasterySummary(profile) {
+    try {
+      const store = window.deutschaiStore;
+      if (!store || !window.DilLearningEngine?.create) return null;
+      const summary = window.DilLearningEngine.create(store).summary(profile?.level || undefined);
+      if (!summary.observations) return null;
+      return {
+        dueTopics: summary.priority.slice(0, 5).map(t => t.topic),
+        leechTopics: (summary.leeches || []).slice(0, 4).map(t => t.topic),
+        weakSkills: (summary.skillBreakdown || []).filter(s => s.struggling > 0 || s.due > 0).slice(0, 3).map(s => s.skill),
+        retentionEstimate: summary.retentionEstimate
+      };
+    } catch { return null; }
+  }
 
   async function geminiRequest(route, body, timeout, signal) {
     const key = sessionKey;
@@ -41,61 +71,80 @@
     if (brokerReady()) {
       // The deployed Worker caps task at 3000 characters. Keep the actual request
       // first, and include only bounded personalization instead of duplicating history.
-      const p=input.profile||{},g=p.learningGoal||{},lp=p.learnerProgress||{};
-      const context={level:p.level,daily:p.dailyMinutes||p.daily,goal:g.label?{label:g.label,targetLevel:g.targetLevel,details:String(g.details||'').slice(0,180),topics:(g.topics||[]).slice(0,5)}:null,focus:(p.focusAreas||[]).slice(0,5),weak:(p.mastery||[]).slice(0,4).map(x=>x.topic),recent:(lp.recentAnswers||[]).slice(-6).map(x=>({ok:x.ok,skill:x.skill}))};
-      const head='Maya Almanca öğretmeni. Türkçe açıkla, gerçek seviyeye ve hedefe uygun özgün içerik hazırla. Yalnız geçerli JSON, Markdown yok. Kullanıcının istediği JSON şeması öncelikli. Görev: '+task+'\n';
-      const request=String(input.text||'');
-      const tail='\nÖğrenci: '+JSON.stringify(context);
-      const room=3000-head.length-40;
-      const prompt=head+(request.length<=room-tail.length?request+tail:request.length<=room?request:request.slice(0,room))+'\nSadece JSON döndür.';
-      const response = await window.DeutschAI.api('/ai/generate',{
-        method:'POST',body:JSON.stringify({task:prompt,profile:input.profile||{}}),signal:input.signal
+      const p = input.profile || {}, g = p.learningGoal || {}, lp = p.learnerProgress || {};
+      const context = {
+        level: p.level,
+        daily: p.dailyMinutes || p.daily,
+        goal: g.label ? { label: g.label, targetLevel: g.targetLevel, details: String(g.details || "").slice(0, 180), topics: (g.topics || []).slice(0, 5) } : null,
+        focus: (p.focusAreas || []).slice(0, 5),
+        weak: (p.mastery || []).slice(0, 4).map(x => x.topic),
+        recent: (lp.recentAnswers || []).slice(-6).map(x => ({ ok: x.ok, skill: x.skill }))
+      };
+      const head = "Maya Almanca öğretmeni. Türkçe açıkla, gerçek seviyeye ve hedefe uygun özgün içerik hazırla. Yalnız geçerli JSON, Markdown yok. Kullanıcının istediği JSON şeması öncelikli. Görev: " + task + "\n";
+      const request = String(input.text || "");
+      const tail = "\nÖğrenci: " + JSON.stringify(context);
+      const room = 3000 - head.length - 40;
+      const prompt = head + (request.length <= room - tail.length ? request + tail : request.length <= room ? request : request.slice(0, room)) + "\nSadece JSON döndür.";
+      const response = await window.DeutschAI.api("/ai/generate", {
+        method: "POST",
+        body: JSON.stringify({
+          task: prompt,
+          jsonMode: true,
+          profile: { level: p.level, daily: p.dailyMinutes || p.daily },
+          masterySummary: buildMasterySummary(p)
+        }),
+        signal: input.signal
       });
-      const raw = String(response.text || '').trim();
-      let answer;
-      try { answer = JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1)); } catch {}
-      if (!answer || typeof answer !== 'object' || Array.isArray(answer))
-        throw Error('Maya AI geçerli bir çalışma döndürmedi.');
+      const answer = parseJsonObject(response.text);
+      if (!answer) throw Error("Maya AI geçerli bir çalışma döndürmedi.");
       return answer;
     }
-    const data = await geminiRequest("/models/gemini-3.8-flash:generateContent", {
+    const data = await geminiRequest("/models/" + DEFAULT_TEXT_MODEL + ":generateContent", {
       systemInstruction: { parts: [{ text: instructions }] },
-      contents: [{ role: "user", parts: [{ text: JSON.stringify({
-        task, profile: input.profile, history: Array.isArray(input.history) ? input.history.slice(-12) : [], request: String(input.text || "")
-      }) }] }],
+      contents: [{
+        role: "user",
+        parts: [{
+          text: JSON.stringify({
+            task,
+            profile: input.profile,
+            history: Array.isArray(input.history) ? input.history.slice(-12) : [],
+            request: String(input.text || "")
+          })
+        }]
+      }],
       generationConfig: { responseMimeType: "application/json" }
     }, 90000, input.signal);
     const result = data.candidates?.[0]?.content?.parts?.filter(part => !part.thought).map(part => part.text || "").join("");
-    let answer;
-    try { answer = JSON.parse(result); } catch {}
-    if (!answer || typeof answer !== "object" || Array.isArray(answer)) throw new Error("Gemini geçerli bir çalışma döndürmedi.");
+    const answer = parseJsonObject(result);
+    if (!answer) throw new Error("Gemini geçerli bir çalışma döndürmedi.");
     return answer;
   }
 
   async function geminiLiveToken() {
     if (brokerReady()) {
-      const response = await window.DeutschAI.api('/ai/live-token',{method:'POST',body:'{}'});
-      return {token:response.token,model:'models/gemini-3.8-live'};
+      const response = await window.DeutschAI.api("/ai/live-token", { method: "POST", body: "{}" });
+      return { token: response.token, model: response.model || DEFAULT_LIVE_MODEL };
     }
     const data = await geminiRequest("/auth_tokens", { uses: 1 }, 20000);
     if (!data.name) throw new Error("Gemini Live oturum anahtarı alınamadı.");
-    return { token: data.name, model: "models/gemini-3.8-live" };
+    return { token: data.name, model: DEFAULT_LIVE_MODEL };
   }
 
   window.deutschaiWeb = Object.freeze({
     geminiTutor,
     geminiLiveToken,
-    geminiKeyStatus: async () => brokerReady() ? window.DeutschAI.api('/ai/status') : ({configured:!!sessionKey}),
+    geminiKeyStatus: async () => brokerReady() ? window.DeutschAI.api("/ai/status") : ({ configured: Boolean(sessionKey) }),
     geminiKeySave: async value => {
-      if (window.DEUTSCHAI_API_URL) throw Error('Gemini anahtarını yalnız yönetici panelinden ayarlayabilirsin.');
+      if (window.DEUTSCHAI_API_URL) throw Error("Gemini anahtarını yalnız yönetici panelinden ayarlayabilirsin.");
       const key = String(value || "").trim();
       if (key.length < 20 || key.length > 256 || /\s/.test(key)) throw new Error("Geçerli Gemini API anahtarını gir.");
       sessionKey = key;
       return { configured: true };
     },
     geminiKeyRemove: async () => {
-      if (window.DEUTSCHAI_API_URL) throw Error('Ortak anahtar yalnız yönetici panelinden değiştirilebilir.');
-      sessionKey='';return {configured:false};
+      if (window.DEUTSCHAI_API_URL) throw Error("Ortak anahtar yalnız yönetici panelinden değiştirilebilir.");
+      sessionKey = "";
+      return { configured: false };
     }
   });
 })();
