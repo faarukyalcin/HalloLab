@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Syntax check modified JavaScript files
+      - name: Syntax check JavaScript files
         run: |
           node --check backend/src.js
           node --check learning-engine.js
@@ -26,6 +26,10 @@ jobs:
           node --check felkan-bridge.js
           node --check gemini-web.js
           node --check nexora/session.js
-      - name: Run API and learning model test suites
+          node --check deutschai-auth.js
+          node --check deutschai-personalization.js
+          node --check maya-overview.js
+          node --check maya-launch-ui.js
+      - name: Run API, learning model, and launch polish test suites
         run: |
-          node --test backend/nexora.test.mjs backend/api.test.mjs tests/learning-model.test.mjs
+          node --test backend/nexora.test.mjs backend/api.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs

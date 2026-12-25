@@ -1,0 +1,404 @@
+/* Maya Launch Polish UI — clean modular styles without !important sprawl. */
+
+.maya-nexora-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+.maya-nexora-link:hover {
+  background: rgba(154, 127, 255, 0.18);
+  border-color: rgba(176, 151, 255, 0.45);
+}
+
+/* Login guest demo & password help actions */
+.da-login-demo-row {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.da-login-demo-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(176, 151, 255, 0.45);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(34, 211, 238, 0.14));
+  color: #f4eeff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+.da-login-demo-btn:hover {
+  border-color: rgba(196, 176, 255, 0.8);
+  transform: translateY(-1px);
+}
+.da-forgot-link {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  margin: 0 auto;
+  color: #cbbcf6;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.da-forgot-link:hover {
+  color: #fff;
+}
+
+/* Clean hero highlight chips on login */
+.da-hero-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.da-hero-highlights span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #e6dcff;
+  border: 1px solid rgba(196, 176, 255, 0.28);
+  background: rgba(145, 110, 255, 0.12);
+}
+
+/* Interactive dialogs (Guest Demo & Password Help) */
+.maya-modal {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 22px;
+  border-radius: 24px;
+  border: 1px solid rgba(176, 151, 255, 0.42);
+  background: radial-gradient(ellipse at 10% 0%, rgba(139, 92, 246, 0.2), transparent 55%), #14142b;
+  color: #f5f2ff;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+.maya-modal::backdrop {
+  background: rgba(7, 8, 22, 0.72);
+  backdrop-filter: blur(8px);
+}
+.maya-modal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.maya-modal header small {
+  display: block;
+  color: #b8a3ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.maya-modal header h2 {
+  margin: 4px 0 0;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.maya-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+}
+.maya-demo-card {
+  width: 100%;
+  min-height: 165px;
+  border-radius: 20px;
+  border: 1px solid rgba(196, 176, 255, 0.35);
+  background: linear-gradient(145deg, rgba(66, 51, 108, 0.9), rgba(29, 31, 61, 0.95));
+  color: #fff;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  text-align: center;
+  cursor: pointer;
+}
+.maya-demo-card strong {
+  font-size: 32px;
+  letter-spacing: -0.04em;
+}
+.maya-demo-card span {
+  font-size: 15px;
+  color: #e1d6ff;
+}
+.maya-demo-card small {
+  font-size: 12px;
+  color: #b9add9;
+}
+.maya-demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.maya-demo-actions button {
+  flex: 1;
+  min-width: 110px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.maya-demo-actions .is-primary {
+  border: 0;
+  background: linear-gradient(120deg, #7c52f2, #38bdf8);
+  color: #fff;
+}
+.maya-demo-quiz {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.maya-demo-quiz button {
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.maya-demo-quiz button.is-ok {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.22);
+}
+.maya-demo-quiz button.is-no {
+  border-color: #fb7185;
+  background: rgba(244, 63, 94, 0.22);
+}
+
+/* Smart Review / FSRS Insights Card */
+.maya-smart-panel {
+  margin: 16px 0;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--accent, #8b70ff) 32%, var(--line, rgba(255, 255, 255, 0.14)));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--paper, #1b1a36) 92%, transparent), color-mix(in srgb, var(--bg, #10122a) 90%, transparent));
+  display: grid;
+  gap: 14px;
+}
+.maya-smart-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.maya-smart-head small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  color: var(--green, #b39aff);
+}
+.maya-smart-head h3 {
+  margin: 3px 0 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.maya-smart-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 10px;
+}
+.maya-smart-metric {
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.03);
+}
+.maya-smart-metric strong {
+  display: block;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.maya-smart-metric span {
+  font-size: 11px;
+  color: var(--muted, #b8b3d4);
+}
+.maya-readiness-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.maya-readiness-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8b5cf6, #22d3ee);
+  transition: width 320ms ease;
+}
+.maya-session-steps {
+  display: grid;
+  gap: 8px;
+}
+.maya-session-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.025);
+}
+.maya-session-step b {
+  display: block;
+  font-size: 14px;
+}
+.maya-session-step small {
+  color: var(--muted, #b8b3d4);
+  font-size: 12px;
+}
+.maya-session-step button {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent, #8b70ff) 45%, transparent);
+  background: color-mix(in srgb, var(--accent, #8b70ff) 18%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.maya-usage-row {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted, #b8b3d4);
+}
+.maya-usage-row strong {
+  color: var(--ink, #f5f2ff);
+}
+
+/* Flashcard FSRS Rating Bar */
+.maya-fsrs-ratings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.maya-fsrs-ratings button {
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+.maya-fsrs-ratings button small {
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.78;
+}
+.maya-fsrs-ratings .rate-again { border-color: rgba(251, 113, 133, 0.55); }
+.maya-fsrs-ratings .rate-hard { border-color: rgba(251, 191, 36, 0.55); }
+.maya-fsrs-ratings .rate-good { border-color: rgba(52, 211, 153, 0.55); }
+.maya-fsrs-ratings .rate-easy { border-color: rgba(56, 189, 248, 0.55); }
+.maya-fsrs-feedback {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--green, #b39aff);
+  text-align: center;
+}
+
+/* Practice Progress Bar & Explain Button */
+.maya-practice-bar {
+  position: sticky;
+  top: 58px;
+  z-index: 8;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  background: color-mix(in srgb, var(--paper, #1b1a36) 94%, transparent);
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+.maya-practice-bar-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 600;
+}
+.maya-explain-btn {
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(176, 151, 255, 0.45);
+  background: rgba(139, 92, 246, 0.15);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.maya-explain-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(176, 151, 255, 0.28);
+  background: rgba(139, 92, 246, 0.08);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.maya-practice-summary {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.09);
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .maya-fsrs-ratings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

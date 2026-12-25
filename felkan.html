@@ -4,7 +4,7 @@
 <script>if(new URLSearchParams(location.search).get('compact')==='1')document.documentElement.classList.add('compact-felcan');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no"><style id="maya-zoom-lock">html,body{touch-action:pan-x pan-y!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}input,textarea,select{touch-action:manipulation}@media(max-width:900px){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(16px,1em)!important}}</style><script id="maya-zoom-guard">(()=>{const stop=e=>{if(e.cancelable)e.preventDefault()};for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,stop,{capture:true,passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)stop(e)},{capture:true,passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)stop(e)},{capture:true,passive:false});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(['+','-','=','0','Add','Subtract'].includes(e.key)||['NumpadAdd','NumpadSubtract','Numpad0'].includes(e.code)))stop(e)},true);})();</script>
-<title>Maya · Maya Almanca Öğretmeni</title><script src="./api-config.js"></script><script src="./felkan-bridge.js?v=app-awareness-1"></script>
+<title>Maya · Kişisel Almanca Öğretmen</title><script src="./api-config.js"></script><script src="./felkan-bridge.js?v=app-awareness-1"></script>
 <style>
 :root{--card:#1b1338;--opt:#130d2b;--txt:#e8eaf0;--mut:#9aa3b5;--blue:#4c8dff;--pad:56px}
 *{box-sizing:border-box}
@@ -448,7 +448,7 @@ html.compact-felcan #startBtn{bottom:24px}
 html.compact-felcan #avatar[data-pos="center"]{--s:clamp(105px,min(48vw,39vh),190px);top:43%}
 html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
 @media(prefers-reduced-motion:reduce){#avatar .eh-figure,#avatar .eh-head,#avatar .eh-eyes,#avatar .eh-brows{animation:none!important}}
-</style><style id="maya-touch-behavior">html,body{touch-action:manipulation}button,a,input,select,textarea,label,[role="button"]{touch-action:manipulation}</style><link rel="stylesheet" href="./maya-shell.css?v=4"></head>
+</style><style id="maya-touch-behavior">html,body{touch-action:manipulation}button,a,input,select,textarea,label,[role="button"]{touch-action:manipulation}</style><link rel="stylesheet" href="./maya-shell.css?v=5"></head>
 <body class="maya-voice-page theme-dark">
 
 <div id="welcome"><small>MAYA · KİŞİSEL ALMANCA ÖĞRETMENİN</small><h1 id="welcomeTitle">Hoş geldin.</h1></div>
@@ -502,10 +502,12 @@ html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
   <h2>Ayarlar</h2>
   <input type="hidden" id="sKey"><div class="hint">Gemini anahtarı yalnızca Maya yöneticisi tarafından güvenli sunucuda tanımlanır.</div>
   <label>Adın</label><input type="text" id="sName">
+  <details style="margin:8px 0 4px"><summary style="cursor:pointer;font-size:12px;opacity:.78">Gelişmiş ayarlar</summary>
   <label>Model</label>
   <input type="text" id="sModel" list="models">
   <datalist id="models"><option value="gemini-3.1-flash-live-preview"><option value="gemini-2.5-flash-native-audio-latest"><option value="gemini-2.5-flash-native-audio-preview-09-2025"></datalist>
   <div class="hint">Bağlantı kurulamazsa uygulama otomatik olarak yedek modeli dener.</div>
+  </details>
   <label>Maya'nın sesi</label>
   <select id="sVoice"><option value="Aoede">Aoede · Neşeli kadın sesi</option><option value="Leda">Leda · Genç ve yumuşak kadın sesi</option><option value="Zephyr">Zephyr · Parlak kadın sesi</option><option value="Kore">Kore · Net kadın sesi</option><option>Puck</option><option>Charon</option><option>Fenrir</option><option>Orus</option></select>
   <label><input type="checkbox" id="sComment"> Test cevaplarıma Maya sesli yorum yapsın</label>
@@ -539,10 +541,10 @@ const saveCfg=()=>{try{window.FelkanStorage.setItem('felkan_cfg',JSON.stringify(
 /* ---------- Öğrenme verisi (ders programı + ilerleme), kalıcı ---------- */
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const defSchedule=()=>[
-  {skill:'Gramer',title:'A1 düzeyinde Sentence Structure çalışması',min:36,done:false},
-  {skill:'Okuma',title:'A1 düzeyinde kısa metin okuma ve anlama',min:30,done:false},
-  {skill:'Yazma',title:'Goethe formatında Verbs',min:30,done:false},
-  {skill:'Konuşma',title:'Maya ile bugünkü konularda sesli tekrar',min:24,done:false}];
+  {skill:'Kelime',title:'Günlük temel kelimeler ve artikeller',min:5,done:false},
+  {skill:'Gramer',title:'Temel cümle kurma çalışması',min:5,done:false},
+  {skill:'Okuma',title:'Kısa metin okuma ve anlama',min:5,done:false},
+  {skill:'Konuşma',title:'Maya ile bugünkü konularda sesli tekrar',min:5,done:false}];
 function syncFromPlan(d){const p=d.plan;if(!p||!Array.isArray(p.days)||!p.days.length)return false;
   const di=p.days.findIndex(x=>x.items.some(i=>!i.done));
   if(di<0){d.schedule=[{skill:'Sınav',title:'Goethe A1 Modellsatz provası',min:60,done:false},{skill:'Konuşma',title:'Rollenspiel senaryosu',min:30,done:false},{skill:'Kelime',title:'Karışık kelime tekrarı',min:30,done:false}];p.finished=true;return true}
@@ -550,7 +552,7 @@ function syncFromPlan(d){const p=d.plan;if(!p||!Array.isArray(p.days)||!p.days.l
 function loadData(){
   let d=null;try{d=JSON.parse(window.FelkanStorage.getItem('felkan_data')||'null')}catch(e){}
   if(!d||typeof d!=='object')d={};
-  d.level=d.level||'A1';d.dailyGoal=d.dailyGoal||120;d.totalMin=d.totalMin||0;d.studiedToday=d.studiedToday||0;
+  d.level=d.level||'A1';d.dailyGoal=d.dailyGoal||20;d.totalMin=d.totalMin||0;d.studiedToday=d.studiedToday||0;
   d.evals=Array.isArray(d.evals)?d.evals:[];
   d.schedule=Array.isArray(d.schedule)&&d.schedule.length?d.schedule:defSchedule();
   d.ts=d.ts&&typeof d.ts==='object'?d.ts:{};d.visits=d.visits||0;
@@ -821,7 +823,7 @@ const DECLS=[
  {name:'close_panel',description:'Bir paneli veya hepsini kapatır. Hiç panel kalmazsa amblem ortaya döner.',
   parameters:{type:'OBJECT',properties:{slot:{type:'STRING',enum:['left','center','right','all'],description:'Kapatılacak panel; verilmezse hepsi'}}}}
 ];
-function systemPrompt(){return `Sen Maya'sin: ${cfg.name} için Maya genel Almanca öğretmeni ve sesli asistansın. Goethe sınavı sadece kullanıcı istediğinde özel bir çalışma modudur. DİLATÖLYESİ DERS DURUMU: ${JSON.stringify(window.FelkanBridge?.appContext()||{})}
+function systemPrompt(){return `Sen Maya'sın: ${cfg.name} için kişisel Almanca öğretmeni ve sesli asistansın. Goethe sınavı sadece kullanıcı istediğinde özel bir çalışma modudur. MAYA DERS DURUMU: ${JSON.stringify(window.FelkanBridge?.appContext()||{})}
 MEVCUT DURUM (uygulama verisi): ${JSON.stringify(stateSummary())}
 GENEL KURALLAR:
 - Türkçe konuş, Almanca örnekler ver. Cevapların sesli okunur: kısa, sıcak ve doğal ol (genelde 1-3 cümle).

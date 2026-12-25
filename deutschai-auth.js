@@ -337,9 +337,9 @@
       return;
     }
     screen.innerHTML='<div class="da-login-shell da-login-modern '+(mode==='register'?'da-register-mode':'da-welcome-mode')+'">'
-      +'<section class="da-login-hero"><div class="da-login-brand"><span class="da-brand-mark"><img src="./favicon.svg?v=maya-1" alt="" width="30" height="30"></span><strong>Maya</strong><span class="da-brand-pill">DE · TR</span></div>'
+      +'<section class="da-login-hero"><div class="da-login-brand"><span class="da-brand-mark"><img src="./favicon.svg?v=maya-2" alt="" width="30" height="30"></span><strong>Maya</strong><span class="da-brand-pill">DE · TR</span></div>'
       +'<div class="da-hero-content"><h1>Almanca, artık daha kişisel.</h1><p>Maya ile konuş, öğren ve kendi hızında geliş.</p>'
-      +'<div class="da-welcome-stage" aria-hidden="true"><div class="da-welcome-bubble da-bubble-left"><span>Hallo!</span><span>Guten Tag!</span><span>Sehr gut!</span></div><img class="da-hero-maya" src="./favicon.svg?v=maya-1" alt=""><div class="da-welcome-bubble da-bubble-right"><span>Wie geht&#39;s?</span><span>Alles klar!</span><span>Bis bald!</span></div></div></div><div class="da-welcome-features"><span>✦ Yapay zekâ</span><span>◉ Canlı konuşma</span><span> A1–C2</span></div></section>'
+      +'<div class="da-hero-highlights"><span>✦ Kişisel AI öğretmen</span><span>◉ Canlı sesli pratik</span><span>↻ Akıllı tekrar (A1–C2)</span></div></div></section>'
       +'<section class="da-card da-login-card">'
       +'<h2>'+(mode==='register'?'Hesabını oluştur':'Hoş geldin.')+'</h2><p class="da-login-intro">'+(mode==='register'?'Almanca öğrenmeye bugün başla.':'Kaldığın yerden devam et.')+'</p>'
       +'<form id="da-auth-form" autocomplete="on"><label>Kullanıcı adı<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" required placeholder="Kullanıcı adın"></label>'
@@ -347,9 +347,9 @@
       +'<label>Şifre<span class="da-password-wrap"><input name="password" type="password" minlength="'+(mode==='register'?'10':'1')+'" autocomplete="'+(mode==='register'?'new-password':'current-password')+'" required placeholder="'+(mode==='register'?'En az 10 karakter':'Şifren')+'"><button type="button" id="da-password-toggle" aria-label="Şifreyi göster" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg></button></span></label>'
       +(mode==='login'?'<label class="da-remember-login"><input type="checkbox" id="da-remember-login" '+(get(rememberKey)==='1'?'checked':'')+'><span>Beni hatırla<small>Bu cihazda oturumumu 7 güne kadar açık tut. Ortak cihazlarda kullanma.</small></span></label>':'')
       +'<p class="da-error" role="alert">'+safe(message)+'</p><button class="da-login-submit" type="submit">'+(mode==='register'?'Hesap oluştur':'Giriş yap')+' <span aria-hidden="true">→</span></button></form>'
-      +'<p class="da-login-switch">'+(mode==='register'?'Zaten hesabın var mı? <button type="button" id="da-switch-mode">Giriş yap</button>':'<button type="button" id="da-switch-mode">Yeni hesap oluştur</button>')+'</p><details class="da-login-discover"><summary>Maya&#39;ni keşfet</summary><div class="da-discover-list"><div><b>Maya ile öğren</b><small>Yapay zekâ destekli Almanca konuşma pratiği.</small></div><div><b>Kendi seviyende ilerle</b><small>Seviye tespiti, dersler, kelime ve gramer çalışmaları.</small></div><div><b>Gelişimini takip et</b><small>Kişisel program, rozetler ve öğrenci topluluğu.</small></div></div></details><details class="da-login-privacy"><summary>Hesap ve gizlilik</summary><p>Öğrenme ilerlemen hesabında saklanır. Görünen adın, fotoğrafın, seviyen ve rozetlerin giriş yapmış topluluk üyelerine görünür. Yöneticiler giriş günlerini ve yaklaşık aktif çalışma sürelerini görebilir. API anahtarı gerekmez.</p></details></section></div>';
+      +'<div class="da-login-demo-row"><button type="button" class="da-login-demo-btn" id="da-guest-demo-btn">✦ Kayıtsız dene (30 sn mini demo)</button>'+(mode==='register'?'Zaten hesabın var mı? <button type="button" id="da-switch-mode">Giriş yap</button>':'<button type="button" id="da-switch-mode">Yeni hesap oluştur</button>')+'</p><details class="da-login-discover"><summary>Maya&#39;ni keşfet</summary><div class="da-discover-list"><div><b>Maya ile öğren</b><small>Yapay zekâ destekli Almanca konuşma pratiği.</small></div><div><b>Kendi seviyende ilerle</b><small>Seviye tespiti, dersler, kelime ve gramer çalışmaları.</small></div><div><b>Gelişimini takip et</b><small>Kişisel program, rozetler ve öğrenci topluluğu.</small></div></div></details><details class="da-login-privacy"><summary>Hesap ve gizlilik</summary><p>Öğrenme ilerlemen hesabında saklanır. Görünen adın, fotoğrafın, seviyen ve rozetlerin giriş yapmış topluluk üyelerine görünür. Yöneticiler giriş günlerini ve yaklaşık aktif çalışma sürelerini görebilir. API anahtarı gerekmez.</p></details></section></div>';
     const form=screen.querySelector('#da-auth-form');
-    screen.querySelector('#da-switch-mode').onclick=()=>show(mode==='login'?'register':'login');
+    screen.querySelector('#da-switch-mode').onclick=()=>show(mode==='login'?'register':'login');screen.querySelector('#da-guest-demo-btn')?.addEventListener('click',()=>window.MayaLaunchUI?.openGuestDemo?.());screen.querySelector('#da-forgot-btn')?.addEventListener('click',()=>window.MayaLaunchUI?.openPasswordHelp?.());
     const reveal=screen.querySelector('#da-password-toggle');
     reveal.onclick=()=>{const field=form.elements.password,shown=field.type==='password';field.type=shown?'text':'password';reveal.setAttribute('aria-pressed',String(shown));reveal.setAttribute('aria-label',shown?'Şifreyi gizle':'Şifreyi göster')};
     if(mode==='login'){
@@ -698,12 +698,11 @@
   function showWelcomeTour(replay=false){
     if(!auth)return false;
     const saved=tourState();if(!replay&&['done','skipped'].includes(saved.status))return false;
-    let step=replay||saved.version!==2?0:Math.max(0,Math.min(8,Number(saved.step)||0));
-    let path=saved.version===2&&['zero','experienced'].includes(saved.path)?saved.path:null;
+    let step=0;
+    let path=['zero','experienced'].includes(saved.path)?saved.path:'zero';
+    let goal='conversation';
+    let dailyMinutes=20;
     const dialog=overlay();
-    const routes=['home','words','lessons','live','program','progress'];
-    const icons={book:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h6"/>',layers:'<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',voice:'<path d="M3 12h2m3-4v8m4-12v16m4-12v8m3-4h2"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',chart:'<path d="M4 4v16h16M8 15l4-5 4 2 4-6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
-    const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(icons[k]||icons.book)+'</svg>';
     if(!document.getElementById('da-tour-style')){
       const css=document.createElement('style');css.id='da-tour-style';css.textContent=`
       html body #da-auth-screen:has(.da-onboard){padding:0!important;background:#101120!important;overflow:hidden;display:block!important}
@@ -712,44 +711,62 @@
       .da-ob-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
       .da-ob-brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.03em}.da-ob-brand img{width:34px;height:34px}
       .da-ob-top small,.da-ob-caption{font-size:11px;color:#bcb3d5;letter-spacing:.08em}
-      .da-ob-progress{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}.da-ob-progress i{height:3px;border-radius:99px;background:#ffffff19}.da-ob-progress i.on{background:#aa91ff}
+      .da-ob-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.da-ob-progress i{height:4px;border-radius:99px;background:#ffffff19}.da-ob-progress i.on{background:linear-gradient(90deg,#a855f7,#22d3ee)}
       .da-ob-content{flex:1;display:flex;flex-direction:column;justify-content:center;gap:15px;min-height:0;padding:10px 0}
       #da-auth-screen .da-onboard h1{font-size:clamp(25px,5vw,38px);letter-spacing:-.045em;line-height:1.15;margin:0;color:#fff!important}
       #da-auth-screen .da-onboard p{margin:0;color:#c6bfd9!important;font-size:14px;line-height:1.6}
-      .da-ob-art{display:grid;place-items:center;min-height:130px;border-radius:25px;background:radial-gradient(circle,#a48bf32c,transparent 70%),#ffffff05;border:1px solid #ffffff14}
-      .da-ob-art img{width:95px;height:95px;filter:drop-shadow(0 0 24px #a68df480)}
-      .da-ob-art svg,.da-ob-feature svg{width:46px;height:46px;fill:none;stroke:#c1adff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
       #da-auth-screen .da-onboard button{font:inherit;cursor:pointer;color:#f5f0ff!important;background:#ffffff08!important;border:1px solid #ffffff22!important;border-radius:15px!important;padding:13px 14px;min-height:44px;white-space:normal;text-align:center}
-      #da-auth-screen .da-onboard button.da-ob-primary{background:linear-gradient(120deg,#7656cc,#4974b8)!important;border:0!important;font-weight:700}
-      #da-auth-screen .da-onboard button:focus-visible{outline:2px solid #c1adff;outline-offset:3px}
-      .da-ob-choices{display:grid;gap:10px}
-      #da-auth-screen .da-onboard .da-ob-choice{text-align:left;display:grid;gap:5px;padding:16px}
-      .da-ob-choice small{color:#c6bfd9;font-size:12px;line-height:1.45}
-      .da-ob-choice[aria-pressed=true]{border-color:#ba9fff!important;background:#a990ff22!important}
+      #da-auth-screen .da-onboard button.da-ob-primary{background:linear-gradient(120deg,#7c52f2,#38bdf8)!important;border:0!important;font-weight:700}
+      #da-auth-screen .da-onboard .da-ob-skip{padding:7px 12px!important;min-height:34px!important;font-size:12px;color:#cbbcf6!important;background:transparent!important}
+      .da-ob-choices{display:grid;gap:10px}.da-ob-pills{display:flex;flex-wrap:wrap;gap:8px}
+      #da-auth-screen .da-onboard .da-ob-choice{text-align:left;display:grid;gap:4px;padding:14px 16px}
+      .da-ob-choice small{color:#c6bfd9;font-size:12px}
+      .da-ob-choice[aria-pressed=true],.da-ob-pills button[aria-pressed=true]{border-color:#ba9fff!important;background:#a990ff28!important}
       .da-ob-actions{display:flex;gap:8px;margin-top:auto}.da-ob-actions button{flex:1}
-      .da-ob-word{display:grid;place-items:center;gap:12px;min-height:160px;padding:20px;border-radius:24px;background:linear-gradient(145deg,#423361,#24213c);border:1px solid #b79cf54d;text-align:center}.da-ob-word strong{font-size:36px;letter-spacing:-.045em}.da-ob-word span{color:#d9caff;font-size:15px}
-      .da-ob-feature{display:flex;align-items:center;gap:15px;border:1px solid #b79cf53d;background:#a990ff0b;border-radius:20px;padding:18px}.da-ob-feature svg{flex:none;width:32px;height:32px}.da-ob-feature div{display:grid;gap:5px}.da-ob-feature small{font-size:12px;color:#c6bfd9}
-      @media(min-width:850px){.da-ob-shell{width:min(100%,700px)}.da-ob-content{padding:18px 40px}.da-ob-art{min-height:180px}}
-      @media(max-height:670px){.da-ob-shell{gap:10px}.da-ob-content{gap:9px}.da-ob-art{min-height:90px}.da-ob-art img{width:65px;height:65px}.da-ob-word{min-height:110px}}
+      .da-ob-word{display:grid;place-items:center;gap:10px;min-height:150px;padding:20px;border-radius:24px;background:linear-gradient(145deg,#423361,#24213c);border:1px solid #b79cf54d;text-align:center}.da-ob-word strong{font-size:36px;letter-spacing:-.045em}.da-ob-word span{color:#d9caff;font-size:15px}
       `;document.head.append(css);
     }
-    const choose=()=>{try{const p=JSON.parse(store.getItem('deutschai-ai-profile-v1')||'{}');if(p.learningPath===path)return;window.deutschaiChooseLearningPath?.(path,{navigate:false})}catch{}};
-    const finish=async()=>{if(!replay){if(!path)return;choose();tourSave(8,'done',path);sessionStorage.removeItem('maya-new-account');const owner=auth?.user?.id;try{await request('/state',{method:'PUT',body:JSON.stringify({bucket:tourKey,data:{raw:store.getItem(tourKey)}})})}catch{}if(auth?.user?.id!==owner)return;}dialog.hidden=true;dialog.innerHTML='';if(replay)return;window.setPage?.(path==='zero'?'lessons':'placement')};
+    const goalLabels={conversation:'Günlük konuşma',work:'İş ve kariyer',travel:'Seyahat',goethe:'Sınav hazırlığı (Goethe/YDT)',general:'Genel Almanca'};
+    const applyChoices=()=>{
+      try{
+        const prof=JSON.parse(store.getItem('deutschai-ai-profile-v1')||'{}');
+        prof.dailyMinutes=dailyMinutes;prof.learningPath=path;prof.onboardingComplete=true;
+        store.setItem('deutschai-ai-profile-v1',JSON.stringify(prof));
+        const app=JSON.parse(store.getItem('deutschai-online-v1')||'{}');
+        app.daily=dailyMinutes;
+        store.setItem('deutschai-online-v1',JSON.stringify(app));
+        store.setItem('deutschai-learning-goal-v1',JSON.stringify({type:goal,label:goalLabels[goal]||goalLabels.general,dailyMinutes,updatedAt:new Date().toISOString()}));
+        if(typeof window.deutschaiChooseLearningPath==='function')window.deutschaiChooseLearningPath(path,{navigate:false});
+      }catch{}
+    };
+    const finish=async(status='done')=>{
+      if(!replay){
+        applyChoices();
+        tourSave(2,status,path);
+        sessionStorage.removeItem('maya-new-account');
+        const owner=auth?.user?.id;
+        try{await request('/state',{method:'PUT',body:JSON.stringify({bucket:tourKey,data:{raw:store.getItem(tourKey)}})})}catch{}
+        if(auth?.user?.id!==owner)return;
+      }
+      dialog.hidden=true;dialog.innerHTML='';
+      if(replay||status==='skipped')return;
+      window.setPage?.(path==='zero'?'lessons':'placement');
+    };
     const render=()=>{
-      if(!replay)tourSave(step,'in_progress',path);
       let body='';
-      if(step===0)body='<div class="da-ob-art"><img src="./favicon.svg" alt=""></div><span class="da-ob-caption">MAYA AI · HOŞ GELDİN</span><h1>Merhaba, '+safe(auth.user.firstName||'')+'!</h1><p>Ben Maya, kişisel Almanca öğretmenin. Önce seni tanıyacağım, sonra uygulamayı birlikte keşfedeceğiz.</p>';
-      else if(step===1)body='<span class="da-ob-caption">SENİ TANIYALIM</span><h1>Almancayı ne kadar biliyorsun?</h1><p>Sana uygun eğitim yolunu seçelim.</p><div class="da-ob-choices"><button type="button" class="da-ob-choice" data-ob-path="zero" aria-pressed="'+(path==='zero')+'"><strong>Hiç bilmiyorum / yeniyim</strong><small>İlk kelimelerden başlayalım. Sınav zorunlu değil.</small></button><button type="button" class="da-ob-choice" data-ob-path="experienced" aria-pressed="'+(path==='experienced')+'"><strong>Biraz veya iyi biliyorum</strong><small>Seviyeni ölçüp bildiklerini tekrar etmeden ilerleyelim.</small></button></div>';
-      else if(step===2)body='<span class="da-ob-caption">İLK KELİME KARTIN</span><h1>Birlikte deneyelim.</h1><p>Almanca kelimenin anlamını görmek için karta dokun.</p><button type="button" class="da-ob-word" id="da-ob-flip"><strong lang="de">Hallo!</strong><span id="da-ob-meaning">Anlamını görmek için dokun</span></button><p>Kelime kartlarında böyle çalışacak, sonra öğrendiklerini alıştırmalarla pekiştireceksin.</p>';
-      else {const f=tourFeatures[step-3];body='<span class="da-ob-caption">UYGULAMAYI KEŞFET</span><div class="da-ob-art">'+icon(f.icon)+'</div><h1>'+f.title+'</h1><p>'+f.desc+'</p><div class="da-ob-feature">'+icon(f.icon)+'<div><strong>'+f.label+'</strong><small>'+f.where+'</small></div></div>'+(step===8?'<p>Hazırsan artık kişisel eğitimine başlayabilirsin.</p>':'');}
-      dialog.innerHTML='<section class="da-card da-onboard" role="dialog" aria-modal="true" aria-labelledby="da-ob-title"><div class="da-ob-shell"><header class="da-ob-top"><div class="da-ob-brand"><img src="./favicon.svg" alt="">Maya AI</div><small>'+(step+1)+' / 9</small>'+(replay?'<button type="button" id="da-ob-close">Kapat</button>':'')+'</header><div class="da-ob-progress" aria-hidden="true">'+Array.from({length:9},(_,n)=>'<i class="'+(n<=step?'on':'')+'"></i>').join('')+'</div><div class="da-ob-content">'+body+'</div><footer class="da-ob-actions">'+(step?'<button type="button" id="da-ob-back">Geri</button>':'')+'<button type="button" class="da-ob-primary" id="da-ob-next" '+(step===1&&!path?'disabled':'')+'>'+(step===8?(replay?'Bitir':'Eğitime başla'):'Devam et →')+'</button></footer></div></section>';
-      const q=id=>dialog.querySelector(id);
+      if(step===0)body='<span class="da-ob-caption">1 / 3 · HEDEFİN</span><h1>Merhaba, '+safe(auth.user.firstName||'')+'! Almancayı ne için öğreniyorsun?</h1><p>Maya derslerini doğrudan bu hedefe göre şekillendirecek.</p><div class="da-ob-choices">'+Object.entries(goalLabels).map(([id,label])=>'<button type="button" class="da-ob-choice" data-ob-goal="'+id+'" aria-pressed="'+(goal===id)+'"><strong>'+label+'</strong></button>').join('')+'</div>';
+      else if(step===1)body='<span class="da-ob-caption">2 / 3 · TEMPO & SEVİYE</span><h1>Günde kaç dakika ayırırsın?</h1><div class="da-ob-pills">'+[10,15,20,30,45].map(m=>'<button type="button" data-ob-min="'+m+'" aria-pressed="'+(dailyMinutes===m)+'">'+m+' dk</button>').join('')+'</div><p style="margin-top:10px">Şu anki Almanca durumun nedir?</p><div class="da-ob-choices"><button type="button" class="da-ob-choice" data-ob-path="zero" aria-pressed="'+(path==='zero')+'"><strong>Hiç bilmiyorum / yeniyim</strong><small>İlk kelimelerden sakin bir başlangıç yapalım.</small></button><button type="button" class="da-ob-choice" data-ob-path="experienced" aria-pressed="'+(path==='experienced')+'"><strong>Biraz veya iyi biliyorum</strong><small>Kısa seviye tespitiyle doğru yerden başlayalım.</small></button></div>';
+      else body='<span class="da-ob-caption">3 / 3 · HAZIRSIN!</span><h1>İlk kelimeni hemen dene.</h1><p>Anlamını görmek için karta dokun, ardından ilk dersine geç.</p><button type="button" class="da-ob-word" id="da-ob-flip"><strong lang="de">Hallo!</strong><span id="da-ob-meaning">Anlamını görmek için dokun</span></button><p>Günlük '+dailyMinutes+' dk · '+safe(goalLabels[goal])+'</p>';
+      dialog.innerHTML='<section class="da-card da-onboard" role="dialog" aria-modal="true" aria-labelledby="da-ob-title"><div class="da-ob-shell"><header class="da-ob-top"><div class="da-ob-brand"><img src="./favicon.svg?v=maya-2" alt="">Maya</div><button type="button" class="da-ob-skip" id="da-ob-skip">'+(replay?'Kapat':'Atla')+'</button></header><div class="da-ob-progress" aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=step?'on':'')+'"></i>').join('')+'</div><div class="da-ob-content">'+body+'</div><footer class="da-ob-actions">'+(step?'<button type="button" id="da-ob-back">Geri</button>':'')+'<button type="button" class="da-ob-primary" id="da-ob-next">'+(step===2?(replay?'Bitir':'Başla →'):'Devam et →')+'</button></footer></div></section>';
+      const q=s=>dialog.querySelector(s);
       const title=q('h1');title.id='da-ob-title';title.tabIndex=-1;title.focus({preventScroll:true});
-      for(const btn of dialog.querySelectorAll('[data-ob-path]'))btn.onclick=()=>{path=btn.dataset.obPath;render()};
+      dialog.querySelectorAll('[data-ob-goal]').forEach(btn=>btn.onclick=()=>{goal=btn.dataset.obGoal;render()});
+      dialog.querySelectorAll('[data-ob-min]').forEach(btn=>btn.onclick=()=>{dailyMinutes=Number(btn.dataset.obMin);render()});
+      dialog.querySelectorAll('[data-ob-path]').forEach(btn=>btn.onclick=()=>{path=btn.dataset.obPath;render()});
       if(q('#da-ob-flip'))q('#da-ob-flip').onclick=()=>{const el=q('#da-ob-meaning');el.textContent=el.textContent==='Merhaba!'?'Anlamını görmek için dokun':'Merhaba!'};
       if(q('#da-ob-back'))q('#da-ob-back').onclick=()=>{step--;render()};
-      if(q('#da-ob-close'))q('#da-ob-close').onclick=()=>{dialog.hidden=true;dialog.innerHTML=''};
-      q('#da-ob-next').onclick=()=>{if(step===1&&!path)return;if(step===8){q('#da-ob-next').disabled=true;void finish();return}step++;render()};
+      q('#da-ob-skip').onclick=()=>{void finish('skipped')};
+      q('#da-ob-next').onclick=()=>{if(step===2){q('#da-ob-next').disabled=true;void finish('done');return}step++;render()};
     };
     render();return true;
   }
@@ -1351,7 +1368,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     button.title='Maya ile konuş';
     button.setAttribute('aria-label','Maya ile sesli konuşmaya başla');
     button.setAttribute('aria-pressed','false');
-    button.innerHTML='<img class="da-felcan-logo" src="./favicon.svg?v=maya-1" alt=""><span class="da-felcan-text">Maya<span class="da-felcan-sub">Konuşmak için dokun</span></span>';
+    button.innerHTML='<img class="da-felcan-logo" src="./favicon.svg?v=maya-2" alt=""><span class="da-felcan-text">Maya<span class="da-felcan-sub">Konuşmak için dokun</span></span>';
     button.onclick=startFelcanVoice;
     document.getElementById('view')?.addEventListener('click',event=>{
       const question=event.target.closest(felcanQuestionSelector);

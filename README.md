@@ -1,14 +1,34 @@
 # Maya
 
-Maya, Türkçe konuşanlar için Almanca çalışma uygulamasıdır. Hesap açmadan derslere, kelime kartlarına, gramer alıştırmalarına ve isteğe bağlı Goethe sınav hazırlığına erişilebilir. İlerleme, siteye erişilen tarayıcıda tutulur.
+Maya, Türkçe konuşanlar için yapay zekâ destekli, **FSRS esinli adaptif tekrarlı** ve **canlı sesli konuşma** özellikli Almanca öğrenme uygulamasıdır.
 
-## Çalıştırma
+**Canlı uygulama:** https://faarukyalcin.github.io/HalloLab/
 
-Bu klasörü statik bir HTTP sunucusuyla açın. Örneğin Python kuruluysa klasörde python -m http.server 8000 çalıştırın ve http://localhost:8000 adresini açın.
+## Öne Çıkan Özellikler
+- **Kişisel Almanca öğretmeni (Maya):** Yazılı ve canlı sesli konuşma pratiği; öğrencinin hedefini, seviyesini ve geçmişini takip eder.
+- **Adaptif öğrenme motoru (`learning-engine.js` & `curriculum-engine.js`):** Unutma eğrisi, aralıklı tekrar (`Unuttum / Zor / İyi / Kolay`), tekrar eden hatalı konu (`leech`) tespiti, süre bütçeli oturum planlayıcı ve seviye geçiş hazırlığı.
+- **Hızlı başlangıç:** Kayıtsız "Önce dene" mini demosu ve yeni hesaplar için 3 adımlık hızlı kurulum.
+- **Esnek çalışma modları:** Dersler, kelime kartları, gramer, alıştırmalar, yazma & konuşma, seviye tespiti ve isteğe bağlı sınav hazırlığı (Goethe, YDT vb.).
+- **Güvenli bulut senkronizasyonu:** Cloudflare Workers + D1 altyapısı; Gemini API anahtarı yalnızca sunucuda AES-GCM ile şifreli saklanır.
+- **PWA desteği:** Telefona ve masaüstüne uygulama olarak yüklenebilir.
 
-## GitHub Pages
+## Yerel Çalıştırma
+Canlı API CORS ayarı `http://localhost:5173` portuna izin verir. Uygulamayı yerel olarak açmak için:
 
-Klasörün içeriğini GitHub deposunun köküne aktarın. Settings → Pages altında Deploy from a branch, main ve /(root) seçip kaydedin. .nojekyll dosyasını depoya dahil edin. GitHub yayın adresini aynı ayar sayfasında gösterir.
+```bash
+python -m http.server 5173
+```
 
-Felkan ve diğer Gemini özellikleri için İlerleme sayfasında kişisel bir Gemini API anahtarı girilir. Anahtar açık sekmenin belleğinde tutulur. Sesli pratik için HTTPS veya localhost ve mikrofon izni gerekir.
+Ardından tarayıcıda `http://localhost:5173` adresini açın.
 
+## Testler
+Node 22 ile tüm API ve öğrenme modeli testlerini çalıştırmak için:
+
+```bash
+node --test backend/nexora.test.mjs backend/api.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs
+```
+
+## Mimari & Backend
+- Frontend: Statik HTML/CSS/JS (GitHub Pages)
+- Backend: Cloudflare Workers + D1 (`backend/src.js`, detaylar için [backend/README.md](backend/README.md))
+- AI & Ses: Google Gemini (sunucu proxy üzerinden, kullanıcı başına oran limitleri ve günlük kullanım takibi ile)

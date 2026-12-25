@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, access } from 'node:fs/promises';
+import { constants } from 'node:fs';
+
+const read = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
+const exists = async p => {
+  try { await access(new URL('../' + p, import.meta.url), constants.F_OK); return true; }
+  catch { return false; }
+};
+
+const DEAD_FILES = [
+  'startup-intro.mp4',
+  'deutschai-intro.mp4',
+  'hallolab-logo.png',
+  'hallolab-icon.png',
+  'hallolab-heritage.css',
+  'hallolab-theme.css',
+  'intro-motion.css',
+  'intro-motion.js',
+  'learning-panel.css',
+  'maya-aurora.css',
+  'maya-reference.css',
+  'navigation.css',
+  'studio.css'
+];
+
+test('brand typos and duplicate Maya titles are fixed', async () => {
+  const felkan = await read('felkan.html');
+  const dp = await read('deutschai-personalization.js');
+  assert.ok(!felkan.includes('Maya · Maya'));
+  assert.ok(!felkan.includes("Maya'sin"));
+  assert.ok(!felkan.includes('DİLATÖLYESİ'));
+  assert.ok(!dp.includes("Maya'sin"));
+  assert.ok(felkan.includes('d.dailyGoal=d.dailyGoal||20;'));
+  assert.ok(felkan.includes('Gelişmiş ayarlar'));
+});
+
+test('CSS cache-busting and SEO meta tags are configured', async () => {
+  const index = await read('index.html');
+  const felkan = await read('felkan.html');
+  assert.ok(index.includes('maya-shell.css?v=5'));
+  assert.ok(felkan.includes('maya-shell.css?v=5'));
+  assert.ok(index.includes('property="og:title"'));
+  assert.ok(index.includes('name="twitter:card"'));
+  assert.ok(index.includes('maya-launch-ui.css?v=1'));
+  assert.ok(index.includes('maya-launch-ui.js?v=1'));
+});
+
+test('login screen offers guest demo, forgot-password help, and 3-step skippable onboarding', async () => {
+  const auth = await read('deutschai-auth.js');
+  assert.ok(auth.includes('da-guest-demo-btn'));
+  assert.ok(auth.includes('da-forgot-btn'));
+  assert.ok(auth.includes('1 / 3 · HEDEFİN'));
+  assert.ok(auth.includes('da-ob-skip'));
+  assert.ok(!auth.includes("'/ 9'"));
+});
+
+test('unused legacy files are removed and no active file references them', async () => {
+  const activeSources = await Promise.all([
+    read('index.html'),
+    read('felkan.html'),
+    read('deutschai-auth.js'),
+    read('maya-overview.js'),
+    read('maya-launch-ui.js'),
+    read('manifest.webmanifest')
+  ]);
+  const combined = activeSources.join('\n');
+  for (const file of DEAD_FILES) {
+    assert.equal(await exists(file), false, 'Dead file should be removed: ' + file);
+    assert.ok(!combined.includes(file), 'Active file must not reference removed file: ' + file);
+  }
+});
+
+test('launch UI exposes expected public handlers', async () => {
+  const ui = await read('maya-launch-ui.js');
+  assert.ok(ui.includes('openGuestDemo'));
+  assert.ok(ui.includes('openPasswordHelp'));
+  assert.ok(ui.includes('setupHashRouting'));
+  assert.ok(ui.includes('maya-fsrs-ratings'));
+  assert.ok(ui.includes('/ai/usage'));
+  assert.ok(ui.includes('recommendSession'));
+});

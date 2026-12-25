@@ -3,7 +3,7 @@
   const weekday = new Intl.DateTimeFormat('tr-TR', {weekday:'short'});
   const fullDate = new Intl.DateTimeFormat('tr-TR', {weekday:'long', day:'numeric', month:'long'});
   const month = new Intl.DateTimeFormat('tr-TR', {day:'numeric', month:'short'});
-  const brand = './favicon.svg?v=maya-1';
+  const brand = './favicon.svg?v=maya-2';
   const cardArt = {"live":"<rect x=\"9\" y=\"10\" width=\"36\" height=\"27\" rx=\"9\"/><path d=\"m18 37-5 7 13-7M17 23h20M17 28h12\"/>","grammar":"<rect x=\"11\" y=\"6\" width=\"32\" height=\"42\" rx=\"8\"/><path d=\"m18 27 7-14 7 14m-11-5h8M18 34h18M18 40h12\"/>","words":"<rect x=\"12\" y=\"8\" width=\"29\" height=\"35\" rx=\"6\" transform=\"rotate(-9 27 26)\"/><rect x=\"18\" y=\"13\" width=\"29\" height=\"35\" rx=\"6\" fill=\"#182038\"/><path d=\"M25 23h15M25 30h15M25 37h9\"/>","writing":"<rect x=\"8\" y=\"10\" width=\"32\" height=\"34\" rx=\"8\"/><path d=\"M15 22h15M15 29h10m5 10 3-9 12-12 6 6-12 12-9 3Z\"/>"};
   const mobileCards = [
     ['live','Konuşmalar','Maya ile günlük Almanca konuş.'],
@@ -45,7 +45,7 @@
           ${icon('search')}<input id="hl-search-input" type="search" placeholder="Ders veya kelime ara" autocomplete="off" aria-controls="hl-search-results" aria-expanded="false" role="combobox" aria-autocomplete="list">
           <div class="hl-search-results" hidden><div id="hl-search-results" role="listbox" aria-label="Arama sonuçları"></div><div class="hl-search-preview" hidden></div></div><span class="hl-visually-hidden" aria-live="polite" id="hl-search-status"></span>
         </form>
-        <div class="maya-toolbar"><a href="./nexora/" aria-label="Nexora uygulamaları" title="Tüm uygulamalar" style="display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none;font-size:12px;white-space:nowrap;padding:8px;border-radius:12px;border:1px solid #ffffff24">Nexora</a><span class="maya-tools-slot"></span></div>
+        <div class="maya-toolbar"><a href="./nexora/" aria-label="Nexora uygulamaları" title="Tüm uygulamalar" class="maya-nexora-link">Nexora</a><span class="maya-tools-slot"></span></div>
       </header>
       <div class="maya-desktop">
         <section class="maya-panel maya-spotlight" aria-labelledby="maya-spotlight-title">
