@@ -1,0 +1,310 @@
+/* Maya account CSS. Sections preserve the previous cascade; change with visual regression coverage. */
+
+/* Account shell, shared dialogs and floating Maya */
+body #da-felcan-float{display:grid!important;place-items:center;left:auto;right:max(14px,env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);width:50px;height:50px;padding:0;border-radius:18px;animation:none}
+#da-felcan-float .da-felcan-text{display:none}
+body #da-felcan-float[data-voice="speaking"]{border-color:#e4c4ff;box-shadow:0 0 20px #ac79ee90}
+.da-admin-action-dialog{max-width:calc(100vw - 32px);border:1px solid #aa94ed70;border-radius:26px;padding:28px;background:linear-gradient(150deg,#292346,#15182e);color:#f8f5ff;box-shadow:0 26px 80px #080917a8;font:15px/1.5 system-ui}
+.da-admin-action-dialog::backdrop{background:#070a1bb0;backdrop-filter:blur(5px)}
+.da-admin-action-dialog button{border:1px solid #c6abff65;background:#654bd0;color:white;border-radius:12px;padding:10px 15px;font:700 14px system-ui;cursor:pointer}
+.da-admin-action-dialog button:disabled{opacity:.65;cursor:wait}
+#da-auth-screen .da-admin-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+#da-auth-screen .da-admin-toolbar label{grid-column:1/-1;margin:0}
+#da-auth-screen .da-admin-toolbar input,.da-admin-action-dialog input{min-width:0;width:100%;padding:10px;border:1px solid #a891db7a;border-radius:10px;background:#101327;color:#fff;font:inherit}
+#da-auth-screen .da-admin-user{align-items:flex-start;background:#222644;border-color:#b3a0ef3f}
+#da-auth-screen .da-admin-user[hidden]{display:none}
+#da-auth-screen .da-admin-actions,.da-admin-action-dialog .da-admin-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#da-auth-screen .da-admin-actions{justify-content:flex-end}
+#da-auth-screen .da-admin-actions button{padding:8px 10px;white-space:nowrap}
+#da-auth-screen .da-admin-danger,.da-admin-action-dialog .da-admin-danger{background:#78374b;color:#fff1f5;border-color:#ff9fb16e}
+.da-admin-action-dialog{width:min(440px,calc(100vw - 32px))}
+.da-admin-action-dialog h2{margin:0;font-size:21px}
+.da-admin-action-dialog label{display:grid;gap:6px}
+.da-admin-action-dialog [role="alert"]{color:#ffa8b7}
+@media(max-width:999px){body #da-felcan-float{display:none!important}}
+@media(max-width:650px){#da-auth-screen .da-admin-user{flex-direction:column}#da-auth-screen .da-admin-actions{justify-content:flex-start}}
+#da-auth-screen{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 15% 10%,#4e3895,#130d2c 56%,#080b19);color:#f4f1ff;font:15px system-ui}
+#da-auth-screen[hidden]{display:none}
+#da-auth-screen .da-card{width:min(420px,100%);max-height:95dvh;overflow:auto;padding:26px;border:1px solid #af9cef65;border-radius:25px;background:#251d4cdd;box-shadow:0 20px 65px #0008;backdrop-filter:blur(23px)}
+#da-auth-screen h1{margin:0 0 8px;font-size:26px}
+#da-auth-screen p{color:#c9c1e4;line-height:1.5}
+#da-auth-screen label{display:grid;gap:5px;margin:10px 0;font-size:13px;color:#dcd5ff}
+#da-auth-screen input{width:100%;padding:12px;border:1px solid #7866bf;border-radius:12px;background:#151132;color:#fff;font:16px system-ui}
+#da-auth-screen button,.da-account-button{cursor:pointer;border:1px solid #a893f1;border-radius:13px;padding:10px 13px;background:linear-gradient(135deg,#8d66e6,#5939b6);color:white;font-weight:750}
+#da-auth-screen .da-tabs{display:flex;gap:8px;margin:15px 0}.da-tabs button{flex:1}
+#da-auth-screen .da-error{color:#ffb2c3;min-height:21px}
+#da-auth-screen{background:radial-gradient(ellipse 60% 75% at 14% 10%,#6745b071,transparent 70%),radial-gradient(ellipse 55% 75% at 87% 80%,#4b429a60,transparent 70%),linear-gradient(140deg,#0a0e22,#12112f 63%,#090c21);overflow-y:auto;align-items:center}
+#da-auth-screen .da-login-shell{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(335px,.82fr);width:min(1110px,100%);min-height:min(680px,calc(100dvh - 48px));border:1px solid #c6a7ff44;border-radius:32px;overflow:hidden;background:linear-gradient(110deg,#292653aa,#13172dd9);box-shadow:0 35px 100px #040617b0;backdrop-filter:blur(30px)}
+#da-auth-screen .da-login-hero{position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:33px clamp(22px,4vw,54px);background:radial-gradient(circle at 74% 45%,#b88bff37,transparent 42%),linear-gradient(140deg,#342b6b98,#25254d66 58%,#11193488);border-right:1px solid #e2cbff25}
+#da-auth-screen .da-login-hero::after{content:"";position:absolute;width:500px;height:250px;right:-200px;top:-170px;transform:rotate(-19deg);border-radius:50%;border:1px solid #ceb0ff65;background:linear-gradient(160deg,#c899ff32,transparent);box-shadow:inset 0 -20px 55px #bd8bff1d;pointer-events:none}
+#da-auth-screen .da-login-brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:800;position:relative;z-index:1}
+#da-auth-screen .da-brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:linear-gradient(150deg,#a98af7,#6149a8);border:1px solid #dec8ff99;box-shadow:0 7px 22px #673fb777}
+#da-auth-screen .da-brand-pill{margin-left:auto;font-size:9px;letter-spacing:.09em;color:#ded0ff;border:1px solid #c5afff44;border-radius:99px;padding:7px 10px}
+#da-auth-screen .da-hero-content{position:relative;z-index:1;padding:27px 0}
+#da-auth-screen .da-login-kicker,#da-auth-screen .da-form-kicker{color:#ba9cf9;font-size:11px;font-weight:800;letter-spacing:.19em}
+#da-auth-screen .da-login-hero h1{font-size:clamp(34px,4.1vw,60px);line-height:1.09;letter-spacing:-.045em;max-width:560px;margin:19px 0 15px}
+#da-auth-screen .da-login-hero h1 em{font-style:normal;color:#cfb3ff}
+#da-auth-screen .da-login-hero p{font-size:15px;line-height:1.7;max-width:490px;color:#d2cbea}
+#da-auth-screen .da-hero-maya{width:90px;height:90px;filter:drop-shadow(0 12px 22px #835be588);animation:da-felcan-fly 4s ease-in-out infinite}
+#da-auth-screen .da-login-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:17px}
+#da-auth-screen .da-login-stats>div{padding:14px 11px;border:1px solid #d0b7ff36;border-radius:17px;background:#ffffff0b;backdrop-filter:blur(15px)}
+#da-auth-screen .da-login-stats b{display:block;font-size:21px;color:#fff}
+#da-auth-screen .da-login-stats span{display:block;color:#c8bfe0;font-size:10px;line-height:1.5;margin-top:4px}
+#da-auth-screen .da-hero-note{margin:10px 0 0;font-size:12px;color:#beb7db}
+#da-auth-screen .da-login-card{margin:0;width:100%;max-height:none;overflow-y:auto;box-shadow:none;border:0;border-radius:0;background:linear-gradient(150deg,#1c1d3acc,#12142fe6);padding:clamp(24px,4vw,55px);display:flex;flex-direction:column;justify-content:center}
+#da-auth-screen .da-login-card h2{font-size:clamp(25px,3vw,35px);letter-spacing:-.035em;margin:11px 0 5px}
+#da-auth-screen .da-login-card p{font-size:13px;line-height:1.55}
+#da-auth-screen .da-login-card .da-tabs{background:#100e2a;border:1px solid #a992e94f;border-radius:14px;padding:5px;margin:24px 0 14px}
+#da-auth-screen .da-login-card .da-tabs button{background:transparent;border:0;box-shadow:none;color:#afa7d0;font-size:13px}
+#da-auth-screen .da-login-card .da-tabs button[aria-pressed="true"]{color:#fff;background:linear-gradient(135deg,#9774ed,#6044bd);box-shadow:0 5px 17px #6044bd77}
+#da-auth-screen .da-login-card label{margin:9px 0 13px;font-size:12px;font-weight:600}
+#da-auth-screen .da-login-card input{border:1px solid #baa7fa57;border-radius:13px;background:#0e112caa;transition:border-color .2s,box-shadow .2s}
+#da-auth-screen .da-login-card input:focus{outline:0;border-color:#cbb6ff;box-shadow:0 0 0 3px #b28bff33}
+#da-auth-screen .da-name-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#da-auth-screen .da-login-submit{display:block;width:100%;margin-top:10px;padding:14px 18px;font-size:14px;box-shadow:0 9px 27px #7455d255}
+#da-auth-screen .da-login-secure{margin:20px 0 0!important;text-align:center;font-size:11px!important}
+@media(max-width:780px){#da-auth-screen{padding:10px;align-items:flex-start}#da-auth-screen .da-login-shell{grid-template-columns:1fr;min-height:unset;border-radius:23px}#da-auth-screen .da-login-hero{padding:22px 23px 17px;border-right:0;border-bottom:1px solid #e2cbff25}#da-auth-screen .da-login-hero h1{font-size:33px}#da-auth-screen .da-login-stats{margin:16px 0 0}#da-auth-screen .da-brand-pill{display:none}#da-auth-screen .da-login-card{padding:24px 23px 30px}#da-auth-screen .da-hero-content{padding:20px 0 0}#da-auth-screen .da-login-hero p{font-size:13px}#da-auth-screen .da-login-stats b{font-size:17px}}
+@media(max-width:370px){#da-auth-screen .da-name-row{grid-template-columns:1fr}#da-auth-screen .da-login-stats>div{padding:9px 7px}#da-auth-screen .da-login-stats span{font-size:9px}}
+#da-auth-screen .da-admin-card{width:min(1040px,100%);max-height:calc(100dvh - 32px);padding:clamp(16px,3vw,30px);background:#17192f;border-color:#bcaaff45;overflow:auto}
+#da-auth-screen .da-admin-top{display:flex;justify-content:space-between;align-items:start;gap:12px}
+#da-auth-screen .da-admin-top button{white-space:nowrap}
+#da-auth-screen .da-admin-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:15px 0}
+#da-auth-screen .da-admin-stat-grid>div{border:1px solid #c6b0ff55;border-radius:16px;background:#ffffff0a;padding:15px}
+#da-auth-screen .da-admin-stat-grid b{display:block;font-size:29px;color:#e1c5ff}
+#da-auth-screen .da-admin-stat-grid small{font-size:11px;color:#cbbfe6}
+#da-auth-screen .da-admin-section{margin:16px 0;padding:17px;border:1px solid #cbb5ff44;background:#1b173d8a;border-radius:19px}
+#da-auth-screen .da-admin-section h2{font-size:19px;margin:0 0 7px}
+#da-auth-screen .da-admin-users{display:grid;gap:9px;max-height:45dvh;overflow-y:auto;margin:13px 0}
+#da-auth-screen .da-admin-user{display:flex;align-items:center;justify-content:space-between;gap:11px;padding:12px;border:1px solid #a88aee55;border-radius:13px;background:#342a5970}
+#da-auth-screen .da-admin-user-info{min-width:0;overflow-wrap:anywhere}
+#da-auth-screen .da-admin-user-info strong{display:block;font-size:13px}
+#da-auth-screen .da-admin-user-info small{display:block;color:#b9acd9;margin-top:4px;font-size:11px}
+#da-auth-screen .da-admin-user select{max-width:128px;min-width:103px;border:1px solid #ab90e7;border-radius:10px;background:#211b43;color:#fff;padding:10px;font:12px system-ui}
+#da-auth-screen .da-admin-activity{margin-top:12px;border:1px solid #bfa3fc66;border-radius:15px;padding:12px;background:#16152a88}
+#da-auth-screen .da-admin-activity-summary{font-size:12px;color:#e2d5ff;margin:4px 0 11px}
+#da-auth-screen .da-admin-daygrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#da-auth-screen .da-admin-day{display:flex;flex-direction:column;gap:5px;min-width:0;text-align:center;border:1px solid #bca3f541;border-radius:9px;padding:7px 2px;background:#28234388}
+#da-auth-screen .da-admin-day.visited{background:#674aaf77;border-color:#b49bfa9e}
+#da-auth-screen .da-admin-day b{font-size:10px;color:#fff}
+#da-auth-screen .da-admin-day small{font-size:9px;color:#d1c3ef;line-height:1.3}
+#da-auth-screen .da-admin-user-extra{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+#da-auth-screen .da-admin-user-extra span{font-size:10px;border:1px solid #bea5f643;padding:4px 7px;border-radius:8px;color:#e2d3fd}
+@media(max-width:600px){#da-auth-screen .da-admin-card{max-height:calc(100dvh - 20px)}#da-auth-screen .da-admin-stat-grid{gap:6px}#da-auth-screen .da-admin-stat-grid>div{padding:9px}#da-auth-screen .da-admin-stat-grid b{font-size:22px}#da-auth-screen .da-admin-user{flex-direction:column;align-items:stretch}#da-auth-screen .da-admin-user select{max-width:none}}
+#da-account-action{position:fixed;top:97px;right:12px;z-index:98;font-size:12px}
+#da-felcan-float{position:fixed;right:22px;bottom:24px;z-index:1200;display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid #d9c6ff77;border-radius:24px;padding:7px 16px 7px 8px;background:linear-gradient(135deg,#6550a9b8,#242148e3);color:#fff;backdrop-filter:blur(26px) saturate(150%);box-shadow:0 16px 45px #160d4570,inset 0 1px #ffffff50;font:700 13px system-ui;animation:da-felcan-fly 5s ease-in-out infinite}
+#da-felcan-float:hover{border-color:#e2ceff;box-shadow:0 18px 48px #6c43b766;animation-play-state:paused}
+#da-felcan-float .da-felcan-sub{display:block;font-size:10px;font-weight:500;color:#ded5fa;margin-top:2px}
+#da-felcan-window{position:fixed;right:20px;bottom:96px;z-index:1201;width:min(415px,calc(100vw - 24px));height:min(610px,calc(100dvh - 116px));min-height:320px;overflow:hidden;border:1px solid #e2cfff60;border-radius:26px;background:linear-gradient(150deg,#282348f5,#11152cf8);backdrop-filter:blur(30px);box-shadow:0 25px 90px #09071dbb,inset 0 1px #fff4;display:flex;flex-direction:column;animation:da-felcan-appear .3s ease both}
+#da-felcan-window[hidden]{display:none}
+#da-felcan-window .da-felcan-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;color:#f8f3ff;border-bottom:1px solid #c9b5fc33;background:#9a80e712}
+#da-felcan-window .da-felcan-head strong{font-size:14px}
+#da-felcan-window .da-felcan-head span{font-size:11px;color:#c5b8e8}
+#da-felcan-window .da-felcan-close{border:1px solid #cfbaff66;border-radius:11px;background:#7661b655;color:#fff;font:600 12px system-ui;padding:9px 11px;cursor:pointer}
+#da-felcan-window iframe{flex:1;width:100%;min-height:0;border:0;background:transparent}
+#da-felcan-window .da-explain{border:1px solid #c5a6ff77;background:#6844b886;color:white;border-radius:11px;padding:8px 9px;cursor:pointer;font:600 11px system-ui}
+#da-felcan-window[hidden]{display:none!important}
+#da-felcan-runtime{position:fixed!important;left:-10px!important;bottom:-10px!important;width:2px!important;height:2px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important;z-index:-1!important}
+#da-felcan-runtime iframe{width:2px;height:2px;border:0;display:block}
+#da-felcan-hello{position:fixed;right:25px;bottom:116px;z-index:990;width:min(310px,calc(100vw - 36px));padding:14px 35px 14px 16px;border:1px solid #d7c0ff76;border-radius:19px;background:linear-gradient(135deg,#504079ed,#242044ef);color:#fff;box-shadow:0 15px 45px #0c062d8c;backdrop-filter:blur(26px);font:600 13px/1.5 system-ui;cursor:pointer;animation:da-felcan-appear .4s ease both}
+#da-felcan-hello::after{content:"";position:absolute;right:31px;bottom:-8px;width:13px;height:13px;transform:rotate(45deg);background:#31284f;border-right:1px solid #d7c0ff76;border-bottom:1px solid #d7c0ff76}
+#da-felcan-hello .da-hello-dismiss{position:absolute;right:9px;top:7px;border:0;background:transparent;color:#ede3ff;font:23px system-ui;cursor:pointer}
+@media(max-width:600px){#da-felcan-hello{right:12px;bottom:160px}}
+@keyframes da-felcan-fly{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes da-felcan-appear{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#da-felcan-float,#da-felcan-window{animation:none}}
+@media(min-width:1000px){#da-account-action{top:70px;right:23px}}
+
+/* Overlay stacking */
+body #da-felcan-float,body #da-felcan-hello{z-index:1200!important}body #da-felcan-window{z-index:1201!important}body:has(#da-auth-screen:not([hidden])) #da-felcan-float{visibility:hidden}
+
+/* Login and entry screen */
+#da-auth-screen:has(.da-login-modern){box-sizing:border-box;padding:clamp(12px,4vw,40px);background:radial-gradient(ellipse at 12% 12%,#6441a46b,transparent 56%),radial-gradient(ellipse at 88% 88%,#4550ad50,transparent 58%),#101226;align-items:center;justify-items:center}
+    #da-auth-screen .da-login-modern{box-sizing:border-box;min-height:0;max-width:960px;grid-template-columns:1fr minmax(360px,.9fr);border-radius:32px;border-color:#c6b0ff55;box-shadow:0 24px 90px #0007,inset 0 1px 0 #fff4;background:#24233f80;-webkit-backdrop-filter:blur(32px) saturate(155%);backdrop-filter:blur(32px) saturate(155%)}
+    #da-auth-screen .da-login-modern .da-login-hero{padding:32px;min-height:440px;background:radial-gradient(ellipse at 65% 50%,#ae7fff28,transparent 65%),linear-gradient(145deg,#ffffff0e,#ffffff02)}
+    #da-auth-screen .da-login-modern .da-brand-mark svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linejoin:round}
+    #da-auth-screen .da-login-modern .da-hero-content h1{font-size:clamp(30px,4vw,45px);line-height:1.18;letter-spacing:-.05em}
+    #da-auth-screen .da-login-modern .da-hero-content h1 em{display:block;font-size:.65em;letter-spacing:-.035em;margin-top:8px}
+    #da-auth-screen .da-login-modern .da-login-card{box-sizing:border-box;min-width:0;padding:32px;background:#15162c50}
+    #da-auth-screen .da-login-mobile-brand{display:none}
+    #da-auth-screen .da-login-modern .da-tabs{margin:0 0 24px;padding:4px;background:#090b1e55;border-radius:15px;border-color:#d4c0ff25}
+    #da-auth-screen .da-login-modern .da-tabs button{min-height:40px;border-radius:11px}
+    #da-auth-screen .da-login-modern .da-tabs button[aria-pressed="true"]{background:linear-gradient(145deg,#b391f34d,#7960c238);border:1px solid #d2b7ff44;box-shadow:inset 0 1px 0 #ffffff33}
+    #da-auth-screen .da-login-modern h2{margin:0;font-size:clamp(28px,6vw,36px);letter-spacing:-.045em}
+    #da-auth-screen .da-login-modern .da-login-intro{margin:5px 0 22px;color:#c9c1df}
+    #da-auth-screen .da-login-modern label{margin:12px 0;gap:7px}
+    #da-auth-screen .da-login-modern input{box-sizing:border-box;min-width:0;min-height:49px;border-radius:14px;background:#080b204d;border-color:#c0a8f33a;color:#fff}
+    #da-auth-screen .da-login-modern input::placeholder{color:#aaa4c1}
+    #da-auth-screen .da-login-modern .da-password-wrap{display:block;position:relative}
+    #da-auth-screen .da-login-modern .da-password-wrap input{padding-right:52px}
+    #da-auth-screen .da-login-modern #da-password-toggle{position:absolute;right:5px;top:5px;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;background:none;color:#c8b8ed;box-shadow:none}
+    #da-auth-screen .da-login-modern #da-password-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+    #da-auth-screen .da-login-modern #da-password-toggle[aria-pressed="true"]{color:white;background:#b696ff24}
+    #da-auth-screen .da-login-modern .da-error:empty{display:none}
+    #da-auth-screen .da-login-modern .da-error:not(:empty){padding:10px;border-radius:10px;background:#ec668519;color:#ffbdca;margin:10px 0}
+    #da-auth-screen .da-login-modern .da-login-submit{display:flex;justify-content:center;align-items:center;gap:12px;min-height:50px;margin-top:19px;border-radius:15px;background:linear-gradient(145deg,#a27cf1,#7450c8);box-shadow:inset 0 1px 0 #ffffff50,0 7px 22px #7954cb50}
+    #da-auth-screen .da-login-modern .da-login-submit:disabled{opacity:.65;cursor:wait}
+    #da-auth-screen .da-login-modern .da-remember-login{display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:#eee6ff;cursor:pointer}
+    #da-auth-screen .da-login-modern .da-remember-login input{flex:none;width:19px;height:19px;min-height:0;margin:2px 0 0;padding:0;accent-color:#a27cf1}
+    #da-auth-screen .da-login-modern .da-remember-login small{display:block;font-size:11px;font-weight:400;color:#bdb4d8;line-height:1.4;margin-top:3px}
+    #da-auth-screen .da-login-modern .da-login-switch{text-align:center;margin:19px 0 12px}
+    #da-auth-screen .da-login-modern .da-login-switch button{padding:4px;border:0;background:none;color:#d4bfff;font-size:13px}
+    #da-auth-screen .da-login-privacy{text-align:center;color:#bdb4d8;font-size:11px}
+    #da-auth-screen .da-login-privacy summary{cursor:pointer;list-style:none}
+    #da-auth-screen .da-login-privacy summary::before{content:"ⓘ ";color:#cbb3ff}
+    #da-auth-screen .da-login-privacy p{text-align:left;font-size:11px;margin:9px 0 0}
+    @media(max-width:780px){#da-auth-screen:has(.da-login-modern){padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));align-items:center}#da-auth-screen .da-login-modern{width:min(440px,100%);grid-template-columns:minmax(0,1fr);border-radius:28px;overflow:visible}#da-auth-screen .da-login-modern .da-login-hero{display:none}#da-auth-screen .da-login-modern .da-login-card{padding:23px 22px;border-radius:inherit;background:linear-gradient(150deg,#ffffff09,#10132955)}#da-auth-screen .da-login-mobile-brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;font-size:19px}#da-auth-screen .da-login-mobile-brand small{margin-left:auto;font-size:10px;letter-spacing:.1em;color:#c8b9eb}#da-auth-screen .da-login-modern .da-tabs{margin-bottom:20px}#da-auth-screen .da-login-modern .da-login-intro{margin-bottom:15px}}
+    @media(max-width:370px){#da-auth-screen .da-login-modern .da-login-card{padding:18px 15px}#da-auth-screen .da-login-modern .da-name-row{grid-template-columns:1fr 1fr;gap:7px}}
+    #da-auth-screen .da-welcome-stage{position:relative;isolation:isolate;display:grid;place-items:center;min-height:145px;margin:5px auto;max-width:300px;width:100%}
+    #da-auth-screen .da-welcome-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#b179ff35,transparent 68%);z-index:-1}
+    #da-auth-screen .da-welcome-bubble{position:absolute;display:grid;padding:7px 9px;border-radius:14px;border:1px solid #d0b1ff50;background:#42325e75;color:#eee0ff;font-size:11px;white-space:nowrap;backdrop-filter:blur(10px)}
+    #da-auth-screen .da-welcome-bubble span{grid-area:1/1;opacity:0;animation:da-welcome-phrases 12s infinite}
+    #da-auth-screen .da-welcome-bubble span:nth-child(2){animation-delay:4s}
+    #da-auth-screen .da-welcome-bubble span:nth-child(3){animation-delay:8s}
+    #da-auth-screen .da-bubble-left{left:0;top:28px}#da-auth-screen .da-bubble-right{right:0;bottom:25px}
+    @keyframes da-welcome-phrases{0%,30%{opacity:1}33%,100%{opacity:0}}
+    #da-auth-screen .da-login-modern .da-hero-content{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0}
+    #da-auth-screen .da-login-modern .da-hero-content h1{order:1;font-size:clamp(24px,3.5vw,38px);margin:6px 0}
+    #da-auth-screen .da-login-modern .da-hero-content p{order:2;margin:0;font-size:13px}
+    #da-auth-screen .da-welcome-features{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:11px;color:#d8c1ff;margin-top:12px}
+    #da-auth-screen .da-login-modern .da-login-switch button{display:block;width:100%;min-height:46px;border:1px solid #c5a5f34d;border-radius:14px;background:#ffffff06;color:#e0cdff}
+    #da-auth-screen .da-login-discover{font-size:12px;text-align:center;color:#d0b9fa;margin:2px 0 12px}
+    #da-auth-screen .da-login-discover summary{cursor:pointer;list-style:none;padding:6px}
+    #da-auth-screen .da-login-discover summary::after{content:" ›"}
+    #da-auth-screen .da-discover-list{display:grid;gap:8px;text-align:left;padding:10px;border:1px solid #ffffff19;border-radius:12px;background:#ffffff05}
+    #da-auth-screen .da-discover-list small{display:block;font-size:11px;color:#c9c1df;margin-top:3px}
+    @media(max-width:780px){#da-auth-screen:has(.da-login-modern){align-items:start;padding-top:max(14px,env(safe-area-inset-top))}#da-auth-screen .da-login-modern{border:0;background:none;box-shadow:none;gap:15px;backdrop-filter:none;-webkit-backdrop-filter:none}#da-auth-screen .da-login-modern .da-login-hero{display:flex;min-height:0;padding:4px 6px 0;border:0;background:none;overflow:visible}#da-auth-screen .da-login-modern .da-login-hero::after{display:none}#da-auth-screen .da-login-modern .da-brand-pill{display:block;border:0;padding:0;font-size:10px}#da-auth-screen .da-login-modern .da-hero-content{padding:0}#da-auth-screen .da-login-modern .da-hero-content h1{font-size:25px}#da-auth-screen .da-welcome-stage{min-height:128px}#da-auth-screen .da-login-modern .da-login-card{border:1px solid #c6b0ff45;box-shadow:inset 0 1px 0 #ffffff20,0 12px 40px #0003;padding:20px;border-radius:25px}#da-auth-screen .da-login-modern .da-login-intro{margin-bottom:12px}#da-auth-screen .da-login-modern .da-login-switch{margin:10px 0}#da-auth-screen .da-register-mode .da-hero-content,#da-auth-screen .da-register-mode .da-welcome-features{display:none}}
+    @media(prefers-reduced-motion:reduce){#da-auth-screen .da-welcome-bubble span{animation:none;opacity:0}#da-auth-screen .da-welcome-bubble span:first-child{opacity:1}#da-auth-screen .da-welcome-stage .da-hero-maya{animation:none}}
+
+/* Mobile entry */
+@media(max-width:780px){
+   html body #da-auth-screen .da-login-modern .da-login-hero{padding:4px 6px!important;gap:4px!important;min-height:0!important}
+   html body #da-auth-screen .da-login-modern .da-hero-content{padding:0!important}
+   html body #da-auth-screen .da-login-modern .da-hero-content h1{font-size:23px!important;margin:8px 0 4px!important;line-height:1.15!important}
+   html body #da-auth-screen .da-login-modern .da-hero-content p{font-size:12px!important;line-height:1.4!important;margin:0!important}
+   html body #da-auth-screen .da-login-modern .da-welcome-stage{min-height:76px!important;margin:0 auto!important}
+   html body #da-auth-screen .da-login-modern .da-hero-maya{width:58px!important;height:58px!important;animation:mayaShortIntro .7s ease-out both!important}
+   html body #da-auth-screen .da-login-modern .da-welcome-bubble span{animation:mayaShortIntro .7s ease-out both!important}
+   html body #da-auth-screen .da-login-modern .da-welcome-bubble span:not(:first-child){display:none!important}
+   html body #da-auth-screen .da-login-modern .da-welcome-features{display:none!important}
+  }
+  @keyframes mayaShortIntro{from{opacity:0;transform:translateY(5px) scale(.94)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){html body #da-auth-screen .da-login-modern :is(.da-hero-maya,.da-welcome-bubble span){animation:none!important}}
+
+/* Privacy notice */
+.maya-privacy-dialog{box-sizing:border-box;width:min(540px,calc(100vw - 28px));max-height:88dvh;padding:22px;border:1px solid #ad93ef66;border-radius:24px;background:var(--paper,#19172a);color:var(--ink,#f1ebff);box-shadow:0 20px 90px #0007;overflow:auto}
+  .maya-privacy-dialog::backdrop{background:#090715b8;backdrop-filter:blur(8px)}
+  .maya-privacy-dialog header small{color:#ac95ed;font-size:11px;letter-spacing:.13em}.maya-privacy-dialog h2{font-size:23px;margin:8px 0}.maya-privacy-dialog header p{font-size:13px;opacity:.8;margin:0 0 15px}
+  .maya-privacy-scroll{max-height:42dvh;overflow:auto;padding:14px;border:1px solid #ac95ed35;border-radius:14px;font-size:13px;line-height:1.65;overscroll-behavior:contain}.maya-privacy-scroll h3{font-size:14px;margin:12px 0 4px}.maya-privacy-scroll p{margin:0 0 9px}.maya-privacy-check{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;margin:16px 0}.maya-privacy-check input{accent-color:#8f70e5;flex:none;width:19px;height:19px}
+  .maya-privacy-dialog footer{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.maya-privacy-dialog footer button{border:1px solid #a68be966;border-radius:12px;padding:12px;background:transparent;color:inherit;font-weight:650;cursor:pointer}.maya-privacy-dialog footer button[data-privacy-next]{background:#7855d2;color:white}.maya-privacy-dialog footer button:disabled{opacity:.4;cursor:default}
+
+/* Administration layout */
+#da-auth-screen .da-admin-v2{width:min(900px,100%);padding:clamp(14px,3vw,26px);max-height:calc(100dvh - 20px);overflow:auto}
+  #da-auth-screen .da-admin-v2 [hidden]{display:none!important}
+  #da-auth-screen .da-admin-v2 .da-admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;margin:16px 0;border:1px solid var(--line,#ffffff30);border-radius:15px;background:var(--bg,#15152a)}
+  #da-auth-screen .da-admin-v2 .da-admin-tabs button{min-width:0;padding:11px 5px;font-size:12px;background:transparent;border:0;box-shadow:none;white-space:normal}
+  #da-auth-screen .da-admin-v2 .da-admin-tabs button[aria-pressed=true]{background:var(--accent,#7650ca);color:white}
+  #da-auth-screen .da-admin-v2 h2{font-size:19px;margin:14px 0}
+  #da-auth-screen .da-admin-v2 .da-admin-section{margin:0;padding:0;background:none;border:0;box-shadow:none}
+  #da-auth-screen .da-admin-v2 .da-admin-users{max-height:none;overflow:visible}
+  #da-auth-screen .da-admin-v2 .da-admin-user{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px}
+  #da-auth-screen .da-admin-v2 .da-admin-user strong{font-size:14px}
+  #da-auth-screen .da-admin-v2 details{min-width:0;margin-top:10px;font-size:12px}
+  #da-auth-screen .da-admin-v2 summary{cursor:pointer;color:var(--accent,var(--ink,#fff));padding:8px 0;font-weight:650}
+  #da-auth-screen .da-admin-v2 .da-admin-manage{margin:0;min-width:130px}
+  #da-auth-screen .da-admin-v2 .da-admin-actions{display:grid;justify-content:stretch;gap:6px}
+  #da-auth-screen .da-admin-v2 .da-admin-actions select{width:100%;max-width:none}
+  #da-auth-screen .da-admin-v2 .da-admin-toolbar select{grid-column:1/-1;width:100%;padding:10px}
+  #da-auth-screen .da-admin-v2 .da-admin-overview-links{display:grid;gap:10px;margin:15px 0}
+  #da-auth-screen .da-admin-v2 .da-admin-overview-links button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:4px;padding:16px}
+  #da-auth-screen .da-admin-v2 .da-admin-overview-links small{grid-column:1;font-weight:400}
+  #da-auth-screen .da-admin-v2 .da-admin-overview-links span{grid-column:2;grid-row:1/3;align-self:center;font-size:25px}
+  #da-auth-screen .da-admin-v2 .da-admin-note{font-size:12px}
+  #da-auth-screen .da-admin-v2 #da-admin-form{display:grid;gap:12px;max-width:600px}
+  #da-auth-screen .da-admin-v2 #da-admin-form label{display:grid;gap:8px}
+  #da-auth-screen .da-admin-v2 .da-admin-key-state{padding:13px;border-radius:12px;border:1px solid var(--line,#fff3);margin:0}
+  #da-auth-screen .da-admin-v2 .da-admin-key-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #da-auth-screen .da-admin-v2 .da-admin-primary{background:var(--accent,#7650ca);color:#fff}
+  #da-auth-screen .da-admin-v2 .da-admin-danger-zone{border-top:1px solid var(--line,#fff3);padding-top:16px;margin-top:8px}
+  #da-auth-screen .da-admin-v2 .da-admin-danger-zone p{font-size:12px;margin:7px 0}
+  @media(max-width:600px){#da-auth-screen .da-admin-v2 .da-admin-user{grid-template-columns:1fr;gap:5px}#da-auth-screen .da-admin-v2 .da-admin-manage{border-top:1px solid var(--line,#fff3)}#da-auth-screen .da-admin-v2 .da-admin-daygrid{grid-template-columns:repeat(5,minmax(0,1fr))}#da-auth-screen .da-admin-v2 .da-admin-tabs button{font-size:11px}#da-auth-screen .da-admin-v2 .da-admin-stat-grid small{font-size:10px}}
+
+/* Administration studio */
+body #da-auth-screen:has(.da-admin-studio){padding:0!important;background:var(--bg,#15152b)!important;backdrop-filter:none!important}
+  body #da-auth-screen .da-admin-studio{width:min(1100px,100%)!important;max-width:100%!important;height:100dvh;max-height:100dvh!important;padding:clamp(18px,4vw,40px)!important;border:0!important;border-radius:0!important;background:var(--bg,#15152b)!important;box-shadow:none!important;overflow:auto}
+  body #da-auth-screen .da-admin-studio .da-admin-top{padding-bottom:18px;border:0}
+  body #da-auth-screen .da-admin-studio .da-admin-heading h1{font-size:30px;letter-spacing:-.05em}
+  body #da-auth-screen .da-admin-studio .da-admin-tabs{position:sticky;top:0;z-index:2;gap:0;padding:0;margin:0 0 26px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--bg)!important}
+  body #da-auth-screen .da-admin-studio .da-admin-tabs button{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--muted)!important;padding:14px 6px;font-size:13px}
+  body #da-auth-screen .da-admin-studio .da-admin-tabs button[aria-pressed=true]{color:var(--green)!important;border-bottom:2px solid var(--accent)!important}
+  body #da-auth-screen .da-admin-studio h2{font-size:22px;letter-spacing:-.03em;margin:0 0 12px}
+  body #da-auth-screen .da-admin-studio .da-admin-welcome{margin:0 0 24px;font-size:14px}
+  body #da-auth-screen .da-admin-studio .da-admin-stat-grid{gap:0;border-block:1px solid var(--line);margin:24px 0}
+  body #da-auth-screen .da-admin-studio .da-admin-stat-grid>div{padding:18px 8px;background:none;border:0;border-radius:0;box-shadow:none}
+  body #da-auth-screen .da-admin-studio .da-admin-stat-grid>div+div{border-left:1px solid var(--line)}
+  body #da-auth-screen .da-admin-studio .da-admin-stat-grid b{font-size:clamp(24px,5vw,38px)}
+  body #da-auth-screen .da-admin-studio .da-admin-overview-links{gap:0}
+  body #da-auth-screen .da-admin-studio .da-admin-overview-links button{background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;padding:18px 0}
+  body #da-auth-screen .da-admin-studio .da-admin-toolbar{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  body #da-auth-screen .da-admin-studio .da-admin-toolbar select{grid-column:1/-1}
+  .da-admin-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)}
+  body #da-auth-screen .da-admin-studio .da-admin-users{gap:0;margin:0}
+  body #da-auth-screen .da-admin-studio .da-admin-user{display:block;padding:0;background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0}
+  body #da-auth-screen .da-admin-studio .da-admin-user[hidden]{display:none!important}
+  body #da-auth-screen .da-admin-studio .da-admin-person{display:flex;align-items:center;text-align:left;gap:11px;width:100%;padding:14px 0;background:transparent!important;border:0!important;box-shadow:none!important}
+  .da-admin-person-avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--mint);color:var(--green);font-size:14px;font-weight:800}
+  .da-admin-person-name{flex:1;min-width:0;overflow-wrap:anywhere}.da-admin-person-name strong,.da-admin-person-name small{display:block}.da-admin-person-name small{font-size:11px;margin-top:3px}
+  .da-admin-person-role{font-size:11px;color:var(--muted);flex:none}.da-admin-arrow{font-size:23px;color:var(--muted)}
+  .da-admin-detail-head{display:flex;gap:14px;align-items:center;margin:24px 0}.da-admin-detail-head .da-admin-person-avatar{width:58px;height:58px;font-size:20px}
+  .da-admin-detail-section{padding:20px 0;border-top:1px solid var(--line)}.da-admin-detail-section h2{font-size:17px!important}
+  body #da-auth-screen .da-admin-studio .da-admin-user-extra{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  body #da-auth-screen .da-admin-studio .da-admin-user-extra span{background:none;border:0;padding:8px 0;font-size:12px}
+  body #da-auth-screen .da-admin-studio .da-admin-actions{display:grid;grid-template-columns:1fr;gap:10px;max-width:480px}
+  body #da-auth-screen .da-admin-studio #da-admin-form{max-width:560px}
+  body #da-auth-screen .da-admin-studio .da-admin-primary{background:var(--accent-deep)!important;color:white!important}
+  body #da-auth-screen .da-admin-studio .da-admin-danger{color:#db6483!important}
+  body #da-auth-screen .da-admin-studio button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  @media(max-width:600px){body #da-auth-screen .da-admin-studio{padding:max(18px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))!important}.da-admin-person-role{font-size:10px}}
+
+/* Profile foundations */
+body #da-auth-screen .da-profile-c1 .da-profile-head{margin:22px 0;gap:15px}
+  body #da-auth-screen .da-profile-c1 .da-profile-head .da-profile-avatar{width:68px;height:68px}
+  body #da-auth-screen .da-profile-c1 .c1-profile-edit-link{display:block;padding:5px 0;background:none!important;border:0!important;box-shadow:none!important;font-size:12px;color:var(--green)!important}
+  body #da-auth-screen .da-profile-c1 .da-profile-level{padding:18px;min-height:106px}
+  body #da-auth-screen .da-profile-c1 .da-profile-level h2{max-width:70%;font-size:22px}
+  .c1-profile-level-tag{position:absolute;right:16px;top:18px;border-radius:16px;padding:12px 14px;background:var(--paper);border:1px solid var(--line);color:var(--green);font-size:27px;font-weight:800}
+  body #da-auth-screen .da-profile-c1 #da-profile-placement{background:none!important;border:0!important;padding:8px 0;margin-top:8px}
+  body #da-auth-screen .da-profile-c1 .da-profile-stats{gap:0;padding:12px 0;border:1px solid var(--line);border-radius:17px;background:color-mix(in srgb,var(--paper) 80%,transparent)}
+  body #da-auth-screen .da-profile-c1 .da-profile-stat{background:none;border:0;box-shadow:none;border-radius:0}
+  body #da-auth-screen .da-profile-c1 .da-profile-stat+.da-profile-stat{border-left:1px solid var(--line)}
+  .c1-profile-group{font-size:13px;color:var(--muted);margin:20px 0 7px;font-weight:650}
+  body #da-auth-screen .da-profile-c1 .da-profile-menu{margin:0 0 12px;background:color-mix(in srgb,var(--paper) 82%,transparent)}
+  body #da-auth-screen .da-profile-c1 .da-profile-menu button{min-height:48px;padding:12px}
+  body #da-auth-screen .da-profile-c1 .da-profile-bottom{margin-top:10px}
+  body #da-auth-screen .da-profile-c1 form{gap:15px;padding:10px 0}
+  body #da-auth-screen .da-profile-c1 form label{display:grid;gap:6px}
+
+/* Voice hologram and mobile state */
+#maya-voice-panel .maya-voice-status-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+  #maya-voice-panel .maya-voice-hologram{overflow:visible!important;display:block}
+
+  html body #maya-voice-panel{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important}
+  #maya-voice-panel .maya-voice-connecting{display:none;box-sizing:border-box;width:160px;padding:4px;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ink,#e5d7ff);text-align:center;pointer-events:none;align-items:center;justify-content:center;flex-direction:column;gap:6px}
+  #maya-voice-panel[data-state="connecting"] .maya-voice-hologram{display:none!important}
+  #maya-voice-panel[data-state="connecting"] .maya-voice-connecting{display:flex;animation:mayaConnectIn .35s ease-out both}
+  #maya-voice-panel .maya-voice-connecting strong{font-size:12px;font-weight:550;letter-spacing:.04em;text-shadow:0 0 14px #ac87ff80}
+  #maya-voice-panel .maya-voice-connecting small,#maya-voice-panel .maya-connect-progress{display:none}
+  #maya-voice-panel .maya-connect-orb{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;width:66px;height:66px;margin:0 0 4px;border:0;border-radius:50%;background:radial-gradient(circle,#ae88ff22,transparent 72%);box-shadow:none}
+  #maya-voice-panel .maya-connect-orb::before,#maya-voice-panel .maya-connect-orb::after{content:'';position:absolute;inset:4px;border:1px solid #bda0ff33;border-top-color:#d2b7ff;border-bottom-color:#9f75ff;border-radius:50%;animation:mayaConnectOrbit 2.6s linear infinite;filter:drop-shadow(0 0 4px #ba90ff)}
+  #maya-voice-panel .maya-connect-orb::after{inset:11px;animation-direction:reverse;animation-duration:3.8s;opacity:.65}
+  #maya-voice-panel .maya-connect-orb i{display:block;width:3px;height:19px;border-radius:4px;background:#bda0ff;box-shadow:0 0 7px #bda0ff99;transform:scaleY(.45);animation:mayaConnectWave 1.25s ease-in-out infinite alternate}
+  #maya-voice-panel .maya-connect-orb i:nth-child(2){animation-delay:.15s}#maya-voice-panel .maya-connect-orb i:nth-child(3){animation-delay:.3s}#maya-voice-panel .maya-connect-orb i:nth-child(4){animation-delay:.45s}#maya-voice-panel .maya-connect-orb i:nth-child(5){animation-delay:.6s}
+  #maya-voice-panel .maya-voice-hologram{transform-origin:50% 100%;opacity:1;transform:translateY(0) scale(1);transition:opacity .38s ease,transform .52s cubic-bezier(.2,.7,.2,1)}
+  #maya-voice-panel[data-motion="rise"] .maya-voice-hologram{animation:mayaHologramRise .65s cubic-bezier(.16,1,.3,1) both}
+  #maya-voice-panel[data-motion="sink"] .maya-voice-hologram{animation:mayaHologramSink .45s ease-in both}
+  @keyframes mayaHologramRise{from{opacity:0;transform:translateY(65px) scale(.85)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes mayaHologramSink{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(65px) scale(.85)}}
+  @keyframes mayaConnectIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes mayaConnectOrbit{to{transform:rotate(360deg)}}
+  @keyframes mayaConnectWave{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+  @media(prefers-reduced-motion:reduce){#maya-voice-panel .maya-voice-connecting,#maya-voice-panel .maya-connect-orb i,#maya-voice-panel .maya-connect-orb::before,#maya-voice-panel .maya-connect-orb::after,#maya-voice-panel .maya-voice-hologram{animation:none!important;transition:none!important}}
+  @media(max-width:780px){#maya-voice-panel .maya-voice-hologram{max-height:38dvh!important;max-width:58vw!important;height:auto!important}}

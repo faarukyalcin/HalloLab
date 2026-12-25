@@ -54,3 +54,12 @@ node --test backend/nexora.test.mjs backend/api.test.mjs backend/recovery.test.m
 - #learn ve #maya dahil hash rotaları; doğrudan bağlantı, yenileme ve tarayıcı geçmişi desteği. Maya AI çalışma alanında yazılı sohbet açıktır; canlı ses ayrı bir tıklama gerektirir.
 - Dört özelleştirilebilir mobil kısayol ve sabit Maya AI düğmesi; önceki özel seçimler korunur. Önerilen sohbet mesajları, ücretli bir çağrı yapmadan taslağa eklenir.
 - Nexora ve profil menüden erişilebilir.
+
+### Frontend mimarisi ve yayın kontrolü
+
+- `maya-auth-base.css`, `maya-auth-profile.css`, `maya-auth-onboarding.css`: eski gömülü hesap görünümlerini ayrı, önbelleklenebilir CSS alanlarına taşır. Profil ve onboarding stilleri kendi görünümü etkinleştiğinde uygulanır. Eski öncelikler görsel gerileme yaratmamak için korunmuştur.
+- `maya-study-app.js`, `maya-study-runtime.js`, `maya-live-app.js`: ana sayfa ve sesli öğretmen çalışma kodu HTML dışına taşınmıştır; klasik script yükleme sırası korunur.
+- Sesli öğretmen ayarları Otomatik/Uyumluluk modları ile yönetilir; kullanıcıdan model adı ve anahtar istenmez.
+- Kayıt aydınlatması v2, veri sorumlusu tarafından sağlanan kimlik/iletişim bilgilerini gösterir. Metin giriş ve profil üzerinden kayıtsız/yeniden onay gerektirmeden okunabilir; yeni kayıt için sunucu geçerli sürümü ve okuma teyidini birlikte doğrular.
+
+**Yayın kapısı:** Bu dal üretimde değildir. KVKK metni için veri envanteri, gerçek saklama/silme süreleri, başvurunun usulü ve yurt dışı aktarım şartları sorumlu tarafından teyit edilmeli; veri işleme ve hizmet sağlayıcı sözleşmeleri incelenmelidir. Bu kod değişikliği tek başına hukuki uygunluk belgesi değildir. Worker ile Pages sürümleri eşleştirilmeli; kısa sürüm uyuşmazlığında yeni kayıt reddedilir ve yenileme uyarısı gösterilir. Mevcut hesaplar tekrar kayıt olmak zorunda değildir. Önce izole test ortamında kayıt, eski hesap girişi, kurtarma, doğal ses üretimi/önbellek ve yetkiler doğrulanmalı; üretim değişikliklerinden önce D1 yedekleme ve geri dönüş planı hazırlanmalıdır.

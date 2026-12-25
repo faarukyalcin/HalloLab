@@ -26,7 +26,7 @@ const DEAD_FILES = [
 ];
 
 test('brand typos and duplicate Maya titles are fixed', async () => {
-  const felkan = await read('felkan.html');
+  const felkan = (await read('felkan.html')) + '\n' + (await read('maya-live-app.js'));
   const dp = await read('deutschai-personalization.js');
   assert.ok(!felkan.includes('Maya · Maya'));
   assert.ok(!felkan.includes("Maya'sin"));
@@ -65,7 +65,13 @@ test('unused legacy files are removed and no active file references them', async
     read('deutschai-auth.js'),
     read('maya-overview.js'),
     read('maya-launch-ui.js'),
-    read('manifest.webmanifest')
+    read('manifest.webmanifest'),
+    read('maya-study-app.js'),
+    read('maya-study-runtime.js'),
+    read('maya-live-app.js'),
+    read('maya-auth-base.css'),
+    read('maya-auth-profile.css'),
+    read('maya-auth-onboarding.css')
   ]);
   const combined = activeSources.join('\n');
   for (const file of DEAD_FILES) {
@@ -84,3 +90,24 @@ test('launch UI exposes expected public handlers', async () => {
   assert.ok(ui.includes('recommendSession'));
 });
 
+
+test('account styles are separated and activated without injecting CSS strings', async () => {
+  const auth=await read('deutschai-auth.js'),index=await read('index.html');
+  assert.doesNotMatch(auth,/createElement\(['"]style['"]\)/);
+  for(const file of ['maya-auth-base.css','maya-auth-profile.css','maya-auth-onboarding.css']){
+    assert.match(index,new RegExp(file.replace('.','\\.')+'\\?v=\\d+'));
+    assert.ok((await read(file)).length>1000);
+  }
+  assert.match(index,/id="maya-profile-style"[^>]*media="not all"/);
+  assert.match(index,/id="maya-onboarding-style"[^>]*media="not all"/);
+  assert.ok(auth.includes("enableAccountSkin('maya-profile-style')"));
+  assert.ok(auth.includes("enableAccountSkin('maya-onboarding-style')"));
+});
+test('privacy notice has a contact, readable preview and matching server version',async()=>{
+  const auth=await read('deutschai-auth.js'),backend=await read('backend/src.js');
+  assert.match(auth,/Faruk Yalçın/);assert.match(auth,/mailto:faarukyalcin@gmail\.com/);
+  const version=auth.match(/mayaPrivacyVersion='([^']+)'/)?.[1];
+  assert.ok(version);assert.ok(backend.includes("PRIVACY_NOTICE_VERSION = '"+version+"'"));
+  assert.ok(auth.includes('mayaPrivacyNotice(false)'));
+  assert.ok(!auth.includes('yasal kimliği ve KVKK başvuru adresi henüz doğrulanmamıştır'));
+});

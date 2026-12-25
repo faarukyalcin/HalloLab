@@ -308,6 +308,8 @@ function allowedOrigins(env) {
   return new Set([env.SITE_ORIGIN, ...(extra.length ? extra : DEFAULT_EXTRA_ORIGINS)].filter(Boolean));
 }
 
+const PRIVACY_NOTICE_VERSION = '2026-12-26-v2';
+
 async function main(req, env) {
   const url = new URL(req.url), route = url.pathname;
   const models = resolveModels(env);
@@ -316,7 +318,8 @@ async function main(req, env) {
 
   if (route === '/auth/register' && req.method === 'POST') {
     const x = await body(req), username = String(x.username || '').trim(), email = String(x.email || '').trim().toLowerCase();
-    if (x.privacyNoticeVersion !== '2026-12-01-v1' || x.privacyNoticeRead !== true) return error('Kayıt öncesi KVKK aydınlatma metnini okuyup bilgilendirildiğini doğrula', 400);
+    if (x.privacyNoticeVersion !== PRIVACY_NOTICE_VERSION) return error('Kayıt aydınlatma metni güncellendi. Sayfayı yenileyip tekrar dene.', 400);
+    if (x.privacyNoticeRead !== true) return error('Kayıt öncesi KVKK aydınlatma metnini okuyup bilgilendirildiğini doğrula', 400);
     const first = String(x.firstName || '').trim(), last = String(x.lastName || '').trim(), p = String(x.password || '');
     if (!/^[a-zA-Z0-9_]{3,32}$/.test(username) || !/^\S+@\S+\.\S+$/.test(email) || first.length < 1 || first.length > 80 || last.length < 1 || last.length > 80 || p.length < 10 || p.length > 128) return error('Alanları kontrol et: kullanıcı adı 3-32 karakter, şifre en az 10 karakter olmalı');
     if (!(await throttle(env, 'register:' + clientIp(req), 5, 3600))) return error('Çok fazla kayıt denemesi', 429);
@@ -324,7 +327,7 @@ async function main(req, env) {
     try {
       await env.DB.batch([
         env.DB.prepare('INSERT INTO users(id,username,email,first_name,last_name,password_salt,password_hash,created_at) VALUES(?,?,?,?,?,?,?,?)').bind(id, username, email, first, last, salt, hash, now()),
-        env.DB.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES(?,?,?)').bind('privacy_notice:' + id, JSON.stringify({ version: '2026-12-01-v1', acknowledged: true, at: now() }), now())
+        env.DB.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES(?,?,?)').bind('privacy_notice:' + id, JSON.stringify({ version: PRIVACY_NOTICE_VERSION, acknowledged: true, at: now() }), now())
       ]);
     } catch { return error('Kullanıcı adı veya e-posta zaten kayıtlı', 409); }
     return loginUser(env, { id, username, email, first_name: first, last_name: last, role: 'user', password_hash: hash });

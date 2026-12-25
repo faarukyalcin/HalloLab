@@ -19,8 +19,13 @@ test('one-time recovery is authenticated, rotated, hashed, replay-resistant, and
   const post=(path,body,token)=>worker.fetch(new Request('https://worker.invalid'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)}),env);
   const username='qa_recovery_test',password='qa-OldPassword-123',newPassword='qa-NewPassword-456';
   try{
-    const registered=await post('/auth/register',{username,email:'qa@example.invalid',firstName:'QA',lastName:'Test',password,privacyNoticeVersion:'2026-12-01-v1',privacyNoticeRead:true});
+    const fields={username,email:'qa@example.invalid',firstName:'QA',lastName:'Test',password};
+    assert.equal((await post('/auth/register',{...fields,privacyNoticeVersion:'2026-12-01-v1',privacyNoticeRead:true})).status,400);
+    assert.equal((await post('/auth/register',{...fields,privacyNoticeVersion:'2026-12-26-v2',privacyNoticeRead:false})).status,400);
+    const registered=await post('/auth/register',{...fields,privacyNoticeVersion:'2026-12-26-v2',privacyNoticeRead:true});
     assert.equal(registered.status,200);const account=await registered.json();const token=account.token,id=account.user.id;
+    const notice=JSON.parse(db.prepare('SELECT value FROM app_settings WHERE key=?').get('privacy_notice:'+id).value);
+    assert.equal(notice.version,'2026-12-26-v2');assert.equal(notice.acknowledged,true);
     assert.equal((await post('/auth/recovery-code',{password})).status,401);
     assert.equal((await post('/auth/recovery-code',{password:'qa-invalid-password'},token)).status,401);
     const first=await post('/auth/recovery-code',{password},token);assert.equal(first.status,200);const code1=(await first.json()).code;assert.match(code1,/^[A-Za-z0-9_-]{32}$/);

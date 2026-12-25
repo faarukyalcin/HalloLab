@@ -34,6 +34,9 @@ jobs:
           node --check maya-foundations.js
           node --check maya-teacher.js
           node --check maya-speech.js
+          node --check maya-study-app.js
+          node --check maya-study-runtime.js
+          node --check maya-live-app.js
       - name: Run API, learning model, and launch polish test suites
         run: |
           node --test backend/nexora.test.mjs backend/api.test.mjs backend/recovery.test.mjs backend/speech.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs tests/maya-core.test.mjs tests/maya-voice.test.mjs

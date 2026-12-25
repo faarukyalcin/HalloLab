@@ -67,9 +67,13 @@ test('chat history is persisted as real turns and context is bounded',()=>{
   assert.equal(restored.length,12);assert.equal(restored.at(-1).question,'Question 19');assert.equal(core.loadChat(two).length,0);
   const context=core.chatContext(restored);assert.ok(context.length>2);assert.equal(context.at(-1).question,'Question 19');assert.ok(JSON.stringify(context).length<1100);
 });
-test('all inline application script blocks remain syntactically valid',async()=>{
+test('all application script blocks and extracted classic scripts remain syntactically valid',async()=>{
+  for(const file of ['maya-study-app.js','maya-study-runtime.js','maya-live-app.js']){
+    const code=await readFile(new URL('../'+file,import.meta.url),'utf8');assert.doesNotThrow(()=>new vm.Script(code,{filename:file}));
+  }
   for(const file of ['index.html','felkan.html']){
     const html=await readFile(new URL('../'+file,import.meta.url),'utf8');
+    assert.ok(html.length<90000,'Application HTML should not contain monolithic scripts');
     for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
       if(/\bsrc\s*=|type\s*=\s*["'](?:application\/ld\+json|application\/json)/i.test(match[1])||!match[2].trim())continue;
       assert.doesNotThrow(()=>new vm.Script(match[2],{filename:file}));
@@ -86,7 +90,7 @@ test('all 41 closed-task curriculum nodes have a matching curated pack and 246 v
 });
 test('account-scoped sync outbox survives failures and protects unsent local progress during hydration',async()=>{
   const source=await readFile(new URL('../deutschai-auth.js',import.meta.url),'utf8');
-  const code=source.slice(source.indexOf('  const prefix = () =>'),source.indexOf("  const style=document.createElement('style');"));
+  const code=source.slice(source.indexOf('  const prefix = () =>'),source.indexOf('  function overlay()'));
   const disk=memory();let failing=true,requests=0;
   function boot(){
     const ctx=vm.createContext({auth:{token:'fake',user:{id:'account-1'}},origin:'https://example.invalid',get:disk.getItem,put:disk.setItem,del:disk.removeItem,localStorage:{},window:{addEventListener(){}},navigator:{onLine:true},setTimeout:()=>1,clearTimeout(){},console:{warn(){}},fetch:async()=>{requests++;if(failing)throw Error('offline');return {ok:true,json:async()=>({ok:true})}}});
