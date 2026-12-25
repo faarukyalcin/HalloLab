@@ -51,7 +51,7 @@ test('CSS cache-busting and SEO meta tags are configured', async () => {
 test('login screen offers guest demo, forgot-password help, and 3-step skippable onboarding', async () => {
   const auth = await read('deutschai-auth.js');
   assert.ok(auth.includes('da-guest-demo-btn'));
-  assert.ok(auth.includes('da-forgot-btn'));
+  assert.ok(auth.includes('id="da-forgot-btn"'));
   assert.ok(auth.includes('1 / 3 · HEDEFİN'));
   assert.ok(auth.includes('da-ob-skip'));
   assert.ok(!auth.includes("'/ 9'"));
