@@ -18,14 +18,15 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    const reviews=await page.evaluate(()=>JSON.parse(localStorage.getItem('deutschai-word-reviews-a1-v1')));
    assert.equal(Object.values(reviews.cards).length,1);assert.equal(Object.values(reviews.cards)[0].rating,'easy');
    await page.reload();await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();assert.ok(page.url().endsWith('#words'));
-   await page.locator('button[data-page="lessons"]:visible').first().click();
+   await page.locator('button[data-maya-route="lessons"]:visible, button[data-page="lessons"]:visible').first().click();
    await page.locator('#view button[onclick^="openLesson("]').first().click();
    await page.waitForURL(/#lessons\/[\w-]+$/);const lessonUrl=page.url();
    await page.reload();await page.waitForURL(lessonUrl);await page.locator('#view .lesson').waitFor();
    await page.goBack();await page.waitForURL(/#lessons$/);
    await page.goto(base+'/#practice');await page.locator('#questions .question').first().waitFor();
-   const choices=page.locator('#questions .question:has(button.option)');
-   for(let i=0;i<Math.min(6,await choices.count());i++){await choices.nth(i).locator('button.option').first().click();if(await choices.nth(i).getAttribute('data-correct')==='false')break;}
+   const choice=await page.evaluate(()=>{const items=window.deutschaiPracticeItems(),cards=[...document.querySelectorAll('#questions .question')];for(const card of cards){const item=items.find(q=>q.id===card.dataset.exercise),buttons=[...card.querySelectorAll('button.option')];const index=buttons.findIndex(b=>b.textContent!==String(item?.answer));if(item&&index>=0)return {id:card.id,index};}return null;});
+   assert.ok(choice,'expected at least one multiple-choice exercise');
+   await page.locator('#'+choice.id+' button.option').nth(choice.index).click();
    await page.waitForFunction(()=>{const cards=[...document.querySelectorAll('#questions .question')],done=cards.filter(c=>c.dataset.done==='1'),correct=done.filter(c=>c.dataset.correct==='true');return document.querySelector('#maya-practice-bar')?.textContent.includes(`${correct.length} doğru`)&&done.some(c=>c.dataset.correct==='false');});
    await page.setViewportSize({width:390,height:844});await page.goto(base+'/#words');await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'mobile layout overflow');
