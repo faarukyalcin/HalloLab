@@ -1,0 +1,41 @@
+/* Isolated browser regression smoke; no production account or Gemini requests. */
+const { chromium }=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..');
+const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const file=path.resolve(root,pathname==='/'?'index.html':pathname.slice(1));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,data)=>{if(e){res.writeHead(404);return res.end();}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);});});
+
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({headless:true});
+ try{
+   const page=await browser.newPage({viewport:{width:1280,height:800}});
+   await page.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="";'}));
+   await page.goto(base+'/#words');
+   await page.getByRole('button',{name:'Kelime kartını çevir'}).click();
+   await page.getByRole('button',{name:/Kolay/}).click();
+   const reviews=await page.evaluate(()=>JSON.parse(localStorage.getItem('deutschai-word-reviews-a1-v1')));
+   assert.equal(Object.values(reviews.cards).length,1);assert.equal(Object.values(reviews.cards)[0].rating,'easy');
+   await page.reload();await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();assert.ok(page.url().endsWith('#words'));
+   await page.locator('button[data-page="lessons"]:visible').first().click();
+   await page.locator('#view button[onclick^="openLesson("]').first().click();
+   await page.waitForURL(/#lessons\/[\w-]+$/);const lessonUrl=page.url();
+   await page.reload();await page.waitForURL(lessonUrl);await page.locator('#view .lesson').waitFor();
+   await page.goBack();await page.waitForURL(/#lessons$/);
+   await page.goto(base+'/#practice');await page.locator('#questions .question').first().waitFor();
+   const choices=page.locator('#questions .question:has(button.option)');
+   for(let i=0;i<Math.min(6,await choices.count());i++){await choices.nth(i).locator('button.option').first().click();if(await choices.nth(i).getAttribute('data-correct')==='false')break;}
+   await page.waitForFunction(()=>{const cards=[...document.querySelectorAll('#questions .question')],done=cards.filter(c=>c.dataset.done==='1'),correct=done.filter(c=>c.dataset.correct==='true');return document.querySelector('#maya-practice-bar')?.textContent.includes(`${correct.length} doğru`)&&done.some(c=>c.dataset.correct==='false');});
+   await page.setViewportSize({width:390,height:844});await page.goto(base+'/#words');await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'mobile layout overflow');
+   await page.close();
+   const visitor=await browser.newPage();
+   await visitor.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="'+base+'";'}));
+   await visitor.goto(base+'/');await visitor.locator('#da-guest-demo-btn').click();
+   await visitor.locator('#maya-demo-flip').click();await visitor.locator('#maya-demo-card, #maya-demo-flip').first().waitFor();
+   await visitor.locator('#maya-guest-demo .maya-modal-close').click();
+   await visitor.locator('#da-forgot-btn').click();await visitor.locator('#maya-password-help input[name="code"]').waitFor();
+   await visitor.close();
+   console.log('PASS: browser word review, refresh/history, lesson route, incorrect-answer progress, mobile layout, guest demo and recovery form');
+ } finally {await browser.close();server.close();}
+})().catch(error=>{console.error(error);server.close();process.exitCode=1;});

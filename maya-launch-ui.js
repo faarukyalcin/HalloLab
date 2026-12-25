@@ -4,8 +4,7 @@
 (() => {
   'use strict';
 
-  const ROUTABLE_PAGES = ['home', 'lessons', 'program', 'placement', 'words', 'grammar', 'practice', 'exam', 'writing', 'progress'];
-  const CHAT_KEY = 'maya-chat-history-v1';
+  const core = window.MayaCore;
   const DEMO_CARDS = [
     { de: 'Hallo!', tr: 'Merhaba!', ex: 'Hallo, ich heiße Deniz.', exTr: 'Merhaba, benim adım Deniz.' },
     { de: 'Danke schön!', tr: 'Çok teşekkür ederim!', ex: 'Danke schön für deine Hilfe.', exTr: 'Yardımın için çok teşekkür ederim.' },
@@ -44,10 +43,7 @@
     } catch { return false; }
   }
 
-  function currentPage() {
-    return document.querySelector('#nav [aria-current="page"]')?.dataset.page
-      || (location.hash.slice(1).split('/')[0] || 'home');
-  }
+  function currentPage() { return window.mayaRouteState?.().page || 'home'; }
 
   function getStore() {
     return window.deutschaiStore || window.localStorage;
@@ -108,7 +104,8 @@
         dialog.querySelector('#maya-demo-signup').onclick = () => {
           dialog.close();
           dialog.remove();
-          document.getElementById('da-switch-mode')?.click();
+          const switcher=document.getElementById('da-switch-mode');
+          if(switcher?.textContent.includes('Yeni hesap'))switcher.click();
         };
       }
       dialog.querySelector('.maya-modal-close').onclick = () => { dialog.close(); dialog.remove(); };
@@ -120,75 +117,76 @@
     dialog.showModal();
   }
 
-  /* 2. Honest Password Recovery Guidance Dialog */
-  function openPasswordHelp() {
+  /* 2. One-time recovery code (no email provider or AI request required). */
+  function openRecoveryDialog(create=false) {
     document.getElementById('maya-password-help')?.remove();
     const dialog = document.createElement('dialog');
     dialog.id = 'maya-password-help';
     dialog.className = 'maya-modal';
-    dialog.innerHTML = `<header><div><small>MAYA · HESAP DESTEĞİ</small><h2>Şifreni mi unuttun?</h2></div><button type="button" class="maya-modal-close" aria-label="Kapat">×</button></header>`
-      + `<p style="font-size:14px;line-height:1.6;color:#d8d0f2;margin:0 0 12px">Otomatik e-posta ile sıfırlama henüz aktif değil. Hesabına erişemiyorsan kullanıcı adınla birlikte Maya yöneticisiyle iletişime geçebilirsin; parolan güvenle yenilenir.</p>`
-      + `<p style="font-size:12px;line-height:1.5;color:#afa6cc;margin:0 0 14px">Güvenlik nedeniyle sohbetlerde veya herkese açık alanlarda şifre paylaşma.</p>`
-      + `<div class="maya-demo-actions"><button type="button" class="is-primary" id="maya-pw-ok">Anladım</button></div>`;
+    dialog.innerHTML = `<header><div><small>MAYA · HESAP GÜVENLİĞİ</small><h2>${create?'Kurtarma kodu oluştur':'Şifreni sıfırla'}</h2></div><button type="button" class="maya-modal-close" aria-label="Kapat">×</button></header>`
+      + (create?'<p>Mevcut şifrenle tek kullanımlık kurtarma kodu oluşturabilirsin. Yeni kod önceki kodu geçersiz kılar. Kodu güvenli bir yerde sakla.</p>':'<p>Daha önce profilinden aldığın tek kullanımlık kurtarma koduyla hesabına yeniden eriş. Kodun yoksa Maya yöneticisinden yardım iste.</p>')
+      + `<form class="maya-recovery-form">${create?'':'<label>Kullanıcı adı<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label><label>Kurtarma kodu<input name="code" autocomplete="off" required minlength="32" maxlength="32" spellcheck="false"></label>'}<label>${create?'Mevcut şifren':'Yeni şifren'}<input type="password" name="password" autocomplete="${create?'current-password':'new-password'}" required minlength="10" maxlength="128"></label><p role="status" class="maya-recovery-status"></p><div class="maya-demo-actions"><button type="submit" class="is-primary">${create?'Kodu oluştur / yenile':'Şifremi değiştir'}</button></div></form><div class="maya-recovery-result" hidden></div>`;
     document.body.append(dialog);
-    const close = () => { dialog.close(); dialog.remove(); };
+    let busy=false;
+    const form=dialog.querySelector('form'),status=dialog.querySelector('.maya-recovery-status'),result=dialog.querySelector('.maya-recovery-result');
+    const close = () => { if(!busy){dialog.close();dialog.remove();} };
     dialog.querySelector('.maya-modal-close').onclick = close;
-    dialog.querySelector('#maya-pw-ok').onclick = close;
-    dialog.addEventListener('cancel', () => dialog.remove());
+    dialog.addEventListener('cancel', event=>{event.preventDefault();close();});
+    form.onsubmit=async event=>{
+      event.preventDefault();if(busy)return;
+      busy=true;form.querySelector('button').disabled=true;status.textContent='İşlem yapılıyor…';
+      try{
+        const payload=Object.fromEntries(new FormData(form));
+        const data=await window.DeutschAI.api(create?'/auth/recovery-code':'/auth/recover',{method:'POST',body:JSON.stringify(payload)});
+        form.reset();form.hidden=true;result.hidden=false;
+        if(create){const label=document.createElement('p');label.textContent='Bu kod yalnızca şimdi gösterilir. Kimseyle paylaşma.';const code=document.createElement('output');code.className='maya-recovery-code';code.textContent=String(data.code||'');result.append(label,code);}
+        else result.textContent='Şifren değiştirildi. Artık yeni şifrenle giriş yapabilirsin. Eski oturumların kapatıldı.';
+      }catch(error){status.textContent=String(error?.message||'İşlem tamamlanamadı. Tekrar dene.');}
+      finally{busy=false;form.querySelector('button').disabled=false;}
+    };
     dialog.showModal();
   }
+  function openPasswordHelp(){openRecoveryDialog(false);}
 
   /* 3. Hash Routing (Back/Forward button + refresh preserves active page) */
   let routingReady = false;
   function setupHashRouting() {
-    if (routingReady || typeof window.setPage !== 'function') return;
+    if (routingReady || !core || typeof window.setPage !== 'function' || typeof window.openLesson !== 'function') return;
     routingReady = true;
-    const origSetPage = window.setPage;
-    let syncingFromHash = false;
-
-    window.setPage = function (p) {
-      const next = p === 'ai' ? 'live' : p;
-      const result = origSetPage.apply(this, arguments);
-      if (!syncingFromHash && ROUTABLE_PAGES.includes(next)) {
-        const target = '#' + next;
-        if (location.hash !== target) {
-          try { history.pushState({ mayaPage: next }, '', target); } catch { location.hash = next; }
-        }
-      }
-      return result;
-    };
-
-    const applyHash = () => {
-      const raw = location.hash.slice(1).split('/')[0];
-      if (!ROUTABLE_PAGES.includes(raw) || raw === currentPage()) return;
-      syncingFromHash = true;
-      try { origSetPage(raw); } finally { syncingFromHash = false; }
-    };
-
-    window.addEventListener('hashchange', applyHash);
-    window.addEventListener('popstate', applyHash);
-
-    // Restore initial hash after auth initializes.
-    const initial = location.hash.slice(1).split('/')[0];
-    if (ROUTABLE_PAGES.includes(initial) && initial !== 'home') {
-      setTimeout(applyHash, 180);
+    const origSetPage = window.setPage, origOpenLesson = window.openLesson;
+    let restoring = false;
+    function stateRoute() { const state = window.mayaRouteState?.() || {page:'home'}; return core.routeFor(state.page,state.lessonId); }
+    function commit(before) {
+      const next=stateRoute(); if(restoring||!next||before===next||location.hash===next)return;
+      history.pushState({mayaRoute:next},'',next);
     }
+    window.setPage=function(...args){const before=stateRoute();const result=origSetPage.apply(this,args);commit(before);return result;};
+    window.openLesson=function(...args){const before=stateRoute();const result=origOpenLesson.apply(this,args);commit(before);return result;};
+    function applyHash() {
+      const route=core.parseRoute(location.hash);
+      const valid=route && (route.page!=='lesson'||window.mayaLessonExists?.(route.lessonId));
+      const target=valid?route:{page:'home'};
+      if(!valid){history.replaceState(null,'','#home');}
+      if(stateRoute()===core.routeFor(target.page,target.lessonId))return;
+      restoring=true;
+      try{if(target.page==='lesson')origOpenLesson(target.lessonId);else origSetPage(target.page);}finally{restoring=false;}
+    }
+    window.addEventListener('hashchange',applyHash);
+    window.addEventListener('popstate',applyHash);
+    if(!location.hash)history.replaceState(null,'','#home');
+    applyHash();
   }
 
   /* 4. FSRS Insights, Level Readiness, Recommended Session & Live AI Usage */
-  let usageCache = null;
-  let usageInflight = false;
-
-  async function loadUsage() {
-    if (usageCache && Date.now() - usageCache.at < 60_000) return usageCache.data;
-    if (usageInflight || !window.DeutschAI?.ready || typeof window.DeutschAI?.api !== 'function') return null;
-    usageInflight = true;
-    try {
-      const data = await window.DeutschAI.api('/ai/usage');
-      usageCache = { at: Date.now(), data };
-      return data;
-    } catch { return null; }
-    finally { usageInflight = false; }
+  const apiCache = new Map();
+  function cachedApi(path) {
+    const owner=window.DeutschAI?.user?.id;
+    if(!owner||!window.DeutschAI?.ready)return Promise.resolve(null);
+    const key=owner+'|'+path, cached=apiCache.get(key);
+    if(cached&&Date.now()-cached.at<60000)return cached.promise;
+    const promise=window.DeutschAI.api(path).then(data=>window.DeutschAI?.user?.id===owner?data:null).catch(()=>null);
+    apiCache.set(key,{at:Date.now(),promise});
+    return promise;
   }
 
   function renderSmartPanel() {
@@ -227,7 +225,7 @@
       + `</div>`
       + `<div class="maya-readiness-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${r.readinessPercent}"><i style="width:${r.readinessPercent}%"></i></div>`
       + `<div class="maya-session-steps">${session.steps.map(step => `<div class="maya-session-step"><div><b>${esc(step.topic)}</b><small>${esc(MODE_LABELS[step.mode] || step.mode)} · ${esc(SKILL_LABELS[step.skill] || step.skill)} · ${esc(step.minutes)} dk</small></div><button type="button" data-launch-route="${esc(step.route)}">Başla →</button></div>`).join('')}</div>`
-      + `<div class="maya-usage-row" id="maya-usage-slot" hidden></div>`;
+      + `<div class="maya-usage-row" id="maya-usage-slot" hidden></div><p class="muted" id="maya-cloud-insights" hidden></p>`;
 
     panel.querySelectorAll('[data-launch-route]').forEach(btn => {
       btn.onclick = () => window.setPage?.(btn.dataset.launchRoute);
@@ -242,74 +240,22 @@
     }
 
     if (window.DeutschAI?.ready) {
-      void loadUsage().then(data => {
+      void cachedApi('/ai/usage').then(data => {
         const slot = panel.querySelector('#maya-usage-slot');
         if (!slot || !data || !slot.isConnected) return;
         const pct = Math.min(100, Math.round((Number(data.todayTokens) || 0) / Math.max(1, Number(data.dailyTokenBudget) || 120000) * 100));
         slot.hidden = false;
         slot.innerHTML = `<span>Günlük AI kullanımı: <strong>${pct}%</strong> (${Number(data.todayTokens || 0).toLocaleString('tr-TR')} token)</span><div class="maya-readiness-bar"><i style="width:${pct}%"></i></div>`;
       });
+      if(page==='progress')void cachedApi('/learning/insights').then(data=>{
+        const slot=panel.querySelector('#maya-cloud-insights');if(!slot?.isConnected||!data)return;
+        slot.hidden=false;
+        slot.textContent=`Buluta kayıtlı: ${Number(data.totalTopics)||0} konu · ${Number(data.dueCount)||0} tekrar · ${Number(data.leechCount)||0} zorlanılan konu`;
+      });
     }
   }
 
-  /* 5. Flashcard FSRS Rating Bar on words page */
-  let cardShownAt = Date.now();
-  function enhanceFlashcards() {
-    if (currentPage() !== 'words') return;
-    const view = document.getElementById('view');
-    const controls = view?.querySelector('.flash-controls');
-    if (!controls || view.querySelector('.maya-fsrs-ratings')) return;
-    const listenBtn = controls.querySelector('[data-vocab]');
-    if (!listenBtn) return; // Only show ratings once the answer side is flipped open!
-    const vocabIndex = Number(listenBtn.dataset.vocab);
-    const appState = safeJson('deutschai-online-v1', {});
-    const level = appState.level || 'A1';
-    cardShownAt = cardShownAt || Date.now();
-
-    const bar = document.createElement('div');
-    bar.className = 'maya-fsrs-ratings';
-    bar.innerHTML = [
-      ['again', 'Unuttum', 'Bugün tekrar', false, 18000],
-      ['hard', 'Zor', 'Kısa aralık', true, 16000],
-      ['good', 'İyi', 'Normal aralık', true, 6000],
-      ['easy', 'Kolay', 'Uzun aralık', true, 2500]
-    ].map(([id, label, hint]) => `<button type="button" class="rate-${id}" data-rate="${id}"><span>${label}</span><small>${hint}</small></button>`).join('');
-
-    const feedback = document.createElement('div');
-    feedback.className = 'maya-fsrs-feedback';
-    feedback.setAttribute('aria-live', 'polite');
-
-    bar.querySelectorAll('[data-rate]').forEach(btn => {
-      btn.onclick = () => {
-        const rate = btn.dataset.rate;
-        const ok = rate !== 'again';
-        const responseMs = Math.max(500, Math.min(30000, Date.now() - cardShownAt));
-        const adjustedMs = rate === 'easy' ? 2500 : rate === 'hard' ? 19000 : responseMs;
-        if (window.DilLearningEngine?.create) {
-          const engine = window.DilLearningEngine.create(getStore());
-          engine.record({
-            id: `card-${vocabIndex}-${Date.now()}`,
-            questionKey: `vocab-${vocabIndex}-${new Date().toISOString().slice(0, 10)}`,
-            nodeId: `de:${level.toLowerCase()}-vocab`,
-            topic: `${level} kelime tekrar`,
-            level,
-            skill: 'vocabulary',
-            correct: ok,
-            assisted: rate === 'hard',
-            responseMs: adjustedMs
-          });
-          const s = engine.summary(level).topics.find(t => t.nodeId === `de:${level.toLowerCase()}-vocab`);
-          feedback.textContent = ok
-            ? `Kaydedildi · sonraki tekrar yaklaşık ${s?.intervalDays ?? 1} gün sonra.`
-            : 'Kaydedildi · bu kelime yakında tekrar karşına çıkacak.';
-        }
-        cardShownAt = Date.now();
-        bar.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      };
-    });
-
-    controls.after(bar, feedback);
-  }
+  /* 5. The native word page renders maya-fsrs-ratings and records per-word reviews. */
 
   /* 6. Practice Progress Bar + End Summary + "Maya nedenini açıklasın" */
   function enhancePractice() {
@@ -328,13 +274,15 @@
     }
 
     const doneCards = cards.filter(c => c.dataset.done === '1');
-    const correctCards = doneCards.filter(c => c.querySelector('.option.right') || c.querySelector('.feedback')?.textContent?.includes('Doğru'));
-    const pct = Math.round((doneCards.length / cards.length) * 100);
-    bar.innerHTML = `<div class="maya-practice-bar-top"><span>İlerleme: ${doneCards.length} / ${cards.length} soru</span><span>${correctCards.length} doğru</span></div><div class="maya-readiness-bar"><i style="width:${pct}%"></i></div>`;
+    const correctCards = doneCards.filter(c => c.dataset.correct === 'true');
+    const stats=core.practiceStats(cards.map(c=>c.dataset));
+    const pct=stats.percent;
+    const signature=[stats.total,stats.completed,stats.correct].join(':');
+    if(bar.dataset.signature!==signature){bar.dataset.signature=signature;bar.innerHTML = `<div class="maya-practice-bar-top"><span>İlerleme: ${doneCards.length} / ${cards.length} soru</span><span>${correctCards.length} doğru</span></div><div class="maya-readiness-bar"><i style="width:${pct}%"></i></div>`;}
 
     // Add "Maya nedenini açıklasın" helper on answered wrong cards when logged in.
     for (const card of doneCards) {
-      if (card.querySelector('.maya-explain-btn') || !card.querySelector('.option.wrong')) continue;
+      if(card.dataset.correct!=='false'||card.querySelector('.maya-explain-btn,.maya-explain-box'))continue;
       if (!window.DeutschAI?.ready || !window.deutschaiWeb?.geminiTutor) continue;
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -344,9 +292,10 @@
         btn.disabled = true;
         btn.textContent = 'Maya açıklıyor…';
         try {
-          const promptText = card.querySelector('p')?.textContent || '';
-          const answerText = card.querySelector('.option.right')?.textContent || '';
-          const pickedText = card.querySelector('.option.wrong')?.textContent || '';
+          const question=(window.deutschaiPracticeItems?.()||[]).find(q=>q.id===card.dataset.exercise);
+          const promptText=question?.prompt||card.querySelector('p')?.textContent||'';
+          const answerText=question?.answer||card.querySelector('.option.correct')?.textContent||'';
+          const pickedText=card.querySelector('.option.wrong')?.textContent||[...card.querySelectorAll('.study-order-answer [data-token]')].map(n=>n.textContent).join(' ');
           const appState = safeJson('deutschai-online-v1', {});
           const res = await window.deutschaiWeb.geminiTutor({
             task: 'chat',
@@ -366,60 +315,36 @@
       card.append(btn);
     }
 
-    if (doneCards.length === cards.length && !document.getElementById('maya-practice-summary')) {
+    const existing=document.getElementById('maya-practice-summary');
+    if(existing&&stats.completed!==stats.total)existing.remove();
+    if (stats.completed === stats.total && !existing) {
       const box = document.createElement('div');
       box.id = 'maya-practice-summary';
       box.className = 'maya-practice-summary';
-      const acc = Math.round((correctCards.length / cards.length) * 100);
+      const acc=stats.accuracy;
       box.innerHTML = `<strong>Set tamamlandı! %${acc} başarı (${correctCards.length}/${cards.length})</strong><span style="font-size:13px">${acc >= 80 ? 'Harika gidiyorsun — bir sonraki konuya hazırsın.' : 'Zorlandığın sorular tekrar sırasına eklendi.'}</span>`;
+      if(stats.wrong){const retry=document.createElement('button');retry.type='button';retry.className='btn ghost';retry.textContent='Yanlışlarımı tekrar et';retry.onclick=()=>window.mayaReviewWrong?.();box.append(retry);}
       list.after(box);
     }
   }
 
-  /* 7. Persistent Maya Overview Chat History */
-  let chatBooted = false;
-  function setupChatPersistence() {
-    if (chatBooted) return;
-    const log = document.querySelector('.maya-chat-log');
-    if (!log) return;
-    chatBooted = true;
-    const saved = safeJson(CHAT_KEY, []);
-    if (Array.isArray(saved) && saved.length && !log.childElementCount) {
-      for (const entry of saved.slice(-8)) {
-        if (!entry?.speaker || !entry?.text) continue;
-        const p = document.createElement('p');
-        const strong = document.createElement('strong');
-        strong.textContent = entry.speaker;
-        p.append(strong, document.createTextNode(entry.text));
-        log.append(p);
-      }
-      log.hidden = false;
-    }
-    const saveLog = () => {
-      const items = [...log.querySelectorAll('p')].map(p => ({
-        speaker: p.querySelector('strong')?.textContent || '',
-        text: (p.textContent || '').replace(p.querySelector('strong')?.textContent || '', '').trim()
-      })).filter(x => x.speaker && x.text).slice(-10);
-      try { getStore().setItem(CHAT_KEY, JSON.stringify(items)); } catch {}
-    };
-    new MutationObserver(saveLog).observe(log, { childList: true });
-  }
+  /* 7. Chat model persistence is handled by index.html + MayaCore. */
 
   function tick() {
     setupHashRouting();
     renderSmartPanel();
-    enhanceFlashcards();
     enhancePractice();
-    setupChatPersistence();
   }
 
-  window.MayaLaunchUI = { openGuestDemo, openPasswordHelp, refresh: tick };
+  window.MayaLaunchUI = { openGuestDemo, openPasswordHelp, openRecoveryCode:()=>openRecoveryDialog(true), refresh: tick };
 
   document.addEventListener('DOMContentLoaded', () => {
     const view = document.getElementById('view');
     if (view) {
-      new MutationObserver(() => queueMicrotask(tick)).observe(view, { childList: true, subtree: true });
+      let queued=false;
+      new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;tick();});}).observe(view,{childList:true,subtree:true});
     }
-    setTimeout(tick, 220);
+    tick();
   });
 })();
+

@@ -32,3 +32,12 @@ node --test backend/nexora.test.mjs backend/api.test.mjs tests/learning-model.te
 - Frontend: Statik HTML/CSS/JS (GitHub Pages)
 - Backend: Cloudflare Workers + D1 (`backend/src.js`, detaylar için [backend/README.md](backend/README.md))
 - AI & Ses: Google Gemini (sunucu proxy üzerinden, kullanıcı başına oran limitleri ve günlük kullanım takibi ile)
+
+## Maya Core — doğrulanmış öğrenme akışı
+
+- Kelime kartlarının tekrar aralığı her kelime için ayrı saklanır; test cevapları ve öz değerlendirmeler birbirinden ayrılır. Eski öğrenme kayıtları korunur.
+- Hesaba özel sohbet geçmişi, kesilen bağlantılar için kalıcı senkronizasyon kuyruğu ve öğrenme bağlamı.
+- 41 hazır müfredat paketi (246 soru); uygun yeni derslerde model çağrısı yerine yerel içerik seçilir. Sesli dinleme paketleri doğal ses entegrasyonu doğrulanana kadar otomatik açılmaz.
+- Profil ekranından mevcut şifreyle tek kullanımlık kurtarma kodu üretilebilir. Kaybolursa yöneticiden yardım alın; e-posta servisi kullanılmaz. Kod yenilenince önceki kod ve kullanıldığında eski oturumlar geçersiz olur.
+- `node --test backend/nexora.test.mjs backend/api.test.mjs backend/recovery.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs tests/maya-core.test.mjs` ile yerel test; GitHub Actions ayrıca izole Chromium akışlarını doğrular.
+

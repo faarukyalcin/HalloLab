@@ -43,8 +43,9 @@ test('CSS cache-busting and SEO meta tags are configured', async () => {
   assert.ok(felkan.includes('maya-shell.css?v=5'));
   assert.ok(index.includes('property="og:title"'));
   assert.ok(index.includes('name="twitter:card"'));
-  assert.ok(index.includes('maya-launch-ui.css?v=1'));
-  assert.ok(index.includes('maya-launch-ui.js?v=1'));
+  assert.match(index, /maya-launch-ui\.css\?v=\d+/);
+  assert.match(index, /maya-launch-ui\.js\?v=\d+/);
+  assert.ok(index.includes('maya-learning-core.js?v=1'));
 });
 
 test('login screen offers guest demo, forgot-password help, and 3-step skippable onboarding', async () => {
@@ -81,3 +82,4 @@ test('launch UI exposes expected public handlers', async () => {
   assert.ok(ui.includes('/ai/usage'));
   assert.ok(ui.includes('recommendSession'));
 });
+

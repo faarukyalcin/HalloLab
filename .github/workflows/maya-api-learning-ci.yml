@@ -30,6 +30,22 @@ jobs:
           node --check deutschai-personalization.js
           node --check maya-overview.js
           node --check maya-launch-ui.js
+          node --check maya-learning-core.js
+          node --check maya-foundations.js
       - name: Run API, learning model, and launch polish test suites
         run: |
-          node --test backend/nexora.test.mjs backend/api.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs
+          node --test backend/nexora.test.mjs backend/api.test.mjs backend/recovery.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs tests/maya-core.test.mjs
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test runtime
+        run: npm install --no-save --no-package-lock playwright@1.52.0 && npx playwright install --with-deps chromium
+      - name: Verify user-visible navigation and learning flows without AI
+        run: node tests/browser-smoke.cjs
+

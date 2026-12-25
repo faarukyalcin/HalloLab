@@ -402,3 +402,5 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.maya-recovery-form{display:grid;gap:12px;margin-top:14px}.maya-recovery-form[hidden],.maya-recovery-result[hidden]{display:none}.maya-recovery-form label{display:grid;gap:6px;font-size:13px;color:inherit}.maya-recovery-form input{width:100%;box-sizing:border-box;background:#ffffff0d;border:1px solid #bdabef55;color:inherit;padding:12px;border-radius:12px;font:inherit}.maya-recovery-status{font-size:13px;margin:0;min-height:1.4em}.maya-recovery-code{display:block;user-select:all;overflow-wrap:anywhere;padding:14px;border:1px solid #bdabef66;background:#ffffff09;border-radius:12px;font:600 16px/1.5 ui-monospace,monospace}

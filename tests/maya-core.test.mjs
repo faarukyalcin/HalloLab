@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import core from '../maya-learning-core.js';
+import foundations from '../maya-foundations.js';
+import curriculum from '../curriculum-engine.js';
+
+const DAY=86400000;
+const memory=(seed={})=>{const values=new Map(Object.entries(seed));return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k),values};};
+const a={level:'A1',article:'der',de:'Hund',tr:'köpek'}, b={level:'A1',article:'die',de:'Katze',tr:'kedi'};
+
+test('word reviews are independent and survive reload, with legacy fallback only for unseen words',()=>{
+  const store=memory();let now=1000;const review=core.createWordReview(store,()=>now);
+  assert.equal(review.due(a,true),true);
+  const easy=review.record(a,'easy'),again=review.record(b,'again');
+  assert.equal(easy.dueAt,now+3*DAY);assert.equal(again.dueAt,now+600000);
+  now+=600000;
+  const restored=core.createWordReview(store,()=>now);
+  assert.equal(restored.due(a,true),false);assert.equal(restored.due(b,false),true);
+  assert.equal(restored.get(a).rating,'easy');
+  assert.equal(restored.get(b).lapses,1);
+});
+test('ratings use explicit scheduling, not fabricated response speed or inflated early reviews',()=>{
+  const store=memory();let now=Date.now();const review=core.createWordReview(store,()=>now);
+  const first=review.record(a,'good');assert.equal(first.intervalDays,1);
+  now+=60000;assert.equal(review.record(a,'easy').dueAt,first.dueAt);
+  now=first.dueAt;assert.ok(review.record(a,'easy').intervalDays>first.intervalDays);
+  assert.equal(review.record(a,'again').dueAt,now+600000);
+  assert.throws(()=>review.record(a,'undefined'));
+});
+test('word memory separates accounts and levels',()=>{
+  const one=memory(),two=memory();let now=5;
+  core.createWordReview(one,()=>now).record(a,'hard');
+  assert.equal(core.createWordReview(two,()=>now).get(a),null);
+  assert.equal(core.createWordReview(one,()=>now).get({...a,level:'B1'}),null);
+  assert.equal(core.createWordReview(one,()=>now).get({...a,article:'',de:'der Hund'}).rating,'hard');
+});
+test('practice metrics use explicit answer correctness, including incorrect answers with a correct-answer explanation',()=>{
+  assert.deepEqual(core.practiceStats([{done:'1',correct:'true'},{done:'1',correct:'false',feedback:'Doğru cevap: der Hund'},{done:'0',correct:'true'}]),{total:3,completed:2,correct:1,wrong:1,percent:67,accuracy:50});
+});
+test('hash routes preserve a lesson ID and reject malformed or unsupported routes',()=>{
+  const lesson=core.routeFor('lesson','a1-begruessung');
+  assert.equal(lesson,'#lessons/a1-begruessung');assert.deepEqual(core.parseRoute(lesson),{page:'lesson',lessonId:'a1-begruessung'});
+  assert.deepEqual(core.parseRoute('#words'),{page:'words'});assert.deepEqual(core.parseRoute(''),{page:'home'});
+  assert.equal(core.parseRoute('#words/not-valid'),null);assert.equal(core.parseRoute('#lessons/<script>'),null);
+  assert.equal(core.routeFor('community'),null); // modal and microphone actions are not auto-started from URL
+});
+test('chat history is persisted as real turns and context is bounded',()=>{
+  const one=memory(),two=memory();const turns=Array.from({length:20},(_,i)=>({question:'Question '+i,reply:'Reply '+i}));
+  core.saveChat(one,turns);const restored=core.loadChat(one);
+  assert.equal(restored.length,12);assert.equal(restored.at(-1).question,'Question 19');assert.equal(core.loadChat(two).length,0);
+  const context=core.chatContext(restored);assert.ok(context.length>2);assert.equal(context.at(-1).question,'Question 19');assert.ok(JSON.stringify(context).length<1100);
+});
+test('all inline application script blocks remain syntactically valid',async()=>{
+  for(const file of ['index.html','felkan.html']){
+    const html=await readFile(new URL('../'+file,import.meta.url),'utf8');
+    for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
+      if(/\bsrc\s*=|type\s*=\s*["'](?:application\/ld\+json|application\/json)/i.test(match[1])||!match[2].trim())continue;
+      assert.doesNotThrow(()=>new vm.Script(match[2],{filename:file}));
+    }
+  }
+});
+test('all 41 closed-task curriculum nodes have a matching curated pack and 246 verified answer keys',()=>{
+  const nodes=curriculum.packs.de.filter(n=>!['writing','speaking'].includes(n.skill));assert.equal(nodes.length,41);let total=0;
+  for(const node of nodes){const pack=foundations.get(node.id);assert.ok(pack,node.id);assert.equal(pack.topic,node.topic);assert.equal(pack.questions.length,6);total+=pack.questions.length;
+    for(const question of pack.questions){assert.equal(question.skill,node.skill,node.id);assert.equal(new Set(question.options).size,4);assert.ok(Number.isInteger(question.answer)&&question.answer>=0&&question.answer<4);assert.ok(question.explanation);if(node.skill==='listening')assert.ok(question.audioText);}
+  }
+  assert.equal(total,246);
+  const cloned=foundations.get(nodes[0].id);cloned.questions.length=0;assert.equal(foundations.get(nodes[0].id).questions.length,6);
+});
+test('account-scoped sync outbox survives failures and protects unsent local progress during hydration',async()=>{
+  const source=await readFile(new URL('../deutschai-auth.js',import.meta.url),'utf8');
+  const code=source.slice(source.indexOf('  const prefix = () =>'),source.indexOf("  const style=document.createElement('style');"));
+  const disk=memory();let failing=true,requests=0;
+  function boot(){
+    const ctx=vm.createContext({auth:{token:'fake',user:{id:'account-1'}},origin:'https://example.invalid',get:disk.getItem,put:disk.setItem,del:disk.removeItem,localStorage:{},window:{addEventListener(){}},navigator:{onLine:true},setTimeout:()=>1,clearTimeout(){},console:{warn(){}},fetch:async()=>{requests++;if(failing)throw Error('offline');return {ok:true,json:async()=>({ok:true})}}});
+    vm.runInContext(code+'\nglobalThis.qa={store,hydrate,resumePending,savePending,dirtyKeys};',ctx);return ctx.qa;
+  }
+  const key='deutschai-word-reviews-a1-v1';let qa=boot();qa.store.setItem(key,'new');await qa.savePending(key);
+  assert.equal(qa.dirtyKeys().has(key),true);
+  qa=boot();assert.equal(qa.hydrate({buckets:{[key]:{data:{raw:'old'}}}}),false);assert.equal(qa.store.getItem(key),'new');
+  failing=false;qa.resumePending();await qa.savePending(key);assert.equal(qa.dirtyKeys().has(key),false);assert.equal(requests,2);
+});

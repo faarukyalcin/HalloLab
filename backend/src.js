@@ -308,8 +308,39 @@ async function main(req, env) {
     return result;
   }
 
+  // One-time account recovery without an email provider. The plaintext code is never stored.
+  if (route === '/auth/recover' && req.method === 'POST') {
+    const x=await body(req),username=String(x.username||'').trim(),code=String(x.code||'').trim(),password=String(x.password||'');
+    if(!/^[a-zA-Z0-9_]{3,32}$/.test(username)||!/^[A-Za-z0-9_-]{32}$/.test(code)||password.length<10||password.length>128)return error('Kullanıcı adı, kurtarma kodu ve 10–128 karakterlik yeni şifre gerekli');
+    if(!(await throttle(env,'recover-ip:'+clientIp(req),6,900))||!(await throttle(env,'recover-user:'+username.toLowerCase(),6,900)))return error('Çok fazla kurtarma denemesi. Daha sonra tekrar dene.',429);
+    const row=await env.DB.prepare("SELECT u.id,s.value AS recovery_hash FROM users u JOIN app_settings s ON s.key=('recovery:'||u.id) WHERE u.username=? COLLATE NOCASE").bind(username).first();
+    const hash=await sha('maya-recovery-v1:'+code);
+    if(!(await timingSafeEqualStr(hash,row?.recovery_hash||'0'.repeat(64)))||!row)return error('Kullanıcı adı veya kurtarma kodu geçersiz.',401);
+    const key='recovery:'+row.id,salt=b64(crypto.getRandomValues(new Uint8Array(16))),newHash=await passwordHash(password,salt,env);
+    // All statements are conditional on the same code and run atomically in D1.
+    const [updated]=await env.DB.batch([
+      env.DB.prepare('UPDATE users SET password_salt=?,password_hash=? WHERE id=? AND EXISTS(SELECT 1 FROM app_settings WHERE key=? AND value=?)').bind(salt,newHash,row.id,key,hash),
+      env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND EXISTS(SELECT 1 FROM app_settings WHERE key=? AND value=?)').bind(row.id,key,hash),
+      env.DB.prepare('DELETE FROM app_settings WHERE key=? AND value=?').bind(key,hash)
+    ]);
+    if(!updated.meta?.changes)return error('Kullanıcı adı veya kurtarma kodu geçersiz.',401);
+    return answer({ok:true});
+  }
+
   const user = await currentUser(req, env);
   if (!user) return error('Giriş yapmalısın', 401);
+
+  if(route==='/auth/recovery-code' && req.method==='POST'){
+    const x=await body(req),password=String(x.password||'');
+    if(password.length<10||password.length>128)return error('Mevcut şifreni gir.');
+    if(!(await throttle(env,'recovery-create:'+user.id,5,900)))return error('Çok fazla deneme.',429);
+    const row=await env.DB.prepare('SELECT password_salt,password_hash FROM users WHERE id=?').bind(user.id).first();
+    if(!row||!(await timingSafeEqualStr(await passwordHash(password,row.password_salt,env),row.password_hash)))return error('Mevcut şifre yanlış.',401);
+    const code=rand(24),hash=await sha('maya-recovery-v1:'+code);
+    const saved=await env.DB.prepare("INSERT INTO app_settings(key,value,updated_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND password_hash=?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind('recovery:'+user.id,hash,now(),user.id,row.password_hash).run();
+    if(!saved.meta?.changes)return error('Şifre değişti; yeniden giriş yap.',409);
+    return answer({code});
+  }
 
   // Store only a fingerprint, never the founder secret. D1 batch is atomic.
   if (env.ADMIN_BOOTSTRAP_SECRET && (route === '/community' || route.startsWith('/admin/') || route === '/auth/me')) {
@@ -625,7 +656,8 @@ async function main(req, env) {
       const salt = b64(crypto.getRandomValues(new Uint8Array(16))), hash = await passwordHash(password, salt, env);
       const [updated] = await env.DB.batch([
         env.DB.prepare("UPDATE users SET password_salt=?,password_hash=? WHERE id=? AND role='user'").bind(salt, hash, id),
-        env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND EXISTS (SELECT 1 FROM users WHERE id=? AND password_hash=?)').bind(id, id, hash)
+        env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND EXISTS (SELECT 1 FROM users WHERE id=? AND password_hash=?)').bind(id, id, hash),
+        env.DB.prepare('DELETE FROM app_settings WHERE key=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND password_hash=?)').bind('recovery:'+id,id,hash)
       ]);
       if (!updated.meta?.changes) return error('Hesap artık sıfırlanamıyor', 409);
       return answer({ ok: true });
@@ -829,3 +861,4 @@ export default {
     }
   }
 };
+

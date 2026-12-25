@@ -29,3 +29,8 @@ Ortam değişkenleriyle (`wrangler.toml` veya Cloudflare dashboard) tek merkezde
 - Kalıcı Gemini API anahtarı D1'de `ENCRYPTION_SECRET` ile AES-GCM şifreli tutulur.
 - Tüm tarih sınırları ve kullanım kayıtları `Europe/Istanbul` saat dilimine göre hesaplanır.
 - Upstream `429` ve zaman aşımı (`25s`, HTTP `504`) hataları doğru HTTP durum kodlarıyla istemciye aktarılır.
+
+### Hesap kurtarma
+
+`POST /auth/recovery-code` (giriş ve mevcut şifre gerekir) ve `POST /auth/recover` (kullanıcı adı, tek kullanımlık kod, yeni şifre) mevcut D1 şemasını kullanır. Kodun yalnız SHA-256 özeti saklanır; kod yenileme ve tüketme işlemleri önceki kodu geçersiz kılar. Başarılı sıfırlama eski oturumları iptal eder. Ürün sürümü canlıya alınmadan Worker ve frontend aynı sürümle doğrulanmalıdır.
+
