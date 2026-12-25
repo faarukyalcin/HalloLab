@@ -112,7 +112,7 @@
       return result.token;
     },
     navigate(page) {
-      const allowed = ['home', 'lessons', 'program', 'grammar', 'words', 'practice', 'writing', 'exam', 'placement', 'progress', 'community', 'profile'];
+      const allowed = ['home', 'learn', 'maya', 'lessons', 'program', 'grammar', 'words', 'practice', 'writing', 'exam', 'placement', 'progress', 'community', 'profile'];
       if (!allowed.includes(page)) return false;
       if (window.parent !== window) {
         try {

@@ -18,7 +18,10 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    const reviews=await page.evaluate(()=>JSON.parse(localStorage.getItem('deutschai-word-reviews-a1-v1')));
    assert.equal(Object.values(reviews.cards).length,1);assert.equal(Object.values(reviews.cards)[0].rating,'easy');
    await page.reload();await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();assert.ok(page.url().endsWith('#words'));
-   await page.locator('button[data-maya-route="lessons"]:visible, button[data-page="lessons"]:visible').first().click();
+   assert.deepEqual(await page.locator('.maya-study-navigation .maya-rail nav [data-maya-route]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mayaRoute)),['home','learn','maya','program','progress']);
+   assert.equal(await page.locator('.maya-study-navigation .maya-rail nav [aria-current="page"]').getAttribute('data-maya-route'),'learn');
+   await page.locator('.maya-study-navigation .maya-rail button[data-maya-route="learn"]').click();await page.waitForURL(/#learn$/);
+   await page.locator('#view [data-learn-route="lessons"]').click();await page.waitForURL(/#lessons$/);
    await page.locator('#view button[onclick^="openLesson("]').first().click();
    await page.waitForURL(/#lessons\/[\w-]+$/);const lessonUrl=page.url();
    await page.reload();await page.waitForURL(lessonUrl);await page.locator('#view .lesson').waitFor();
@@ -28,7 +31,16 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    assert.ok(choice,'expected at least one multiple-choice exercise');
    await page.locator('#'+choice.id+' button.option').nth(choice.index).click();
    await page.waitForFunction(()=>{const cards=[...document.querySelectorAll('#questions .question')],done=cards.filter(c=>c.dataset.done==='1'),correct=done.filter(c=>c.dataset.correct==='true');return document.querySelector('#maya-practice-bar')?.textContent.includes(`${correct.length} doğru`)&&done.some(c=>c.dataset.correct==='false');});
-   await page.setViewportSize({width:390,height:844});await page.goto(base+'/#words');await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();
+   await page.setViewportSize({width:390,height:844});await page.goto(base+'/#learn');await page.locator('.maya-learn-hub').waitFor();
+   const dock=page.locator('body > .maya-persistent-dock .maya-dock');assert.deepEqual(await dock.locator('[data-maya-route]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mayaRoute)),['home','learn','maya','program','progress']);
+   await dock.locator('button[data-maya-route="maya"]').click();await page.waitForURL(/#maya$/);await page.locator('.maya-ai-page .maya-chat-form').waitFor();
+   await page.locator('.maya-ai-page [data-maya-prompt]').first().click();assert.ok((await page.locator('#maya-chat-input').inputValue()).length>5,'prompt should prepare a draft');assert.equal(await page.locator('.maya-chat-log').isVisible(),false,'prompt draft must not send automatically');
+   await page.reload();await page.locator('.maya-ai-page .maya-chat-form').waitFor();assert.ok(page.url().endsWith('#maya'));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'Maya mobile page overflow');
+   await page.locator('.maya-study-frame .maya-top-menu:visible').click();await page.locator('#mobile-more-menu.open .maya-app-link').waitFor();
+   await page.locator('#mobile-more-menu [data-edit-shortcuts]').click();await page.locator('#maya-shortcut-editor select[data-slot="1"]').selectOption('words');await page.locator('#maya-shortcut-editor [data-save]').click();
+   assert.equal(await dock.locator('button[data-maya-route="words"]').count(),1,'custom shortcut survived');
+   await page.goto(base+'/#words');await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'mobile layout overflow');
    // Exercise the actual Dinle button against a synthetic PCM response. No real API token.
    await page.evaluate(()=>{
@@ -49,6 +61,6 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await visitor.locator('#maya-guest-demo .maya-modal-close').click();
    await visitor.locator('#da-forgot-btn').click();await visitor.locator('#maya-password-help input[name="code"]').waitFor();
    await visitor.close();
-   console.log('PASS: browser word review, refresh/history, lesson route, incorrect-answer progress, mobile layout, on-demand speech reuse, guest demo and recovery form');
+   console.log('PASS: five-destination navigation, grouped learning, mobile Maya chat, shortcut customization, word review, refresh/history, lesson route, incorrect-answer progress, mobile layout, on-demand speech reuse, guest demo and recovery form');
  } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

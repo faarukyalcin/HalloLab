@@ -39,8 +39,9 @@ test('brand typos and duplicate Maya titles are fixed', async () => {
 test('CSS cache-busting and SEO meta tags are configured', async () => {
   const index = await read('index.html');
   const felkan = await read('felkan.html');
-  assert.ok(index.includes('maya-shell.css?v=5'));
-  assert.ok(felkan.includes('maya-shell.css?v=5'));
+  const shellVersion=index.match(/maya-shell\.css\?v=(\d+)/)?.[1];
+  assert.ok(shellVersion);
+  assert.ok(felkan.includes('maya-shell.css?v='+shellVersion));
   assert.ok(index.includes('property="og:title"'));
   assert.ok(index.includes('name="twitter:card"'));
   assert.match(index, /maya-launch-ui\.css\?v=\d+/);

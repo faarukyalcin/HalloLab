@@ -52,6 +52,15 @@ test('hash routes preserve a lesson ID and reject malformed or unsupported route
   assert.equal(core.parseRoute('#words/not-valid'),null);assert.equal(core.parseRoute('#lessons/<script>'),null);
   assert.equal(core.routeFor('community'),null); // modal and microphone actions are not auto-started from URL
 });
+test('five primary destinations, safe hub links and backwards-compatible custom shortcuts',()=>{
+  assert.deepEqual(core.PRIMARY,['home','learn','maya','program','progress']);
+  assert.deepEqual(core.shortcuts(['home','lessons','progress']),['home','learn','program','progress']);
+  assert.deepEqual(core.shortcuts(['grammar','words','practice']),['grammar','words','practice','home']);
+  assert.deepEqual(core.shortcuts(['maya','words','words','invalid']),['words','home','learn','program']);
+  assert.equal(core.selectedRoute('words'), 'learn');assert.equal(core.selectedRoute('lesson'),'learn');assert.equal(core.selectedRoute('words',['home','learn','words','maya']),'words');
+  assert.equal(core.selectedRoute('live'),'maya');assert.equal(core.selectedRoute('community'),null);
+  assert.deepEqual(core.parseRoute('#learn'),{page:'learn'});assert.deepEqual(core.parseRoute('#maya'),{page:'maya'});assert.equal(core.parseRoute('#live'),null);
+});
 test('chat history is persisted as real turns and context is bounded',()=>{
   const one=memory(),two=memory();const turns=Array.from({length:20},(_,i)=>({question:'Question '+i,reply:'Reply '+i}));
   core.saveChat(one,turns);const restored=core.loadChat(one);

@@ -5,7 +5,23 @@
   const MINUTE = 60000;
   const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   const RATINGS = ['again', 'hard', 'good', 'easy'];
-  const PAGES = ['home', 'lessons', 'program', 'placement', 'words', 'grammar', 'practice', 'exam', 'writing', 'progress'];
+  const PAGES = ['home', 'learn', 'maya', 'lessons', 'program', 'placement', 'words', 'grammar', 'practice', 'exam', 'writing', 'progress'];
+  const PRIMARY = ['home','learn','maya','program','progress'];
+  const DEFAULT_SHORTCUTS = ['home','learn','program','progress'];
+  const LEARN_ROUTES = ['lessons','words','grammar','practice','exam','writing','placement','lesson','lesson-end'];
+  function shortcuts(saved,allowed=PAGES.concat('community')) {
+    let source=Array.isArray(saved)?saved:[];
+    if(source.join('|')==='home|lessons|progress')source=DEFAULT_SHORTCUTS;
+    const result=[...new Set(source.filter(id=>id!=='maya'&&id!=='live'&&allowed.includes(id)))].slice(0,4);
+    for(const id of DEFAULT_SHORTCUTS)if(result.length<4&&!result.includes(id))result.push(id);
+    return result;
+  }
+  function selectedRoute(active,visible=PRIMARY){
+    const route=['lesson','lesson-end'].includes(active)?'lessons':active==='welcome'?'home':active==='live'?'maya':active;
+    if(visible.includes(route))return route;
+    if(LEARN_ROUTES.includes(route)&&visible.includes('learn'))return 'learn';
+    return null;
+  }
   const CHAT_KEY = 'deutschai-chat-history-v2';
   const bounded = (s, n) => String(s ?? '').normalize('NFC').trim().slice(0, n);
   const levelOf = word => LEVELS.includes(word?.level) ? word.level : 'A1';
@@ -109,7 +125,7 @@
     return result;
   }
 
-  const core = { createWordReview, practiceStats, answerIndex, adaptiveStats, routeFor, parseRoute, loadChat, saveChat, chatContext, CHAT_KEY };
+  const core = { createWordReview, practiceStats, answerIndex, adaptiveStats, routeFor, parseRoute, loadChat, saveChat, chatContext, CHAT_KEY, PRIMARY, DEFAULT_SHORTCUTS, shortcuts, selectedRoute };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   root.MayaCore = Object.freeze(core);
 })(typeof window !== 'undefined' ? window : globalThis);

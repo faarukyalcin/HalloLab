@@ -25,7 +25,7 @@ Ardından tarayıcıda `http://localhost:5173` adresini açın.
 Node 22 ile tüm API ve öğrenme modeli testlerini çalıştırmak için:
 
 ```bash
-node --test backend/nexora.test.mjs backend/api.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs
+node --test backend/nexora.test.mjs backend/api.test.mjs backend/recovery.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs tests/maya-core.test.mjs
 ```
 
 ## Mimari & Backend
@@ -47,4 +47,9 @@ node --test backend/nexora.test.mjs backend/api.test.mjs tests/learning-model.te
 - `maya-speech.js` ve `POST /ai/tts`: yalnız öğrenci dinleme istediğinde doğal Almanca sesi; sohbet yanıtı için Türkçe/Almanca seslendirme. Çevrimdışı misafir modunda cihaz sesi ayrı etiketlenir.
 - Aynı metin, dil, tempo ve model için önbellek; kişisel metinler hesap bazında ayrılır. Hazır eğitim metinleri ve sabit selam ortak önbelleğe uygundur. Yeni sesler oran limitlidir, otomatik ücretli tekrar yoktur.
 - Yerel testler sahte PCM ve Gemini cevabı kullanır. Gerçek Gemini ses kalitesi, Cloudflare önbelleği ve Worker/Pages dağıtımı yayın öncesinde doğrulanmalıdır. Sesli hazır müfredat paketleri bu doğrulamadan önce otomatik seviye geçişine dahil edilmez.
+### Navigation
 
+- Five primary destinations: Home, Learn, Maya AI, Program, Progress. Learning subpages remain available in the Learn hub and the menu.
+- Hash routes (including #learn and #maya) support direct links, refresh and browser history. The Maya AI hub opens text chat; live voice requires an explicit click.
+- Four customizable mobile shortcuts plus the fixed Maya AI button; existing custom selections are retained. Suggested chat prompts fill the draft without making a paid request.
+- Nexora and profile remain accessible from the menu.\r\n
