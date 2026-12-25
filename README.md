@@ -41,3 +41,10 @@ node --test backend/nexora.test.mjs backend/api.test.mjs tests/learning-model.te
 - Profil ekranından mevcut şifreyle tek kullanımlık kurtarma kodu üretilebilir. Kaybolursa yöneticiden yardım alın; e-posta servisi kullanılmaz. Kod yenilenince önceki kod ve kullanıldığında eski oturumlar geçersiz olur.
 - `node --test backend/nexora.test.mjs backend/api.test.mjs backend/recovery.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs tests/maya-core.test.mjs` ile yerel test; GitHub Actions ayrıca izole Chromium akışlarını doğrular.
 
+### Maya Voice & Teacher
+
+- `maya-teacher.js`: güncel seviye, hedef, zayıf konular ve sınırlı öğrenci bağlamı için yazılı/sesli ortak öğretmen politikası. Sesli araç yönergeleri kendi modunda kalır.
+- `maya-speech.js` ve `POST /ai/tts`: yalnız öğrenci dinleme istediğinde doğal Almanca sesi; sohbet yanıtı için Türkçe/Almanca seslendirme. Çevrimdışı misafir modunda cihaz sesi ayrı etiketlenir.
+- Aynı metin, dil, tempo ve model için önbellek; kişisel metinler hesap bazında ayrılır. Hazır eğitim metinleri ve sabit selam ortak önbelleğe uygundur. Yeni sesler oran limitlidir, otomatik ücretli tekrar yoktur.
+- Yerel testler sahte PCM ve Gemini cevabı kullanır. Gerçek Gemini ses kalitesi, Cloudflare önbelleği ve Worker/Pages dağıtımı yayın öncesinde doğrulanmalıdır. Sesli hazır müfredat paketleri bu doğrulamadan önce otomatik seviye geçişine dahil edilmez.
+

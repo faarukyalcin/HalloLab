@@ -4,8 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
-const source=await readFile(new URL('./src.js',import.meta.url),'utf8');
-const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+import worker from './src.js';
 const origin='https://faarukyalcin.github.io';
 const migrations=await Promise.all(['0001_init.sql','0002_activity.sql','0003_founder.sql'].map(name=>readFile(new URL('./migrations/'+name,import.meta.url),'utf8')));
 function makeDb(){

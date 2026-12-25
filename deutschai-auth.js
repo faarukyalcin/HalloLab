@@ -393,6 +393,7 @@
     };
   }
   async function logout() {
+    window.MayaSpeech?.reset();
     try {await request('/auth/logout',{method:'POST'});} catch {}
     auth=null;clearSession();sessionStorage.removeItem('da-hydrated');location.reload();
   }
@@ -1364,7 +1365,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
       felcanVisual('error','Ses başlatılamadı');
     }
   }
-  function felkan(intent='auto'){startFelcanVoice(intent)}
+  function felkan(intent='auto'){window.MayaSpeech?.stop();startFelcanVoice(intent)}
 
   let activityTicker=null;
   function startStudyAttendance(){

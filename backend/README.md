@@ -15,6 +15,7 @@ Canlı Worker (`backend/src.js`), GitHub Pages üzerindeki Maya frontend'ine ba�
 - `GET /learning/ledger`, `POST /learning/ledger` — Kalıcı öğretim defteri.
 - `GET /learning/insights` — Senkronize `deutschai-mastery-v1` verisinden unutma eğrisi, öncelikli tekrar ve `leech` özeti.
 - `GET /ai/status`, `GET /ai/usage`, `POST /ai/generate`, `POST /ai/greeting-audio`, `POST /ai/live-token` — Merkezi model yönetimli Gemini broker ve `api_usage` takibi.
+- `POST /ai/tts` - Giriş gerektirir. `text` (1–650 karakter), `pace` (`normal`/`slow`), `language` (`de`/`mixed`); PCM base64 ve örnekleme hızı döndürür. Doğal sesler kullanıcı talebiyle üretir, aynı kayıt tekrar kullanılır.
 - `POST /nexora/ai` — Nexora araçları için kimlik doğrulamalı ve oran limitli AI kapısı.
 
 ## Model Yapılandırması
@@ -29,6 +30,8 @@ Ortam değişkenleriyle (`wrangler.toml` veya Cloudflare dashboard) tek merkezde
 - Kalıcı Gemini API anahtarı D1'de `ENCRYPTION_SECRET` ile AES-GCM şifreli tutulur.
 - Tüm tarih sınırları ve kullanım kayıtları `Europe/Istanbul` saat dilimine göre hesaplanır.
 - Upstream `429` ve zaman aşımı (`25s`, HTTP `504`) hataları doğru HTTP durum kodlarıyla istemciye aktarılır.
+
+Doğal sesin yeni üretimleri hesap başına 20/saat ve 80/24 saat, uygulama genelinde 240/saat ile sınırlandırılır. Önbellek isabetlerinde yeni Gemini çağrısı ve kullanım kaydı yoktur; sabit selam ve doğrulanmış hazır Almanca metinler 7 gün, özel hesap sesleri hesap bazlı anahtarla 24 saat saklanabilir. Hesap sesleri genel erişime açılmaz; HTTP yanıtı `no-store` kullanır. Cloudflare önbelleği bölgeseldir, tahliye olabilir; limitler ve önbellek kesin maliyet garantisi değildir. Yetkili canlı ortamda yayın öncesi kısa bir gerçek ses testi gerekir.
 
 ### Hesap kurtarma
 

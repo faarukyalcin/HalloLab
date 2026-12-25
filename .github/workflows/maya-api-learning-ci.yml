@@ -32,9 +32,11 @@ jobs:
           node --check maya-launch-ui.js
           node --check maya-learning-core.js
           node --check maya-foundations.js
+          node --check maya-teacher.js
+          node --check maya-speech.js
       - name: Run API, learning model, and launch polish test suites
         run: |
-          node --test backend/nexora.test.mjs backend/api.test.mjs backend/recovery.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs tests/maya-core.test.mjs
+          node --test backend/nexora.test.mjs backend/api.test.mjs backend/recovery.test.mjs backend/speech.test.mjs tests/learning-model.test.mjs tests/launch-polish.test.mjs tests/maya-core.test.mjs tests/maya-voice.test.mjs
 
   browser-smoke:
     runs-on: ubuntu-24.04

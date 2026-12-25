@@ -407,3 +407,5 @@
 
 .maya-study-mode{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border:1px solid var(--line,#a49be433);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:13px}
 .adaptive-result .btn{margin-top:8px}
+.maya-chat-listen{display:block;margin:8px 0 0;padding:5px 10px;max-width:100%;border:1px solid var(--line,#ae95ee6b);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-align:left;white-space:normal}
+.maya-chat-listen:disabled{opacity:.7;cursor:wait}

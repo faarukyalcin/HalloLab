@@ -30,6 +30,17 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await page.waitForFunction(()=>{const cards=[...document.querySelectorAll('#questions .question')],done=cards.filter(c=>c.dataset.done==='1'),correct=done.filter(c=>c.dataset.correct==='true');return document.querySelector('#maya-practice-bar')?.textContent.includes(`${correct.length} doğru`)&&done.some(c=>c.dataset.correct==='false');});
    await page.setViewportSize({width:390,height:844});await page.goto(base+'/#words');await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'mobile layout overflow');
+   // Exercise the actual Dinle button against a synthetic PCM response. No real API token.
+   await page.evaluate(()=>{
+     window.__voiceMock={calls:0,plays:0};
+     const prior=window.DeutschAI;
+     window.DeutschAI={...prior,ready:true,user:{id:'browser-voice-fixture'},api:async(route,options)=>{if(route!=='/ai/tts')return {};const body=JSON.parse(options.body);if(!body.text||body.language!=='de')throw Error('Unexpected speech payload');window.__voiceMock.calls++;return {audio:'AAAAAA==',sampleRate:24000};}};
+     window.AudioContext=class{async resume(){}createBuffer(_,n){return {getChannelData:()=>new Float32Array(n)};}createBufferSource(){return {connect(){},start(){window.__voiceMock.plays++;queueMicrotask(()=>this.onended?.());},stop(){queueMicrotask(()=>this.onended?.());}};}};
+   });
+   await page.getByRole('button',{name:'Kelime kartını çevir'}).click();
+   const listen=page.locator('#maya-word-card button[data-vocab]');await listen.click();await page.waitForFunction(()=>window.__voiceMock.plays===1);
+   await listen.click();await page.waitForFunction(()=>window.__voiceMock.plays===2);
+   assert.equal(await page.evaluate(()=>window.__voiceMock.calls),1,'second listening must reuse a clip');
    await page.close();
    const visitor=await browser.newPage();
    await visitor.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="'+base+'";'}));
@@ -38,6 +49,6 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await visitor.locator('#maya-guest-demo .maya-modal-close').click();
    await visitor.locator('#da-forgot-btn').click();await visitor.locator('#maya-password-help input[name="code"]').waitFor();
    await visitor.close();
-   console.log('PASS: browser word review, refresh/history, lesson route, incorrect-answer progress, mobile layout, guest demo and recovery form');
+   console.log('PASS: browser word review, refresh/history, lesson route, incorrect-answer progress, mobile layout, on-demand speech reuse, guest demo and recovery form');
  } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

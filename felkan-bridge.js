@@ -88,6 +88,12 @@
   };
 
   window.FelkanStorage = storage;
+  window.FelkanSpeechAPI={
+    get user(){return readAuth()?.user||null;},get ready(){return Boolean(apiBase&&readAuth()?.token);},
+    async api(route,options={}){const session=readAuth();if(route!=='/ai/tts'||!apiBase||!session?.token)throw Error('Önce Maya hesabına giriş yapmalısın.');
+      const response=await fetch(apiBase+route,{...options,cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.token}}),data=await response.json().catch(()=>({}));
+      if(readAuth()?.user?.id!==session.user?.id)throw Error('Oturum değişti.');if(!response.ok)throw Error(data.error||'Maya sesi alınamadı.');return data;}
+  };
   window.FelkanBridge = {
     get user() { auth = readAuth(); return auth?.user || null; },
     async liveToken() {
@@ -147,8 +153,10 @@
       const day = (new Date().getDay() + 6) % 7;
       let current = null;
       try { current = window.parent !== window ? window.parent.DeutschAI?.getLearningSummary() : null; } catch {}
+      let teacherContext=null;try{teacherContext=window.parent!==window?window.parent.mayaTeacherContext?.():null;}catch{}
+      teacherContext=teacherContext||window.MayaTeacher.context({...current,level:current?.level||state.level,daily:current?.dailyMinutes||state.daily,learningGoal:current?.learningGoal});
       return {
-        currentLearning: current,
+        teacherContext,currentLearning: current,
         studyPreferences: preferences ? { minutes: preferences.minutes, goal: preferences.goal, focus: preferences.focus } : null,
         weeklyPlan: plan?.days?.[day] ? { week: plan.week, today: plan.days[day] } : null,
         masteryFocus: mastery ? {
@@ -167,3 +175,4 @@
     }
   };
 })();
+

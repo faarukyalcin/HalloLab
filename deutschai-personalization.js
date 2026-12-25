@@ -132,7 +132,7 @@ async function buildWeek(p,force=false,host=null,background=false){
  const task='Maya adlı Almanca öğretmenisin. Türkçe yaz. '+level+' seviyesindeki öğrenci için bu haftaya özel 7 günlük GERÇEKÇİ program hazırla. Günlük süre '+minutes+' dakika (aşma). Hedef: '+(goals[p.goal]||goals.general)+'. Kalıcı hedef: '+JSON.stringify(goal||{})+'. Mevcut seviye ile hedef seviyesi arasındaki farkı dikkate al; hedef sınav ise öğrencinin kaydedilmiş gerçek sınav adına, kapsamına, soru türlerine ve tarihine odaklan. CEFR seviyesi yoksa uydurma. YDT Almanca gibi yazılı çoktan seçmeli sınavlarda ağırlığı okuma, kelime, dil bilgisi ve sınav soru türlerine ver; Goethe formatını dayatma. Bilinmeyen sınavın resmi biçimini uydurma, öğrencinin bildirdiği kapsamı kullan. Resmi soru kopyalama ve başarı vaat etme. Odak: '+p.focus+'. Tamamlanan ders sayısı '+(s.completed||[]).length+'. Zorlanılan kelimeler '+JSON.stringify((s.wrongWords||[]).slice(0,8))+'. Her güne farklı konu ve 2 sıralı, uygulanabilir etkinlik koy. Her görevde route alanı mutlaka lessons, grammar, words, practice, writing, exam seçeneklerinden biri olsun. Kesinlikle SADECE geçerli, kısa JSON döndür: {"days":[{"topic":"konu","tasks":[{"activity":"kısa görev","minutes":10,"route":"lessons"},{"activity":"kısa görev","minutes":10,"route":"practice"}]}]}. days tam 7 eleman, Pazartesi-Pazar sıralı. Her günün süre toplamı '+minutes+' olmalı. Markdown kullanma.';
  let days=null,fallback=false;
  try {
-  const res=await active().api('/ai/generate',{method:'POST',body:JSON.stringify({task,profile:{level,daily:minutes}})});
+  const res=await active().api('/ai/generate',{method:'POST',body:JSON.stringify({task,profile:window.MayaTeacher.context({level,daily:minutes,learningGoal:read(GOAL)})})});
   const raw=String(res.text||'').trim(),parsed=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
   if(!Array.isArray(parsed.days)||parsed.days.length!==7)throw Error('7 günlük plan alınamadı');
   days=parsed.days.map(day=>{
@@ -196,11 +196,11 @@ async function generate(subject,host,force=false){
  host.dataset.generating='1';
  host.innerHTML='<h2>✦ Maya '+esc(conf.title)+' hazırlıyor…</h2><p>Gemini, seviyene ve ilerlemene uygun sorular üretiyor.</p>';
  const level=s.level||'A1';
- const task="Sen kişisel Almanca öğretmeni Maya'sın. Türkçe açıkla. "+level+' düzeyine uygun '+conf.title+' bölümü hazırlıyorsun. '+conf.focus+' Tamamlanan ders sayısı '+(s.completed||[]).length+', yanlış kelimeler '+JSON.stringify((s.wrongWords||[]).slice(0,12))+'. Tam '+conf.count+' farklı 4 şıklı özgün soru üret. Cevap sırası dengeli olsun. Yalnızca geçerli JSON döndür, Markdown kullanma: {"intro":"Türkçe kısa öğretici açıklama","questions":[{"question":"özgün soru","options":["A","B","C","D"],"answer":0,"explanation":"Türkçe öğretici açıklama"}]}. answer 0-3 tamsayıdır.';
+ const task=""+level+' düzeyine uygun '+conf.title+' bölümü hazırlıyorsun. '+conf.focus+' Tamamlanan ders sayısı '+(s.completed||[]).length+', yanlış kelimeler '+JSON.stringify((s.wrongWords||[]).slice(0,12))+'. Tam '+conf.count+' farklı 4 şıklı özgün soru üret. Cevap sırası dengeli olsun. Yalnızca geçerli JSON döndür, Markdown kullanma: {"intro":"Türkçe kısa öğretici açıklama","questions":[{"question":"özgün soru","options":["A","B","C","D"],"answer":0,"explanation":"Türkçe öğretici açıklama"}]}. answer 0-3 tamsayıdır.';
  try{
   let pending=questionRequests.get(cacheKey);
   if(!pending){
-    pending=active().api('/ai/generate',{method:'POST',body:JSON.stringify({task,profile:{level,daily:s.daily||20}})}).then(res=>{
+    pending=active().api('/ai/generate',{method:'POST',body:JSON.stringify({task,profile:window.mayaTeacherContext?.()||window.MayaTeacher.context({level,daily:s.daily||20,learningGoal:read(GOAL)})})}).then(res=>{
       const raw=String(res.text||'').trim(),first=raw.indexOf('{'),last=raw.lastIndexOf('}');
       if(first<0||last<first)throw Error('Gemini JSON sorusu göndermedi');
       const json=JSON.parse(raw.slice(first,last+1));
