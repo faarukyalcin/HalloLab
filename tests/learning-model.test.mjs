@@ -180,3 +180,23 @@ test('predictReadiness reports nextLevel and blocks promotion when leeches exist
   const blocked = Curriculum.predictReadiness({ language: 'de', level: 'A1', evidence: withLeech });
   assert.equal(blocked.readyForNextLevel, false);
 });
+
+test('only an unassisted due replay reschedules an existing question',()=>{
+  let now=Date.UTC(2026,11,1);
+  const engine=LearningEngine.create(memoryStore(),()=>now);
+  const topic=()=>engine.summary('A1').topics[0];
+  const answer=(id,correct,assisted=false,questionKey='q')=>engine.record({id,questionKey,topic:'Pronomen',level:'A1',skill:'grammar',correct,assisted});
+  answer('a',false);
+  const due=topic().dueAt;
+  answer('b',true);
+  assert.equal(topic().dueAt,due);
+  now=due+1000;
+  answer('c',true,true);
+  assert.equal(topic().due,true);
+  answer('d',true);
+  assert.ok(topic().dueAt>now);
+  assert.equal(topic().due,false);
+  assert.equal(topic().independent,1);
+  answer('e',true,false,'different');
+  assert.equal(topic().independent,2);
+});

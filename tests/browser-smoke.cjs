@@ -156,8 +156,18 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await mc('close');await fresh.reload();await enterClass();await fresh.locator('.mc textarea').waitFor();
    assert.equal(await fresh.locator('.mc textarea').inputValue(),'B1 notum');
    await mc('write');await mc('quiz');
-   for(let i=0;i<6;i++){await mc('answer:0');await mc('next');}
-   await fresh.getByText(/6 bağımsız doğru/).first().waitFor();
+   await mc('answer:1');await mc('next');
+   await mc('notes');await fresh.locator('.mc summary').first().click();await mc('resume');
+   await mc('answer:0');await mc('next');await mc('close');
+   await fresh.locator('.maya-mobile .mc-entry [data-mc=notes]').click();
+   await fresh.locator('.mc summary').first().click();await mc('close');
+   await fresh.reload();await enterClass();
+   await fresh.getByText(/Destekli çalışma ·/).first().waitFor();
+   await mc('answer:0');await mc('next');
+   await mc('notes');await mc('resume');
+   for(let i=0;i<3;i++){await mc('answer:0');await mc('next');}
+   await fresh.getByText(/3 bağımsız doğru/).first().waitFor();
+   await fresh.getByText(/2 destekli cevap · 1 yanlış/).first().waitFor();
    await mc('notes');await fresh.locator('.mc summary').first().click();
    await fresh.getByText('B1 notum',{exact:true}).waitFor();
    await mc('close');await fresh.locator('.maya-mobile .mg-coach [data-guide=list]').click();
