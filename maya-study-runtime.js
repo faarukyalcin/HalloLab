@@ -328,6 +328,11 @@
     shell('Ana sayfa',window.MayaOverview.create({esc,icon:navIcon,navItems,shortcuts:mobileShortcuts(),stats,goal,firstName,level,
       completed,total:levelLessons.length,lesson,secondary,skills,today,week,chart}));
     const overview=document.querySelector('.maya-overview');
+    window.MayaGuide?.coach(overview,profile,window.deutschaiGetLearningGoal?.(),()=>saveProfile(),route=>{
+      if(route==='home')render();
+      else if(route==='listening')window.deutschaiStartPlannedStudy({route:'practice',skill:'listening',activity:'Dinleme'});
+      else setPage(route);
+    });
     overview.querySelector('.maya-tools-slot').replaceWith(studyTools);
     const agenda=overview.querySelector('.maya-agenda');
     let selectedDay=today;
@@ -567,11 +572,13 @@
   window.deutschaiMaybeLearningPath=()=>learningPathChosen()?false:showLearningPath();
   function starterWords(){
     const list=[['Hallo','Merhaba','Hallo!','Merhaba!','👋'],['Danke','Teşekkürler','Danke schön!','Çok teşekkürler!','🙏'],['Ja','Evet','Ja, bitte.','Evet, lütfen.',''],['Nein','Hayır','Nein, danke.','Hayır, teşekkürler.',''],['ich','ben','Ich bin hier.','Ben buradayım.',''],['du','sen','Du bist hier.','Sen buradasın.',''],['das Wasser','su','Ich trinke Wasser.','Su içiyorum.','💧'],['das Brot','ekmek','Ich esse Brot.','Ekmek yiyorum.','🍞']];
+    const scene=window.MayaGuide?.sceneFor(profile.learningGoal?.type);
+    if(scene)list.unshift([scene[1],scene[2],scene[3],scene[4],'']);
     return list.map(([de,tr,exampleDe,exampleTr,emoji])=>({de,tr,exampleDe,exampleTr,emoji}));
   }
   window.deutschaiChooseLearningPath=(path,options={})=>{
     if(!['zero','experienced'].includes(path))return;
-    profile={...profile,learningPath:path,skipVocabulary:path==='experienced'};
+    profile={...profile,learningPath:path,skipVocabulary:path==='experienced'&&profile.entryPath!=='quiet'};if(profile.entryPath==='known'&&!placement&&window.MayaGuide.levels.includes(profile.level)){state.level=profile.level;save();}
     if(path==='zero'&&!placement&&(!profile.level||profile.level==='A1')){profile.level='A1';state.level='A1';profile.onboardingComplete=true;save();const data=adaptiveData();data.latest=data.latest||{};const old=data.latest.lessons;if(old&&old.content?.source!=='starter')data.previousLearningPathLesson=old;data.latest.lessons={date:localDate(),at:new Date().toISOString(),content:{source:'starter',title:'İlk Almanca kelimelerim',vocabulary:starterWords()},goalRevision:window.deutschaiGetLearningGoal?.()?.updatedAt||null,selected:{}};window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(data));}
     saveProfile();dailyPack=null;adaptiveAutoRequested.clear();
     if(options.navigate!==false){if(path==='zero')setPage('lessons');else setPage(placement?'home':'placement');}
@@ -1017,6 +1024,27 @@
     else if (page === 'placement') { if (liveActive || liveConnecting) liveRelease(); placementExamPage(); }
     else if (page === 'ai') { document.body.classList.remove('welcome-mode'); if (liveActive || liveConnecting) liveRelease(); teacherPage(); }
     else { document.body.classList.remove('welcome-mode'); if (liveActive || liveConnecting) liveRelease(); if(adaptiveKinds.includes(page)){exclusiveStudy(page,{lessons:'Dersler',words:'Kelime kartları',grammar:'Gramer',practice:'Alıştırmalar',exam:'Deneme sınavı',writing:'Yazma & konuşma'}[page]);}else if(page==='progress'){progress();document.querySelector('#view')?.insertAdjacentHTML('beforeend',vocabFirstSetting()+vocabReviewPanel());}else baseRender(); }
+    const guidance={
+      words:['Kartı çevirmeden önce kelimeyi sesli hatırlamayı dene.','Bana zorlandığım kelimelerle kısa bir hikâye yaz. Sonunda bir soru sor.'],
+      grammar:['Önce bir örneği incele, sonra aynı kalıpla kendi cümleni yaz.','Bu gramer konusunu Türkçeyle karşılaştır. Önce tek bir örnek ver.'],
+      practice:['Yanlış yaptığında önce nedenini bul, sonra yardım almadan tekrar dene.','Son hatalarımdan birini Türkçe açıkla ve bana benzer bir soru sor.'],
+      writing:['Bugün yaptığın bir şeyi Almanca anlat. Bir cümle yeter.','Almanca günlüğümü düzelt. En önemli hatamı Türkçe açıkla. Bugünkü yazım: '],
+      lessons:['Örneği dinle, ardından metni kapatıp kendin söyle.','Bu konuyu kısa bir hikâye üzerinden anlat ve bana bir soru sor.'],
+      learn:['Kaldığın yerden devam edebilir veya benimle bir konuşma çalışabilirsin.','Seviyeme ve hedefime göre bugün neye çalışmalıyım?']
+    }[page];
+    const host=document.querySelector('#view .maya-learn-hub')||document.querySelector('#view');
+    if(guidance&&host&&!listeningRun&&!host.querySelector('.mg-help')){
+      const hint=document.createElement('details');hint.className='mg-help';
+      hint.innerHTML='<summary>'+window.MayaGuide.face+'Maya’dan ipucu</summary><p>'+esc(guidance[0])+'</p><button class="btn ghost" type="button">Maya’ya sor</button>';
+      hint.querySelector('button').onclick=()=>{
+        if(!mayaChat.draft&&!mayaChat.pending){
+          const topic=adaptiveData().latest?.[page]?.content?.title;
+          mayaChat.draft=(topic?'Konu: '+String(topic).slice(0,100)+'. ':'')+guidance[1];
+        }
+        setPage('maya');document.querySelector('#maya-chat-input')?.focus();
+      };
+      host.prepend(hint);
+    }
   };
   async function ensureDailyPlan(force = false) {
     if ((!placement && profile.learningPath!=='zero') || !profile.onboardingComplete || (!force && dailyPack?.date === localDate() && dailyPack?.content?.source !== 'local-fallback')) return;
