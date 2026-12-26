@@ -16,7 +16,7 @@
 .mg-panel button{margin:4px 6px 4px 0}
 .mg-panel .mg-grid button{margin:0;text-align:left;min-height:62px;font-weight:600;background:linear-gradient(125deg,#332f50,#25253f)}
 .mg-panel button:is(:hover,[aria-pressed=true]),.mg-coach button:hover{border-color:#c2aeff;background:#494073}
-.mg-panel :focus-visible,.mg-coach button:focus-visible{outline:3px solid #98deff;outline-offset:2px}
+.mg-panel :focus-visible:not(h1,h2),.mg-coach button:focus-visible{outline:3px solid #98deff;outline-offset:2px}
 .mg-panel>button:is([data-guide=next],[data-guide=begin],[data-guide=register],[data-guide=done],[data-guide=test],[data-guide=go]),.mg-coach button[data-guide=start]{color:#191333;background:#d4c6ff;border-color:transparent;font-weight:700}
 .mg-panel>button:is([data-guide=begin],[data-guide=next],[data-guide=register]){width:100%;margin:14px 0 4px}
 .mg-panel header button,#da-auth-screen button.mg-return,.mg-panel [data-guide=back]{background:transparent;border:0;color:#c7bafa;font-size:14px;padding:8px}
@@ -50,3 +50,6 @@
 .mg-help .mg-face{zoom:.62}
 .mg-help p{margin:10px 0}
 .mg-help button{margin-bottom:8px}
+
+/* Programmatic reading targets keep focus without a control ring. */
+.mg-panel :is(h1,h2)[tabindex="-1"]:focus,#da-ob-title[tabindex="-1"]:focus,.mc h2[tabindex="-1"]:focus{outline:none}

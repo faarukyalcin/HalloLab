@@ -43,10 +43,17 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
      const guest=await browser.newPage({...devices[deviceName]});
      await guest.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="'+base+'";'}));
      await guest.goto(base+'/');const tap=k=>guest.locator('.mg-panel [data-guide="'+k+'"]').click();
+     const checkTitle=async tag=>{
+       const heading=guest.locator('.mg-panel '+tag+'[tabindex="-1"]');
+       await heading.waitFor();
+       assert.equal(await heading.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+     };
+     await checkTitle('h1');
      await tap('travel');await tap('unsure');await tap('next');await tap('begin');
      for(let i=0;i<5;i++)await tap('skip');
      await guest.getByText('Wohin fahren Sie?',{exact:true}).waitFor();
      assert.ok(await guest.evaluate(()=>document.querySelector('.mg-panel').getBoundingClientRect().right<=innerWidth+1));
+     await checkTitle('h2');
      await guest.close();
    }
    console.log('PASS: WebKit iPhone SE and iPhone 13 viewport navigation and card review');
