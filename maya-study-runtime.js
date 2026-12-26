@@ -370,7 +370,11 @@
       const button=event.target.closest('button');
       if(!button)return;
       const {mayaRoute,mayaDay,mayaTask,mayaFilter,mayaLesson}=button.dataset;
-      if(button.hasAttribute('data-maya-menu'))toggleMobileMore();
+      if(button.hasAttribute('data-today-task')){
+        if(!window.deutschaiStartWeeklyTask?.(today,Number(button.dataset.todayTask)))setPage('program');
+      }else if(mayaRoute==='listening'){
+        if(!window.deutschaiStartPlannedStudy({route:'practice',skill:'listening',activity:'Dinleme'}))setPage('practice');
+      }else if(button.hasAttribute('data-maya-menu'))toggleMobileMore();
       else if(mayaRoute){if(mayaRoute!=='home')setPage(mayaRoute);}
       else if(mayaDay!==undefined)showDay(Number(mayaDay));
       else if(mayaTask!==undefined){

@@ -61,7 +61,7 @@
     return `<div class="maya-overview">
       ${rail}
       <header class="maya-topbar">
-        <div class="maya-phone-greeting"><span>${firstName?'Merhaba,':'Maya AI'}</span><strong>${firstName ? esc(firstName) : 'Hoş geldin'}</strong></div>
+        <div class="maya-phone-greeting"><strong>maya</strong></div>
         <h1>${firstName?`Merhaba, ${esc(firstName)}`:`Bugünkü dersin`}</h1>
         <form class="hl-search maya-search" id="hl-dashboard-search" role="search">
           <label for="hl-search-input" class="hl-visually-hidden">Ders, konu veya kelime ara</label>
@@ -81,13 +81,16 @@
         </div>
       </div>
       <div class="maya-mobile">
-        <div class="maya-mobile-ai"><div><strong>Maya ile çalış</strong><span>Yaz veya Almanca konuş.</span></div>${route('maya','Maya AI','maya-pill')}</div>
-        <section class="maya-panel maya-mobile-resume" aria-label="Sıradaki çalışman"><header><h2>Hazır dersler</h2><span class="maya-resume-level">${esc(level)}</span></header>${lessonCard(lesson)}<div class="maya-mobile-metrics"><span><b>${number.format(stats.today)} / ${number.format(goal)} dk</b>Bugünkü süre</span><span><b>${ number.format(completed) } / ${ number.format(total) }</b>Seviye dersleri</span></div><progress max="${Math.max(1,goal)}" value="${Math.min(goal,stats.today)}" aria-label="Bugünkü süre hedefi"></progress></section>
-        <p class="maya-mobile-heading">Çalışma alanları</p>
-        <div class="maya-filters" aria-label="Öğrenme kartlarını filtrele">${[['all','Tümü'],['live','Konuşma'],['grammar','Gramer'],['words','Kelime'],['writing','Yazma']].map(([id, label]) => `<button type="button" data-maya-filter="${id}" aria-pressed="${id === 'all'}">${label}</button>`).join('')}</div>
-        <section class="maya-learning-cards" aria-label="Öğrenme alanları">${mobileCards.map(([id,title,description]) => `<button type="button" class="maya-learning-card" data-maya-route="${id}" data-maya-card="${id}">${skills[id] == null ? '' : `<span class="maya-skill-score" style="--maya-percent:${skills[id]}%" aria-label="Yüzde ${skills[id]}">${skills[id]}%</span>`}<svg viewBox="0 0 54 54" aria-hidden="true">${cardArt[id]}</svg><strong>${title}</strong><span>${description}</span></button>`).join('')}</section>
-        <section class="maya-panel maya-week-mobile"><header><div><h2>Bu hafta</h2><p class="maya-calendar-caption">${weekLabel}</p></div>${route('program', icon('program'), 'maya-icon-button', 'Haftalık programı aç')}</header><div class="maya-days maya-week-preview">${week.map(({date,tasks},i)=>`<button type="button" data-maya-route="program" aria-label="${esc(fullDate.format(date))}, ${tasks.length} çalışma" ${i===today?'aria-current="date"':''}><span>${weekday.format(date)}</span><strong>${date.getDate()}</strong><small>${tasks.length ? tasks.length+' ders' : '—'}</small></button>`).join('')}</div>${route('program','Haftalık programı aç','maya-outline')}</section>
-        ${activityChart}
+        <section class="maya-mobile-resume compact-intro">
+          <div><h2>${firstName?'Merhaba, '+esc(firstName)+'!':'Hoş geldin!'}</h2><span><i></i> Almanca · ${esc(level)}</span></div>
+          <div class="daily-strip"><strong>🔥 ${number.format(stats.streak)} gün</strong><progress max="${Math.max(1,goal)}" value="${Math.min(goal,stats.today)}" aria-label="Günlük hedef"></progress><b>${number.format(stats.today)} / ${number.format(goal)} dk</b></div>
+        </section>
+        <section class="compact-practice"><h2>Hızlı pratik</h2><div>
+          ${[['words','Kelime','M4 6l12-3 4 14-12 3z M8 9l7-2M9 13l7-2'],['listening','Dinleme','M3 15v-3a9 9 0 0118 0v3M3 13h4v8H5a2 2 0 01-2-2zM21 13h-4v8h2a2 2 0 002-2z'],['writing','Yazma','M3 21l1-5L17 3l4 4L8 20zM14 6l4 4'],['live','Konuşma','M9 5a3 3 0 016 0v7a3 3 0 01-6 0zM5 11a7 7 0 0014 0M12 18v4M9 22h6']].map(([id,label,path])=>route(id,`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}`,'quick-link')).join('')}
+        </div></section>
+        <section class="compact-plan"><header><h2>Bugünkü planın</h2>${route('program','Program ›','plan-link')}</header>
+          <div>${week[today].tasks.length?week[today].tasks.slice(0,3).map((task,i)=>`<button data-today-task="${i}"><i>${task.done?'✓':''}</i><span>${esc(task.activity||'Almanca çalışması')}</span><small>${task.done?'Tamamlandı':task.minutes?esc(task.minutes)+' dk':'Başla'}</small></button>`).join(''):route('words','<i></i><span>Kelime tekrarı</span><small>Öneri ›</small>')+route('practice','<i></i><span>Kısa alıştırma</span><small>Öneri ›</small>')}</div>
+        </section>
       </div>
       ${dock}
     </div>`;
