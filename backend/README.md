@@ -1,30 +1,39 @@
-# DeutschAI + Felkan — Sunucu kurulumu
+# Maya — Cloudflare Workers + D1 Backend
 
-Bu repoda uygulamanın **frontend kodu hazırdır**. `index.html`, `deutschai-auth.js`, `deutschai-personalization.js`, `felkan.html` ve `felkan-bridge.js` birbirine bağlanmıştır. Kullanıcılar backend kurulana kadar mevcut statik dersleri görür; **canlı kayıt/giriş henüz açık değildir**.
+Canlı Worker (`backend/src.js`), GitHub Pages üzerindeki Maya frontend'ine bağlıdır ve `api-config.js` yalnızca herkese açık Worker URL'sini içerir (hiçbir API anahtarı istemciye gönderilmez).
 
 ## Mimari
-- GitHub Pages: statik DeutschAI frontend.
-- Cloudflare Worker (`backend/src.js`): kullanıcı oturumları, admin, Gemini proxy/Live token.
-- D1 (`backend/migrations/0001_init.sql`): kullanıcı, salt'lı şifre hash, kullanıcı ilerlemesi, oturum ve yönetici ayarları.
-- `api-config.js`: sadece Worker URL'si, **asla Gemini API key değil**.
-- `gemini-web.js`: backend aktifken AI isteklerini Worker'a yönlendirir.
-- Felkan: önceden mevcut ses, test ve paneller korunur. Kişisel öğretmen modunda sesli konuşma ve `open_app_section` ile DeutschAI sayfaları açılır.
+- `backend/src.js`: Kullanıcı oturumları (salt + HMAC pepper + PBKDF2), sabit zamanlı secret karşılaştırması, AES-GCM ile şifreli Gemini API anahtarı, CORS (`SITE_ORIGIN` + `EXTRA_ORIGINS`), D1 durum senkronizasyonu ve Gemini proxy / Live token.
+- `backend/migrations/`: `users`, `sessions`, `user_states`, `app_settings`, `login_attempts`, `api_usage`, `activity_days`.
+- `.github/workflows/nexora-update.yml`: `main` branch'inde `backend/src.js` güncellendiğinde testleri çalıştırıp Worker'ı migration gerektirmeden yayınlar.
 
-## Cloudflare kurulum adımları
-1. Cloudflare hesabında D1 ve Workers kullanıma açın. Terminalde `cd backend` komutuyla bu klasöre girin.
-2. `npx wrangler login`
-3. `npx wrangler d1 create deutschai` ve dönen `database_id` değerini `backend/wrangler.toml` içindeki `REPLACE_WITH_YOUR_D1_DATABASE_ID` ile değiştirin.
-4. `npx wrangler d1 migrations apply DB --remote`
-5. Güçlü ve farklı iki secret üretin: `ENCRYPTION_SECRET` 32 baytlık rastgele değerin **base64** çıktısı, `ADMIN_BOOTSTRAP_SECRET` en az 32 rastgele karakter. Bunları `npx wrangler secret put ENCRYPTION_SECRET` ve `npx wrangler secret put ADMIN_BOOTSTRAP_SECRET` komutlarıyla oluşturun. Değerlerini GitHub'a, ekran görüntüsüne veya sohbete yazmayın.
-6. `npx wrangler deploy` ile Worker'ı yayımlayın. Çıkan `https://...workers.dev` adresini repo kökündeki `api-config.js` dosyasında `window.DEUTSCHAI_API_URL` değerine yazıp GitHub'a commit edin.
-7. Web sitesini yeniden açın. Kayıtta **kullanıcı adı, şifre, isim, soyisim, e-posta**; girişte sadece **kullanıcı adı ve şifre** istenir. Kendi hesabınızı kaydedin.
-8. Hesabım > İlk Yönetici Kurulumu sayfasında yalnız sizin bildiğiniz `ADMIN_BOOTSTRAP_SECRET` değerini girin. Sayfa bu secret'ı saklamaz. Bu işlem yalnızca **ilk yönetici hesabı** için yapılabilir.
-9. Tekrar giriş yapıp Hesabım > Admin Paneli içinden ortak Gemini API anahtarını tanımlayın. Normal kullanıcılardan anahtar istenmez.
-10. İki ayrı kullanıcı açarak veri izolasyonu; tekrar giriş, cihazlar arası ilerleme senkronizasyonu, gramer/kelime açılışı, sesli konuşma ve AI cevaplarını test edin.
+## Önemli Endpoint'ler
+- `GET /health` — Servis sağlık kontrolü.
+- `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` — Hesap ve oturum yönetimi.
+- `GET /state`, `PUT /state` — `expectedRevision` destekli cihazlar arası veri eşitleme.
+- `GET /community` — Toplu sorgu (batch) ile optimize edilmiş üye listesi.
+- `GET /learning/ledger`, `POST /learning/ledger` — Kalıcı öğretim defteri.
+- `GET /learning/insights` — Senkronize `deutschai-mastery-v1` verisinden unutma eğrisi, öncelikli tekrar ve `leech` özeti.
+- `GET /ai/status`, `GET /ai/usage`, `POST /ai/generate`, `POST /ai/greeting-audio`, `POST /ai/live-token` — Merkezi model yönetimli Gemini broker ve `api_usage` takibi.
+- `POST /ai/tts` - Giriş gerektirir. `text` (1–650 karakter), `pace` (`normal`/`slow`), `language` (`de`/`mixed`); PCM base64 ve örnekleme hızı döndürür. Doğal sesler kullanıcı talebiyle üretir, aynı kayıt tekrar kullanılır.
+- `POST /nexora/ai` — Nexora araçları için kimlik doğrulamalı ve oran limitli AI kapısı.
 
-## Güvenlik ve sınırlamalar
-- Kalıcı API anahtarı yalnızca sunucuda AES-GCM ile şifrelenir. `ENCRYPTION_SECRET` kaybolursa anahtarın yeniden tanımlanması gerekir.
-- Live bağlantısı `v1alpha` geçici Gemini token kullanır. Google model/önizleme uyumluluğu gerçek anahtarla test edilmelidir.
-- Oturum tokenları mevcut cross-origin GitHub Pages mimarisinde `localStorage` içinde tutulur. Uzun vadede özel alan adı ve HttpOnly Secure SameSite cookie tercih edilir.
-- Hesaplar sunucuda hazır olana kadar, kullanıcıları kilitlememek için boş `DEUTSCHAI_API_URL` giriş ekranını devre dışı tutar.
-- Üretime açmadan önce staging testi, kötüye kullanım limitleri, hata izleme ve çok cihazlı çakışma çözümü doğrulanmalıdır.
+## Model Yapılandırması
+Ortam değişkenleriyle (`wrangler.toml` veya Cloudflare dashboard) tek merkezden yönetilir:
+- `GEMINI_TEXT_MODEL` (varsayılan: `gemini-2.5-flash`)
+- `GEMINI_TTS_MODEL` (varsayılan: `gemini-3.1-flash-tts-preview`)
+- `GEMINI_LIVE_MODEL` (varsayılan: `gemini-3.1-flash-live-preview`)
+- `DAILY_TOKEN_BUDGET` (varsayılan: `120000`)
+- `EXTRA_ORIGINS` (virgülle ayrılmış ek izinli origin listesi)
+
+## Güvenlik Notları
+- Kalıcı Gemini API anahtarı D1'de `ENCRYPTION_SECRET` ile AES-GCM şifreli tutulur.
+- Tüm tarih sınırları ve kullanım kayıtları `Europe/Istanbul` saat dilimine göre hesaplanır.
+- Upstream `429` ve zaman aşımı (`25s`, HTTP `504`) hataları doğru HTTP durum kodlarıyla istemciye aktarılır.
+
+Doğal sesin yeni üretimleri hesap başına 20/saat ve 80/24 saat, uygulama genelinde 240/saat ile sınırlandırılır. Önbellek isabetlerinde yeni Gemini çağrısı ve kullanım kaydı yoktur; sabit selam ve doğrulanmış hazır Almanca metinler 7 gün, özel hesap sesleri hesap bazlı anahtarla 24 saat saklanabilir. Hesap sesleri genel erişime açılmaz; HTTP yanıtı `no-store` kullanır. Cloudflare önbelleği bölgeseldir, tahliye olabilir; limitler ve önbellek kesin maliyet garantisi değildir. Yetkili canlı ortamda yayın öncesi kısa bir gerçek ses testi gerekir.
+
+### Hesap kurtarma
+
+`POST /auth/recovery-code` (giriş ve mevcut şifre gerekir) ve `POST /auth/recover` (kullanıcı adı, tek kullanımlık kod, yeni şifre) mevcut D1 şemasını kullanır. Kodun yalnız SHA-256 özeti saklanır; kod yenileme ve tüketme işlemleri önceki kodu geçersiz kılar. Başarılı sıfırlama eski oturumları iptal eder. Ürün sürümü canlıya alınmadan Worker ve frontend aynı sürümle doğrulanmalıdır.
+

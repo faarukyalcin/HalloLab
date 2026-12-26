@@ -55,8 +55,11 @@ html body .app.study-app #view.main:has(.maya-overview) {
 }
 .maya-rail nav, .maya-rail-bottom { display: grid; gap: 9px; }
 .maya-rail-bottom { margin-top: auto; }
-.maya-rail .maya-brand { background: none; border: 0; width: 46px; }
+.maya-rail .maya-brand { background: none; border: 0; width: 39px; }
 .maya-brand img { display: block; width: 100%; }
+.maya-rail nav button { width:56px; min-height:57px; border-radius:15px; align-content:center; gap:4px; padding:4px 2px; }
+.maya-rail nav .maya-nav-label { font-size:.65rem; line-height:1.05; white-space:nowrap; }
+.maya-rail-bottom button { border-radius:13px; }
 .maya-rail button[aria-current='page'] {
   background: radial-gradient(circle at 23% 40%, #6845a6, #272038 68%);
   border-color: #8869c2; box-shadow: 0 0 22px #8854d452, inset 0 0 10px #b686ff35;
@@ -69,6 +72,7 @@ html body .app.study-app #view.main:has(.maya-overview) {
 }
 .maya-topbar h1 { grid-area: title; }
 .maya-toolbar { grid-area: tools; display: flex; align-items: center; gap: 7px; }
+:is(.maya-overview,.maya-study-frame) .maya-toolbar .maya-top-menu { display:none; }
 .maya-toolbar .study-tools { position: static; display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; padding: 0; }
 .maya-toolbar .study-tools :is(summary,.hl-search-toggle,#da-account-action) {
   min-height: 42px; min-width: 42px; border: 1px solid var(--maya-line); border-radius: 25px;
@@ -236,8 +240,9 @@ body #da-felcan-float .da-felcan-logo { width: 40px; height: 40px; }
   .maya-dock button { justify-self: center; align-content: center; width: 100%; max-width: 85px; height: 48px; min-width: 0; gap: 2px; padding: 3px; border-color: #4c406657; border-radius: 29px; background: transparent; font-size: .68rem; line-height: 1.05; }
   .maya-dock button[aria-current='page'] { background: #f5efff; color: #221733; font-weight: 700; }
   .maya-dock button span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .maya-dock button[data-maya-route='live'] { height: 47px; width: 47px; padding: 2px; border: 1px solid #9d81fa; background: #312053; box-shadow: 0 0 14px #a16aff67; }
+  .maya-dock button[data-maya-route='maya'] { height: 47px; width: 47px; padding: 2px; border: 1px solid #9d81fa; background: #312053; box-shadow: 0 0 14px #a16aff67; }
   .maya-dock button img { width: 35px; display: block; }
+  :is(.maya-overview,.maya-study-frame) .maya-toolbar .maya-top-menu { display:grid; flex:none; }
 }
 
 /* Aurora refinement: consistent vector icons and calmer desktop assistant */
@@ -262,3 +267,4 @@ body #da-felcan-float .da-felcan-logo { width: 40px; height: 40px; }
 .maya-overview .maya-spotlight-art{min-height:190px}
 }
 @media(prefers-reduced-motion:reduce){.maya-overview .maya-learning-card{transition:none}}
+

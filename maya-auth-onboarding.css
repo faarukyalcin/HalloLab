@@ -1,0 +1,20 @@
+/* Three-step onboarding; activated when the welcome tour is opened. */
+html body #da-auth-screen:has(.da-onboard){padding:0!important;background:#101120!important;overflow:hidden;display:block!important}
+      html body #da-auth-screen .da-onboard{width:100%!important;height:100dvh!important;max-height:100dvh!important;max-width:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))!important;box-sizing:border-box;overflow:auto;background:radial-gradient(ellipse at 70% 5%,#5f459a45,transparent 55%),radial-gradient(ellipse at 0% 90%,#315a8a25,transparent 55%),#101120!important;color:#f6f2ff!important;display:flex;flex-direction:column;align-items:center}
+      .da-ob-shell{width:min(100%,560px);min-height:100%;display:flex;flex-direction:column;gap:18px;margin:auto}
+      .da-ob-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+      .da-ob-brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.03em}.da-ob-brand img{width:34px;height:34px}
+      .da-ob-top small,.da-ob-caption{font-size:11px;color:#bcb3d5;letter-spacing:.08em}
+      .da-ob-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.da-ob-progress i{height:4px;border-radius:99px;background:#ffffff19}.da-ob-progress i.on{background:linear-gradient(90deg,#a855f7,#22d3ee)}
+      .da-ob-content{flex:1;display:flex;flex-direction:column;justify-content:center;gap:15px;min-height:0;padding:10px 0}
+      #da-auth-screen .da-onboard h1{font-size:clamp(25px,5vw,38px);letter-spacing:-.045em;line-height:1.15;margin:0;color:#fff!important}
+      #da-auth-screen .da-onboard p{margin:0;color:#c6bfd9!important;font-size:14px;line-height:1.6}
+      #da-auth-screen .da-onboard button{font:inherit;cursor:pointer;color:#f5f0ff!important;background:#ffffff08!important;border:1px solid #ffffff22!important;border-radius:15px!important;padding:13px 14px;min-height:44px;white-space:normal;text-align:center}
+      #da-auth-screen .da-onboard button.da-ob-primary{background:linear-gradient(120deg,#7c52f2,#38bdf8)!important;border:0!important;font-weight:700}
+      #da-auth-screen .da-onboard .da-ob-skip{padding:7px 12px!important;min-height:34px!important;font-size:12px;color:#cbbcf6!important;background:transparent!important}
+      .da-ob-choices{display:grid;gap:10px}.da-ob-pills{display:flex;flex-wrap:wrap;gap:8px}
+      #da-auth-screen .da-onboard .da-ob-choice{text-align:left;display:grid;gap:4px;padding:14px 16px}
+      .da-ob-choice small{color:#c6bfd9;font-size:12px}
+      .da-ob-choice[aria-pressed=true],.da-ob-pills button[aria-pressed=true]{border-color:#ba9fff!important;background:#a990ff28!important}
+      .da-ob-actions{display:flex;gap:8px;margin-top:auto}.da-ob-actions button{flex:1}
+      .da-ob-word{display:grid;place-items:center;gap:10px;min-height:150px;padding:20px;border-radius:24px;background:linear-gradient(145deg,#423361,#24213c);border:1px solid #b79cf54d;text-align:center}.da-ob-word strong{font-size:36px;letter-spacing:-.045em}.da-ob-word span{color:#d9caff;font-size:15px}

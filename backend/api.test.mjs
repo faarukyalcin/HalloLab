@@ -1,9 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-
-const source = await readFile(new URL('./src.js', import.meta.url), 'utf8');
-const { default: worker } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+import worker from './src.js';
 
 const ORIGIN = 'https://faarukyalcin.github.io';
 const TOKEN = 'b'.repeat(48);
@@ -223,3 +220,4 @@ test('/admin/users and /admin/users/activity use bound Istanbul date instead of 
     assert.ok(!c.sql.includes("date('now'"), 'Query must not use UTC SQLite date(now): ' + c.sql);
   }
 });
+

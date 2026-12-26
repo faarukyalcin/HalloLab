@@ -1,0 +1,223 @@
+/* Account, profile, community, admin controls and authenticated navigation. Activated on sign-in. */
+#da-account-action{display:flex;align-items:center;gap:7px}
+      .study-header .study-tools:has(#da-account-action){display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+      .study-header #da-account-action{position:relative!important;inset:auto!important;z-index:auto;flex:none;max-width:125px;min-width:0;padding:5px 8px;border-radius:14px;background:linear-gradient(145deg,#ffffff20,#ffffff08);border:1px solid #b8a9ed60;box-shadow:inset 0 1px 0 #ffffff30;color:var(--ink,#fff);font-size:12px;white-space:nowrap}
+      .study-header #da-account-action .da-profile-label{overflow:hidden;text-overflow:ellipsis;max-width:68px}
+      @media(max-width:600px){body .app.study-app>.study-header .study-brand{font-size:clamp(12px,3.6vw,17px);gap:7px}body .app.study-app>.study-header .study-mark{width:34px;height:34px} .study-header #da-account-action{max-width:100px;padding:4px 6px;gap:4px;min-height:40px}.study-header #da-account-action .da-profile-avatar{width:27px;height:27px}.study-header #da-account-action .da-profile-label{max-width:45px}body .app.study-app>.study-header .study-appearance>summary{width:36px;height:40px}}
+      @media(max-width:360px){.study-header #da-account-action .da-profile-label{max-width:34px}.study-header #da-account-action{padding:4px;gap:3px}}
+      .da-profile-avatar{display:inline-grid;place-items:center;overflow:hidden;flex:none;border-radius:50%;background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 65%,var(--paper,#252347)),var(--paper,#252347));color:var(--ink,#fff);font-weight:800;width:32px;height:32px;border:1px solid var(--line,#ffffff65)}
+      .da-profile-avatar img{width:100%;height:100%;object-fit:cover}
+      #da-auth-screen:has(.da-profile-card){background:color-mix(in srgb,var(--bg,#101329) 38%,transparent);backdrop-filter:blur(9px) saturate(120%);-webkit-backdrop-filter:blur(9px) saturate(120%);color:var(--ink,#fff)}
+      #da-auth-screen .da-profile-card{box-sizing:border-box;width:min(470px,100%);max-height:calc(100dvh - 36px);padding:22px;border-radius:28px;background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--green,#b59aff) 24%,transparent),transparent 55%),radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--green,#b59aff) 16%,transparent),transparent 55%),linear-gradient(145deg,color-mix(in srgb,var(--paper,#252347) 87%,transparent),color-mix(in srgb,var(--bg,#101329) 80%,transparent));border:1px solid color-mix(in srgb,var(--green,#b59aff) 42%,var(--line,#ffffff44));box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 14px color-mix(in srgb,var(--green,#b59aff) 14%,transparent),0 24px 80px #0006;backdrop-filter:blur(32px) saturate(160%);-webkit-backdrop-filter:blur(32px) saturate(160%);color:var(--ink,#fff)}
+      .da-profile-head{display:flex;gap:15px;align-items:center;margin:15px 0}.da-profile-head .da-profile-avatar{width:72px;height:72px;font-size:25px}
+      .da-profile-head h2{margin:0;overflow-wrap:anywhere}#da-auth-screen .da-profile-card :is(p,label,small,.da-profile-muted){color:var(--muted,#c9c1e4)}
+      .da-profile-level,.da-profile-stat{border:1px solid var(--line,#ffffff33);border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 10%,transparent),color-mix(in srgb,var(--paper,#252347) 38%,transparent));padding:12px;box-shadow:inset 0 1px 0 #ffffff20}
+      .da-profile-level h2{color:var(--green,#b59aff)}
+      .da-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.da-profile-stat{text-align:center}.da-profile-stat b{display:block;font-size:20px}.da-profile-stat small{font-size:11px}
+      #da-auth-screen .da-profile-card button{color:var(--ink,#fff);background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 25%,var(--paper,#252347)),color-mix(in srgb,var(--green,#b59aff) 10%,var(--paper,#252347)));border-color:color-mix(in srgb,var(--green,#b59aff) 38%,var(--line,#ffffff44));box-shadow:inset 0 1px 0 #ffffff28}
+      #da-auth-screen .da-profile-card input,#da-auth-screen .da-profile-card textarea,#da-auth-screen .da-profile-card select{width:100%;box-sizing:border-box;background:var(--paper,#252347);color:var(--ink,#fff);border:1px solid var(--line,#ffffff44);border-radius:10px;padding:10px;font:inherit}
+      .da-community-card{width:min(540px,100%)!important}.da-community-member{display:flex;gap:12px;align-items:flex-start;margin:10px 0;overflow-wrap:anywhere}.da-community-member .da-profile-avatar{width:48px;height:48px}.da-community-member small{display:block;margin:4px 0}.da-community-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.da-community-badges span{font-size:11px;padding:5px 8px;border-radius:999px;border:1px solid var(--line,#ffffff33);background:color-mix(in srgb,var(--green,#b59aff) 12%,transparent)}
+      /* Shared theme glass for management, with subtle purple staff accents. */
+      #da-auth-screen:has(.da-admin-card){background:color-mix(in srgb,var(--bg,#101329) 35%,#09091d44);-webkit-backdrop-filter:blur(10px) saturate(125%);backdrop-filter:blur(10px) saturate(125%);color:var(--ink,#fff)}
+      #da-auth-screen .da-admin-card{box-sizing:border-box;width:min(1040px,100%);max-height:calc(100dvh - 36px);padding:clamp(14px,3vw,28px);border-radius:28px;color:var(--ink,#fff);border:1px solid color-mix(in srgb,var(--green,#b59aff) 35%,var(--line,#ffffff44));background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--green,#b59aff) 19%,transparent),transparent 50%),linear-gradient(145deg,color-mix(in srgb,var(--paper,#252347) 94%,transparent),color-mix(in srgb,var(--bg,#101329) 88%,transparent));-webkit-backdrop-filter:blur(32px) saturate(160%);backdrop-filter:blur(32px) saturate(160%);box-shadow:inset 0 1px 0 #ffffff55,0 24px 80px #0006;overscroll-behavior:contain}
+      #da-auth-screen .da-admin-heading{display:flex;align-items:center;gap:12px;min-width:0}#da-auth-screen .da-admin-heading h1{font-size:clamp(20px,4.5vw,29px);letter-spacing:-.045em;margin:3px 0}#da-auth-screen .da-admin-heading small{font-size:10px;letter-spacing:.13em;font-weight:800;color:var(--green,#b59aff)}#da-auth-screen .da-admin-heading p{font-size:12px;margin:0}
+      #da-auth-screen .da-admin-emblem{display:grid;place-items:center;flex:none;width:45px;height:45px;border:1px solid color-mix(in srgb,var(--green,#b59aff) 40%,transparent);border-radius:15px;background:color-mix(in srgb,var(--green,#b59aff) 20%,transparent);box-shadow:inset 0 1px 0 #ffffff30;color:var(--green,#b59aff);font-size:26px}
+      #da-auth-screen .da-admin-top{align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line,#ffffff33)}#da-auth-screen #da-admin-close{border-radius:50%;width:36px;height:36px;padding:0;flex:none}
+      #da-auth-screen .da-admin-card :is(p,label,small,.da-admin-activity-summary){color:var(--muted,#c9c1e4)}
+      #da-auth-screen .da-admin-card :is(.da-admin-section,.da-admin-stat-grid>div,.da-admin-user,.da-admin-activity,.da-admin-day){background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 8%,var(--paper,#252347)),color-mix(in srgb,var(--paper,#252347) 65%,transparent));border:1px solid var(--line,#ffffff33);box-shadow:inset 0 1px 0 #ffffff19}
+      #da-auth-screen .da-admin-card .da-admin-section{border-radius:21px;padding:clamp(12px,3vw,18px)}#da-auth-screen .da-admin-card .da-admin-stat-grid{margin-top:16px}#da-auth-screen .da-admin-card .da-admin-stat-grid b{color:var(--green,#b59aff);font-variant-numeric:tabular-nums}
+      #da-auth-screen .da-admin-card :is(input,select){background:var(--paper,#252347);color:var(--ink,#fff);border:1px solid var(--line,#ffffff44);border-radius:12px}
+      #da-auth-screen .da-admin-card button{background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 20%,var(--paper,#252347)),color-mix(in srgb,var(--green,#b59aff) 8%,var(--paper,#252347)));color:var(--ink,#fff);border-color:color-mix(in srgb,var(--green,#b59aff) 35%,var(--line,#ffffff44));box-shadow:inset 0 1px 0 #ffffff22;border-radius:12px}
+      #da-auth-screen .da-admin-card .da-admin-danger{background:color-mix(in srgb,#dc557b 17%,var(--paper,#252347));color:var(--ink,#fff);border-color:#dc557b80}
+      #da-auth-screen .da-admin-card .da-admin-user-extra span{background:color-mix(in srgb,var(--green,#b59aff) 10%,transparent);color:var(--ink,#fff);border-color:var(--line,#ffffff33)}
+      #da-auth-screen .da-admin-card .da-admin-day b{color:var(--ink,#fff)}#da-auth-screen .da-admin-card .da-admin-day.visited{background:color-mix(in srgb,var(--green,#b59aff) 22%,var(--paper,#252347));border-color:var(--green,#b59aff)}
+      #da-auth-screen :is(.da-community-member,.da-admin-user)[data-staff]{border:1px solid #b28aff85;background:radial-gradient(ellipse at 0% 0%,#ad7aff20,transparent 72%),color-mix(in srgb,var(--paper,#252347) 85%,transparent);box-shadow:0 0 15px #a16bfa25,inset 0 1px 0 #c5a5ff44}
+      #da-auth-screen :is(.da-community-member,.da-admin-user)[data-staff="founder"]{border-color:#c2a0ffb0;box-shadow:0 0 20px #b17aff38,inset 0 1px 0 #d9c2ff60}
+      html body #da-auth-screen .da-community-member[data-staff="founder"],html body #da-auth-screen .da-community-member[data-staff="vip"]{position:relative;isolation:isolate;overflow:visible!important;border-radius:20px!important;padding:15px!important}
+      html body #da-auth-screen .da-community-member[data-staff="founder"]{border:1px solid #c59bff!important;background:radial-gradient(ellipse at 5% 0%,#9253e941,transparent 75%),var(--paper,#211b36)!important;box-shadow:0 0 22px #ad72fa45,inset 0 0 18px #b57aff18!important}
+      html body #da-auth-screen .da-community-member[data-staff="vip"]{border:1px solid #e7b96b!important;background:radial-gradient(ellipse at 0% 0%,#d9a74a33,transparent 78%),var(--paper,#211b36)!important;box-shadow:0 0 18px #f6c66b38,inset 0 0 18px #f5c45a15!important}
+      html body #da-auth-screen .da-community-member[data-staff="founder"] .da-community-role-chip,html body #da-auth-screen .da-community-member[data-staff="vip"] .da-community-role-chip{font-weight:800!important;letter-spacing:.13em;padding:5px 11px!important;border-radius:9px!important}
+      html body #da-auth-screen .da-community-member[data-staff="founder"] .da-community-role-chip{color:#e0c4ff!important;background:#7541a8!important;border-color:#d8b5ff!important;text-shadow:0 0 9px #e6c4ff70}
+      html body #da-auth-screen .da-community-member[data-staff="vip"] .da-community-role-chip{color:#ffe4a1!important;background:#6a4b22!important;border-color:#e9be6c!important;text-shadow:0 0 10px #ffd16a80}
+      html body #da-auth-screen .da-community-member[data-staff="vip"] .da-profile-avatar{border:2px solid #eac574!important;box-shadow:0 0 16px #ffcb6655!important}
+      html body #da-auth-screen .da-community-member[data-staff="founder"] .da-profile-avatar{border:2px solid #c49aff!important;box-shadow:0 0 18px #c08aff80!important}
+      @media(prefers-reduced-motion:no-preference){
+        #da-auth-screen .da-community-member[data-staff="founder"] .da-community-role-chip{animation:mayaFounderGlow 3s ease-in-out infinite}
+        #da-auth-screen .da-community-member[data-staff="vip"] .da-community-role-chip{animation:mayaVipGlow 3.4s ease-in-out infinite}
+      }
+      @keyframes mayaFounderGlow{0%,100%{box-shadow:0 0 4px #bc87ff40}50%{box-shadow:0 0 15px #bc87ff99}}
+      @keyframes mayaVipGlow{0%,100%{box-shadow:0 0 4px #ffd17b40}50%{box-shadow:0 0 14px #ffd17b99}}
+      #da-auth-screen .da-community-member[data-staff] .da-profile-avatar{border-color:#c2a0ffb0;box-shadow:0 0 12px #b184ff55}
+      #da-auth-screen .da-community-member[data-staff] .da-community-badges span{border-color:#b28aff70}
+      @media(max-width:600px){#da-auth-screen:has(.da-admin-card){padding:10px}#da-auth-screen .da-admin-card{max-height:calc(100dvh - 20px);padding:14px;border-radius:24px}#da-auth-screen .da-admin-heading{gap:8px}#da-auth-screen .da-admin-emblem{width:38px;height:38px}#da-auth-screen .da-admin-actions{flex-wrap:wrap;gap:6px}#da-auth-screen .da-admin-actions button{flex:1;min-height:40px}}
+      .da-level-tag{display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent,#9670ed) 20%,var(--paper,#252347));border:1px solid color-mix(in srgb,var(--accent,#9670ed) 55%,transparent);color:var(--ink,#fff);font-size:10px;font-weight:800;line-height:1;padding:5px 6px;border-radius:8px;flex:none}
+      #da-auth-screen .da-profile-v2{padding:18px;width:min(420px,100%);overflow:auto;max-height:calc(100dvh - 30px)}
+      #da-auth-screen .da-profile-v2 .da-profile-top{margin:0;justify-content:space-between;align-items:center}#da-auth-screen .da-profile-v2 #da-close{width:35px;height:35px;padding:0;border-radius:50%}
+      #da-auth-screen .da-profile-v2 .da-profile-head{margin:17px 0;gap:12px}#da-auth-screen .da-profile-v2 .da-profile-head .da-profile-avatar{width:58px;height:58px}#da-auth-screen .da-profile-v2 .da-profile-head h2{font-size:21px}#da-auth-screen .da-profile-v2 .da-profile-head .da-level-tag{margin-top:6px}
+      #da-auth-screen .da-profile-v2 .da-profile-level{position:relative;padding:13px}#da-auth-screen .da-profile-v2 .da-profile-level h2{font-size:23px}
+      #da-auth-screen .da-profile-v2 #da-profile-placement{display:flex;justify-content:space-between;width:100%;margin-top:10px;padding:8px 10px;font-size:12px}
+      #da-auth-screen .da-profile-v2 .da-profile-stat{padding:9px 4px}#da-auth-screen .da-profile-v2 .da-profile-stat b{font-size:19px}
+      #da-auth-screen .da-profile-v2 .da-profile-menu{display:grid;gap:0;border:1px solid var(--line,#ffffff33);border-radius:16px;overflow:hidden;margin:12px 0}
+      #da-auth-screen .da-profile-v2 .da-profile-menu button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:12px 10px;background:transparent;box-shadow:none;border:0;border-radius:0;font-size:13px;font-weight:600}
+      #da-auth-screen .da-profile-v2 .da-profile-menu button+button{border-top:1px solid var(--line,#fff3)}#da-auth-screen .da-profile-v2 .da-profile-menu button span:last-child{margin-left:auto;color:var(--muted,#bdb4d2);font-size:20px}
+      .da-profile-icon{width:25px;height:25px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent,#9670ed) 15%,transparent);border-radius:8px;color:var(--accent,#b59aff);font-size:16px}
+      #da-auth-screen .da-profile-v2 #da-logout{color:#e66b8a}#da-auth-screen .da-profile-v2 #da-profile-bio{font-size:13px;margin:10px 0}#da-auth-screen .da-profile-v2 .da-profile-bottom{margin-bottom:0}
+      @media(max-width:600px){.study-header #da-account-action:has(.da-level-tag){max-width:120px}.study-header #da-account-action:has(.da-level-tag) .da-profile-label{max-width:32px}}
+      .da-profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.da-profile-card form{display:grid;gap:10px}.da-profile-card [hidden]{display:none!important}
+
+      #da-auth-screen .da-profile-aurora{width:min(850px,100%)!important;padding:24px!important;border-radius:30px!important;background:radial-gradient(ellipse at 8% 0%,#8b70e326,transparent 45%),linear-gradient(150deg,var(--paper,#19182c),var(--bg,#101122))!important;box-shadow:0 28px 90px #0007!important}
+      #da-auth-screen .da-profile-aurora .da-profile-top{position:sticky;top:0;z-index:2;padding:0 0 16px;border-bottom:1px solid var(--line,#ffffff22);background:var(--paper,#19182c);border-radius:12px}
+      .da-profile-aurora .da-profile-top strong{font-size:23px;letter-spacing:-.04em}
+      .da-profile-aurora .da-profile-kicker{display:block;font-size:9px;letter-spacing:.14em;margin-top:4px;font-weight:600}
+      #da-auth-screen .da-profile-aurora #da-profile-main:not([hidden]){display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:20px;align-items:start;padding-top:18px}
+      .da-profile-aurora .da-profile-summary,.da-profile-aurora .da-profile-settings{min-width:0}
+      #da-auth-screen .da-profile-aurora .da-profile-head{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:0 0 14px;padding:26px 12px 18px;border-radius:24px;border:1px solid #a48cf43b;background:radial-gradient(ellipse at 50% 0%,#9676f02c,transparent 80%),#a28bff08}
+      #da-auth-screen .da-profile-aurora .da-profile-head .da-profile-avatar{width:88px;height:88px;font-size:30px;border:2px solid #b6a1ff99;box-shadow:0 0 0 6px #a68cff14,0 0 30px #9878ff30}
+      #da-auth-screen .da-profile-aurora .da-profile-head h2{font-size:clamp(20px,3vw,26px);letter-spacing:-.04em;margin:0}
+      #da-auth-screen .da-profile-aurora #da-profile-edit{display:block;margin:10px auto 0;padding:8px 15px;border-radius:999px;font-size:12px;background:#9d86ee14;border:1px solid #ad97f443}
+      #da-auth-screen .da-profile-aurora .da-profile-level{border-radius:20px;padding:17px;background:linear-gradient(135deg,#a990ff15,#54cce509);box-shadow:none}
+      #da-auth-screen .da-profile-aurora .da-profile-stat{padding:14px 5px;border-radius:17px;box-shadow:none;background:#a990ff09}
+      #da-auth-screen .da-profile-aurora .da-profile-stat b{font-size:23px;letter-spacing:-.035em}
+      #da-auth-screen .da-profile-aurora .c1-profile-group{margin:3px 0 9px;font-size:12px;letter-spacing:.07em;color:var(--muted,#c2b9dc);font-weight:650}
+      #da-auth-screen .da-profile-aurora .da-profile-menu{margin:0 0 18px;border-radius:20px;background:#a990ff07;border:1px solid var(--line,#ffffff22)}
+      #da-auth-screen .da-profile-aurora .da-profile-menu button{min-height:54px;padding:10px 13px;gap:12px;font-size:13px;transition:background .15s}
+      #da-auth-screen .da-profile-aurora .da-profile-menu button:hover{background:#a990ff14}
+      #da-auth-screen .da-profile-aurora .da-profile-icon{width:34px;height:34px;flex:none;border-radius:11px;background:#a990ff15;color:#b19bf5}
+      .da-profile-aurora .da-profile-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+      #da-auth-screen .da-profile-aurora #da-profile-bottom{margin:8px 0 0}
+      #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-top:18px}
+      #da-auth-screen .da-profile-aurora #da-profile-form :is(h2,p,button[type=submit],#da-profile-back){grid-column:1/-1}
+      #da-auth-screen .da-profile-aurora #da-profile-form label{display:grid;gap:7px;font-size:13px;align-content:start}
+      #da-auth-screen .da-profile-aurora #da-profile-form :is(input,textarea,select){border-radius:13px;padding:12px}
+      #da-auth-screen .da-profile-aurora #da-profile-form button[type=submit]{min-height:46px;border-radius:15px;background:linear-gradient(110deg,#725bc5,#486cae);color:white}
+      @media(max-width:640px){#da-auth-screen .da-profile-aurora{width:min(440px,100%)!important;padding:16px!important;border-radius:25px!important;max-height:calc(100dvh - 24px)}#da-auth-screen .da-profile-aurora #da-profile-main:not([hidden]),#da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){grid-template-columns:minmax(0,1fr);gap:13px}#da-auth-screen .da-profile-aurora .da-profile-head{padding:19px 10px 15px}#da-auth-screen .da-profile-aurora .da-profile-head .da-profile-avatar{width:76px;height:76px}}
+
+      #da-auth-screen .da-profile-aurora .da-profile-level{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:4px;align-items:center}
+      #da-auth-screen .da-profile-aurora .da-profile-level>small{grid-column:1;min-width:0;overflow-wrap:anywhere}
+      #da-auth-screen .da-profile-aurora .da-profile-level>h2{grid-column:1;grid-row:2;min-width:0;overflow-wrap:anywhere;font-size:clamp(16px,4vw,22px);line-height:1.2}
+      #da-auth-screen .da-profile-aurora .c1-profile-level-tag{position:static!important;grid-column:2;grid-row:1/span 3;align-self:center;padding:8px 10px;font-size:23px;margin:0;min-width:0}
+      #da-auth-screen .da-profile-aurora #da-profile-placement{grid-column:1/-1;min-width:0}
+      #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){display:flex;flex-direction:column;gap:0;max-width:570px;margin:auto;padding:20px 0 8px}
+      #da-auth-screen .da-profile-aurora #da-profile-back{align-self:flex-start;background:transparent;border:0;box-shadow:none;padding:8px 0;color:var(--muted)}
+      #da-auth-screen .da-profile-aurora #da-profile-form h2{font-size:25px;letter-spacing:-.04em;margin:12px 0 20px}
+      .da-edit-photo{display:flex;align-items:center;gap:16px;padding:18px;border:1px solid var(--line);border-radius:22px;background:#a990ff0b;margin-bottom:14px}
+      .da-edit-photo .da-profile-avatar{width:74px;height:74px;font-size:26px}
+      .da-edit-photo>div{min-width:0;display:grid;gap:6px}
+      .da-edit-photo strong{overflow-wrap:anywhere}
+      #da-auth-screen .da-profile-aurora #da-profile-form .da-edit-photo-link{display:block;color:#a9a2ff;cursor:pointer;font-weight:650}
+      .da-edit-file{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;opacity:0;overflow:hidden}
+      #da-auth-screen .da-profile-aurora #da-profile-remove{background:transparent;border:0;box-shadow:none;color:#e58aa4;padding:0;text-align:left;font-size:12px}
+      #da-auth-screen .da-profile-aurora #da-profile-form>label{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:6px}
+      #da-auth-screen .da-profile-aurora #da-profile-form>label :is(input,textarea,select){background:transparent;border:0;padding:5px 0;border-radius:0;font-size:15px}
+      #da-auth-screen .da-profile-aurora #da-profile-form>label select option{background:var(--paper);color:var(--ink)}
+      #da-auth-screen .da-profile-aurora #da-profile-form>p{font-size:12px;line-height:1.5;margin:16px 0}
+      body #da-auth-screen .da-admin-aurora{width:min(1050px,100%)!important;border-radius:28px!important;padding:clamp(16px,3vw,30px)!important;background:radial-gradient(ellipse at 10% 0%,#9676f01b,transparent 48%),var(--paper)!important}
+      body #da-auth-screen .da-admin-aurora .da-admin-tabs{display:flex;gap:8px;padding:6px;background:#a990ff0a;border:1px solid var(--line);border-radius:16px;margin:18px 0;overflow:auto}
+      body #da-auth-screen .da-admin-aurora .da-admin-tabs button{flex:1;min-width:max-content;border-radius:11px!important;padding:10px 14px!important}
+      body #da-auth-screen .da-admin-aurora .da-admin-tabs button[aria-pressed="true"]{background:#9276e82c!important;color:var(--ink)!important}
+      body #da-auth-screen .da-admin-aurora .da-admin-stat-grid>div{padding:20px 12px!important;border:1px solid var(--line)!important;border-radius:19px!important;background:#a990ff0b!important}
+      body #da-auth-screen .da-admin-aurora .da-admin-user{padding:0 12px!important;margin:8px 0;border:1px solid var(--line)!important;border-radius:16px!important;background:#a990ff08!important}
+      body #da-auth-screen .da-admin-aurora .da-admin-person{padding:13px 2px!important}
+      .da-admin-aurora .da-admin-email{font-size:12px;opacity:.8;overflow-wrap:anywhere}
+      .da-admin-aurora .da-admin-person-role{padding:6px 9px;border-radius:999px;background:#a990ff17;color:var(--ink)}
+      .da-admin-aurora .da-admin-detail-head{align-items:flex-start;padding:20px 16px;border:1px solid var(--line);border-radius:20px;background:#a990ff09}
+      .da-admin-aurora .da-admin-user-info{flex:1;min-width:0}
+      .da-admin-identity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 0}
+      .da-admin-identity>div{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px}
+      .da-admin-identity dt{font-size:11px;color:var(--muted);margin-bottom:5px}
+      .da-admin-identity dd{margin:0;overflow-wrap:anywhere;font-size:13px;color:var(--ink)}
+      body #da-auth-screen .da-admin-aurora .da-admin-detail-section{padding:18px 0}
+      body #da-auth-screen .da-admin-aurora .da-admin-actions{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}
+      @media(max-width:600px){.da-admin-identity{grid-template-columns:minmax(0,1fr)}.da-admin-aurora .da-admin-detail-head{flex-direction:column}.da-admin-aurora .da-admin-user-info{width:100%}body #da-auth-screen .da-admin-aurora .da-admin-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* Aurora administration: final scoped overrides, loaded after legacy styles. */
+html body #da-auth-screen .da-admin-studio.da-admin-aurora{box-sizing:border-box!important;padding:22px!important;background:var(--bg,#13121f)!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-tabs{position:sticky;top:0;display:flex!important;gap:5px!important;padding:5px!important;border:1px solid var(--line)!important;border-radius:15px!important;background:var(--paper,#201d30)!important;margin:0 0 18px!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-tabs button{border:0!important;border-radius:10px!important;padding:10px 8px!important;font-size:13px!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-tabs button[aria-pressed=true]{background:#a38bf32a!important;color:var(--ink)!important;border:0!important}
+html body #da-auth-screen .da-admin-aurora #da-admin-detail-content{display:grid;gap:14px;margin-top:14px;min-width:0}
+html body #da-auth-screen .da-admin-aurora .da-admin-detail-head{margin:0!important;padding:16px!important;display:flex;flex-direction:row;gap:12px;border-radius:20px!important;border:1px solid var(--line)!important;background:#a990ff09!important;box-shadow:none!important;min-width:0}
+html body #da-auth-screen .da-admin-aurora .da-admin-user-info{min-width:0;flex:1;width:auto!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-user-info>strong{font-size:14px;overflow-wrap:anywhere}
+html body #da-auth-screen .da-admin-aurora .da-admin-person-avatar{width:44px;height:44px;border-radius:15px;background:#9b83f326;color:var(--ink)}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:10px 0 0}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity>div{padding:7px 0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity dt{font-size:10px;margin-bottom:3px}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity dd{font-size:12px;overflow-wrap:anywhere}
+html body #da-auth-screen .da-admin-aurora .da-admin-detail-section{min-width:0;margin:0!important;padding:16px!important;border:1px solid var(--line)!important;border-radius:20px!important;background:#a990ff08!important;box-shadow:none!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-detail-section h2{font-size:16px!important;margin:0 0 14px!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-user-extra{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+.da-admin-mini-stat{display:grid;gap:6px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:13px;background:#a990ff09}
+.da-admin-mini-stat small{font-size:11px}.da-admin-mini-stat strong{font-size:15px;font-weight:650;overflow-wrap:anywhere;letter-spacing:-.025em}
+html body #da-auth-screen .da-admin-aurora .da-admin-actions{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px!important;max-width:none!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-actions :is(button,select){min-height:43px;border-radius:12px!important;padding:10px 12px!important;font-size:13px!important;text-align:left}
+html body #da-auth-screen .da-admin-aurora #da-admin-detail-back{font-size:12px;padding:8px 12px;border-radius:10px!important}
+html body #da-auth-screen .da-profile-aurora .c1-profile-level-tag{position:static!important;align-self:center!important;justify-self:end!important;display:inline-flex!important;align-items:center;justify-content:center;font-size:12px!important;font-weight:650!important;line-height:1.2!important;padding:5px 8px!important;border-radius:8px!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;box-shadow:none!important}
+html body #da-auth-screen .da-profile-aurora .da-profile-level>h2{font-size:18px!important;line-height:1.25!important}
+@media(min-width:850px){
+html body #da-auth-screen .da-admin-studio.da-admin-aurora{width:min(1200px,96vw)!important;height:auto!important;max-height:94dvh!important;border:1px solid var(--line)!important;border-radius:24px!important;padding:28px!important}
+html body #da-auth-screen .da-admin-aurora #da-admin-detail-content{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:16px}
+html body #da-auth-screen .da-admin-aurora .da-admin-detail-head{grid-row:span 2}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body #da-auth-screen .da-admin-aurora .da-admin-identity>div{padding:10px;border:1px solid var(--line);border-radius:10px}
+html body #da-auth-screen .da-admin-aurora .da-admin-toolbar{grid-template-columns:minmax(0,1fr) auto auto!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-toolbar select{grid-column:auto!important}
+html body #da-auth-screen .da-admin-aurora .da-admin-person-name{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr);align-items:center;gap:12px}
+html body #da-auth-screen .da-admin-aurora .da-admin-person-name small{margin:0}
+}
+@media(max-width:600px){html body #da-auth-screen .da-admin-studio.da-admin-aurora{padding:16px!important;height:100dvh!important;border-radius:0!important}html body #da-auth-screen .da-admin-aurora .da-admin-heading h1{font-size:25px!important}html body #da-auth-screen .da-admin-aurora .da-admin-detail-section{padding:13px!important}.da-admin-mini-stat strong{font-size:14px}}
+      .da-award-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-size:12px;color:var(--muted)}
+      .da-award-chip,.da-community-badges .da-custom-award{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;border:1px solid #a990ff60;background:#a990ff16;color:var(--ink);overflow-wrap:anywhere}
+      #da-auth-screen .da-award-chip button{padding:0 6px;border-radius:50%;font-size:15px}
+      #da-auth-screen .da-award-form{display:grid;grid-template-columns:75px minmax(0,1fr);gap:8px;align-items:end}
+      #da-auth-screen .da-award-form label{min-width:0;display:grid;gap:5px;font-size:12px}
+      #da-auth-screen .da-award-form input,#da-auth-screen .da-award-form select{width:100%;min-width:0;box-sizing:border-box;padding:10px}
+      #da-auth-screen .da-award-form button{grid-column:1/-1;min-height:40px}
+
+/* Level card: reserve the full line for the heading, even in narrow desktop columns. */
+html body #da-auth-screen .da-profile-aurora .da-profile-level{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto auto auto!important;gap:7px 6px!important;padding:14px!important;min-width:0!important}
+html body #da-auth-screen .da-profile-aurora .da-profile-level>small:first-child{grid-column:1!important;grid-row:1!important;align-self:center;white-space:normal!important;overflow-wrap:normal!important;font-size:11px!important}
+html body #da-auth-screen .da-profile-aurora .c1-profile-level-tag{grid-column:2!important;grid-row:1!important;align-self:center!important;justify-self:end!important;font-size:11px!important;padding:4px 7px!important}
+html body #da-auth-screen .da-profile-aurora .da-profile-level>h2{grid-column:1/-1!important;grid-row:2!important;width:100%!important;min-width:0!important;margin:0!important;font-size:clamp(15px,2vw,18px)!important;line-height:1.25!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important}
+html body #da-auth-screen .da-profile-aurora .da-profile-level>small:not(:first-child){grid-column:1/-1!important;grid-row:3!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;font-size:11px!important;line-height:1.4!important}
+html body #da-auth-screen .da-profile-aurora #da-profile-placement{grid-column:1/-1!important;grid-row:4!important;margin-top:3px!important;min-height:34px!important;padding:8px!important;font-size:11px!important;gap:6px;white-space:normal!important;text-align:left!important}
+
+html body #da-auth-screen .da-profile-aurora .da-photo-studio{display:flex!important;flex-direction:column!important;align-items:center!important;gap:9px!important;text-align:center;padding:25px 16px!important;border-radius:24px!important;background:radial-gradient(ellipse at 50% 0%,#ac91ff24,transparent 75%),#a990ff08!important}
+html body #da-auth-screen .da-profile-aurora .da-photo-studio .da-photo-portrait{display:block!important;position:relative;margin:0 0 7px}
+html body #da-auth-screen .da-profile-aurora .da-photo-studio .da-profile-avatar{width:104px!important;height:104px!important;border:3px solid #bca9ff80;box-shadow:0 0 0 6px #bca9ff12}
+html body #da-auth-screen .da-profile-aurora #da-photo-open{position:absolute;right:-4px;bottom:0;display:grid;place-items:center;width:34px;height:34px;padding:0!important;border-radius:50%!important;background:#7961cc!important;color:white!important;border:2px solid var(--paper)!important}
+#da-photo-open svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
+html body #da-auth-screen .da-profile-aurora .da-photo-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px!important;width:100%;margin-top:8px}
+html body #da-auth-screen .da-profile-aurora .da-photo-actions button{font-size:12px!important;min-height:42px;border-radius:13px!important;padding:7px!important}
+html body #da-auth-screen .da-profile-aurora #da-avatar-grid:not([hidden]){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:300px;padding:8px}
+html body #da-auth-screen .da-profile-aurora #da-avatar-grid button{padding:5px!important;border-radius:18px!important;aspect-ratio:1;min-width:0}
+#da-avatar-grid img{display:block;width:100%;border-radius:50%}
+html body #da-auth-screen .da-profile-aurora #da-avatar-grid button[aria-pressed=true]{outline:2px solid #b49cff}
+html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit]{position:sticky;bottom:0;z-index:1;width:100%;box-shadow:0 -8px 22px #0003!important}
+@media(min-width:850px){html body #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 24px;max-width:740px}html body #da-auth-screen .da-profile-aurora .da-photo-studio{grid-column:1;grid-row:3/span 5;align-self:start}html body #da-auth-screen .da-profile-aurora #da-profile-form>label{grid-column:2}html body #da-auth-screen .da-profile-aurora #da-profile-form>p{grid-column:1/-1}}
+
+html body #da-auth-screen .da-admin-person-avatar{overflow:hidden;border-radius:50%!important;flex-shrink:0}
+html body #da-auth-screen .da-admin-person-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+html body #da-auth-screen .da-community-member>div{flex:1;min-width:0;overflow:visible!important}html body #da-auth-screen .da-community-badges .da-custom-award{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:static!important;color:var(--ink,#eee5ff)!important;background:#9670db22!important;border:1px solid #b58aff88!important;max-height:none!important}html body #da-auth-screen .da-community-special-title{font-size:11px!important;color:var(--muted,#bba9d9);margin-top:8px!important}
+html body #da-auth-screen .da-community-badges{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:6px!important;max-height:none!important}
+html body #da-auth-screen .da-community-badges span{display:inline-flex!important;align-items:center;white-space:normal;overflow-wrap:anywhere;max-width:100%;font-size:11px!important}
+html body #da-auth-screen .da-profile-aurora .da-edit-fields{display:flex;flex-direction:column;gap:15px;min-width:0;padding:18px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--paper) 86%,transparent)}
+.da-edit-fields header,.da-edit-private{display:grid;gap:5px}.da-edit-fields header strong{font-size:18px;letter-spacing:-.03em}.da-edit-fields header small,.da-edit-private small{font-size:12px;color:var(--muted)}
+html body #da-auth-screen .da-profile-aurora .da-edit-fields label{display:grid!important;gap:7px;padding:0!important;margin:0!important;border:0!important;min-width:0}
+.da-edit-fields label>span{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:650;color:var(--ink)}.da-edit-fields label>span small{font-size:10px;color:var(--muted);font-weight:400}
+html body #da-auth-screen .da-profile-aurora .da-edit-fields :is(input,textarea,select){display:block!important;width:100%!important;min-width:0;box-sizing:border-box;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--bg)!important;color:var(--ink)!important;padding:12px!important;min-height:44px;font-size:16px!important;box-shadow:none!important}
+html body #da-auth-screen .da-profile-aurora .da-edit-fields :is(input,textarea,select):focus{outline:2px solid #ab8cf3;outline-offset:1px}
+.da-edit-fields textarea{resize:vertical;min-height:90px}.da-edit-private{padding-top:13px;border-top:1px solid var(--line);font-weight:650;font-size:13px}
+@media(min-width:850px){html body #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)!important;align-items:start;gap:16px!important;max-width:820px!important}html body #da-auth-screen .da-profile-aurora .da-photo-studio{grid-column:1!important;grid-row:auto!important}html body #da-auth-screen .da-profile-aurora .da-edit-fields{grid-column:2!important;grid-row:auto!important}html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit]{grid-column:1/-1!important}}
+@media(max-width:849px){html body #da-auth-screen .da-profile-aurora .da-edit-fields{padding:15px!important;margin-top:12px}}
+
+html body #da-auth-screen .da-profile-aurora #da-profile-bottom:not([hidden]){display:grid!important;gap:8px!important;padding:0!important;margin:16px 0 0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+html body #da-auth-screen .da-profile-aurora #da-profile-bottom>button{display:grid!important;grid-template-columns:40px minmax(0,1fr) 14px!important;align-items:center!important;gap:12px!important;text-align:left!important;width:100%!important;min-height:64px!important;padding:12px!important;box-sizing:border-box;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--paper)!important;box-shadow:none!important}
+html body #da-auth-screen .da-profile-aurora #da-profile-bottom .da-profile-icon{width:40px!important;height:40px!important;margin:0!important;border-radius:13px!important;display:grid!important;place-items:center;background:#a990ff17!important;color:#bca7ff!important}
+html body #da-auth-screen .da-profile-aurora #da-profile-bottom .da-profile-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7}
+html body #da-auth-screen .da-profile-aurora #da-profile-bottom .da-bottom-copy{display:grid!important;gap:4px;min-width:0;margin:0!important;color:var(--ink)!important;text-align:left}
+.da-bottom-copy strong{font-size:13px;font-weight:650}.da-bottom-copy small{font-size:11px;font-weight:400;color:var(--muted);line-height:1.4}
+html body #da-auth-screen .da-profile-aurora #da-profile-bottom .da-bottom-chevron{font-size:20px;color:var(--muted);margin:0!important;justify-self:end}
+html body #da-auth-screen .da-profile-aurora #da-logout .da-bottom-copy strong{color:#e9879c!important}
+html body #da-auth-screen .da-profile-aurora #da-logout .da-profile-icon{background:#e9879c17!important;color:#e9879c!important}
+html body #da-auth-screen .da-profile-aurora #da-profile-bottom>button:hover{border-color:#a990ff80!important}

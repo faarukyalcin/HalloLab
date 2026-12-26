@@ -1,6 +1,15 @@
 /* Maya account UI and local-first, account-scoped cloud state. */
 (() => {
   'use strict';
+  // Activate a preloaded, scoped view stylesheet only when its view is opened.
+  // Preserve the original runtime insertion order, including replayed onboarding.
+  function enableAccountSkin(id) {
+    const link=document.getElementById(id);
+    if(link&&link.media!=='all'){
+      document.head.append(link);
+      link.media='all';
+    }
+  }
   const avatarThemes=[['#6655ce','#c395ff'],['#176b92','#70dbe8'],['#b14c83','#ffb4b9'],['#2d856f','#94e0b5'],['#b76b36','#ffd18c'],['#414c9b','#9fb9ff']];
   function mayaAvatar(seed,choice){
     const hash=Array.from(String(seed||'maya')).reduce((h,c)=>(Math.imul(h,31)+c.charCodeAt(0))>>>0,0);
@@ -46,6 +55,13 @@
   const syncKeys = key => /^deutschai-|^felkan_/.test(key);
   const pending = new Map();
   const timers = new Map();
+  const inFlight = new Set();
+  const outboxKey = () => prefix()+'__maya_outbox_v1';
+  function dirtyKeys(){try{const keys=JSON.parse(get(outboxKey())||'[]');return new Set(Array.isArray(keys)?keys.filter(k=>typeof k==='string'&&syncKeys(k)):[])}catch{return new Set()}}
+  function markDirty(key,dirty){const keys=dirtyKeys();dirty?keys.add(key):keys.delete(key);try{keys.size?put(outboxKey(),JSON.stringify([...keys])):del(outboxKey())}catch(error){console.warn('Maya outbox:',error?.name)}}
+  function queueSave(key,delay=850){clearTimeout(timers.get(key));timers.set(key,setTimeout(()=>{timers.delete(key);void savePending(key)},delay));}
+  function resumePending(){if(!auth||!origin)return;for(const key of dirtyKeys()){const raw=get(prefix()+key);if(typeof raw==='string'){pending.set(key,{raw,owner:auth.user.id,attempt:0});queueSave(key)}}}
+  window.addEventListener('online',resumePending);
   const safe = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function request(path, options = {}) {
     if (!origin) throw Error('Backend kurulumu henüz tamamlanmadı');
@@ -66,12 +82,19 @@
   }
   async function savePending(key) {
     if (!auth || !origin || !pending.has(key)) return;
-    const raw = pending.get(key);
-    pending.delete(key);
+    const entry=pending.get(key);
+    if(entry.owner!==auth.user.id||inFlight.has(key))return;
+    if(navigator.onLine===false)return;
+    inFlight.add(key);
     try {
-      await request('/state', {method:'PUT',body:JSON.stringify({bucket:bucket(key),data:{raw}})});
-    } catch (error) {
-      console.warn('Maya bulut kayıt hatası:',key,error);
+      await request('/state',{method:'PUT',body:JSON.stringify({bucket:bucket(key),data:{raw:entry.raw}})});
+      if(auth?.user?.id===entry.owner&&pending.get(key)===entry){pending.delete(key);markDirty(key,false)}
+    } catch(error) {
+      if(auth?.user?.id===entry.owner&&pending.get(key)===entry&&(!error.status||error.status===429||error.status>=500)&&entry.attempt<5){entry.attempt++;queueSave(key,Math.min(30000,1000*2**entry.attempt))}
+      console.warn('Maya bulut kayıt hatası:',key,error?.status||error?.name);
+    } finally {
+      inFlight.delete(key);
+      if(auth?.user?.id===entry.owner&&pending.has(key)&&pending.get(key)!==entry&&!timers.has(key))queueSave(key);
     }
   }
   const store = {
@@ -80,9 +103,9 @@
       const k=String(key),v=String(value);
       put(origin ? prefix()+k : k,v);
       if (origin && auth && syncKeys(k)) {
-        pending.set(k,v);
-        clearTimeout(timers.get(k));
-        timers.set(k,setTimeout(() => savePending(k),850));
+        markDirty(k,true);
+        pending.set(k,{raw:v,owner:auth.user.id,attempt:0});
+        queueSave(k);
       }
     },
     removeItem(key) { del(origin ? prefix()+key : String(key)); },
@@ -101,7 +124,9 @@
       return [bucket(key),key];
     }));
     let changed=false;
+    const dirtyBuckets=new Set([...dirtyKeys()].map(bucket));
     for (const [id,entry] of Object.entries(data.buckets || {})) {
+      if(dirtyBuckets.has(id))continue;
       const key=match.get(id)||id;
       const value=entry?.data?.raw;
       if (typeof value === 'string' && get(prefix()+key)!==value) {
@@ -111,225 +136,29 @@
     }
     return changed;
   }
-  const style=document.createElement('style');
-  style.textContent = [
-    'body #da-felcan-float{display:grid!important;place-items:center;left:auto;right:max(14px,env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);width:50px;height:50px;padding:0;border-radius:18px;animation:none}',
-    '#da-felcan-float .da-felcan-text{display:none}',
-    'body #da-felcan-float[data-voice="speaking"]{border-color:#e4c4ff;box-shadow:0 0 20px #ac79ee90}',
-    '.da-admin-action-dialog{max-width:calc(100vw - 32px);border:1px solid #aa94ed70;border-radius:26px;padding:28px;background:linear-gradient(150deg,#292346,#15182e);color:#f8f5ff;box-shadow:0 26px 80px #080917a8;font:15px/1.5 system-ui}',
-    '.da-admin-action-dialog::backdrop{background:#070a1bb0;backdrop-filter:blur(5px)}',
-    '.da-admin-action-dialog button{border:1px solid #c6abff65;background:#654bd0;color:white;border-radius:12px;padding:10px 15px;font:700 14px system-ui;cursor:pointer}',
-    '.da-admin-action-dialog button:disabled{opacity:.65;cursor:wait}',
-    '#da-auth-screen .da-admin-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}',
-    '#da-auth-screen .da-admin-toolbar label{grid-column:1/-1;margin:0}',
-    '#da-auth-screen .da-admin-toolbar input,.da-admin-action-dialog input{min-width:0;width:100%;padding:10px;border:1px solid #a891db7a;border-radius:10px;background:#101327;color:#fff;font:inherit}',
-    '#da-auth-screen .da-admin-user{align-items:flex-start;background:#222644;border-color:#b3a0ef3f}',
-    '#da-auth-screen .da-admin-user[hidden]{display:none}',
-    '#da-auth-screen .da-admin-actions,.da-admin-action-dialog .da-admin-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}',
-    '#da-auth-screen .da-admin-actions{justify-content:flex-end}',
-    '#da-auth-screen .da-admin-actions button{padding:8px 10px;white-space:nowrap}',
-    '#da-auth-screen .da-admin-danger,.da-admin-action-dialog .da-admin-danger{background:#78374b;color:#fff1f5;border-color:#ff9fb16e}',
-    '.da-admin-action-dialog{width:min(440px,calc(100vw - 32px))}',
-    '.da-admin-action-dialog h2{margin:0;font-size:21px}',
-    '.da-admin-action-dialog label{display:grid;gap:6px}',
-    '.da-admin-action-dialog [role="alert"]{color:#ffa8b7}',
-    '@media(max-width:999px){body #da-felcan-float{display:none!important}}',
-    '@media(max-width:650px){#da-auth-screen .da-admin-user{flex-direction:column}#da-auth-screen .da-admin-actions{justify-content:flex-start}}',
-    '#da-auth-screen{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 15% 10%,#4e3895,#130d2c 56%,#080b19);color:#f4f1ff;font:15px system-ui}',
-    '#da-auth-screen[hidden]{display:none}',
-    '#da-auth-screen .da-card{width:min(420px,100%);max-height:95dvh;overflow:auto;padding:26px;border:1px solid #af9cef65;border-radius:25px;background:#251d4cdd;box-shadow:0 20px 65px #0008;backdrop-filter:blur(23px)}',
-    '#da-auth-screen h1{margin:0 0 8px;font-size:26px}',
-    '#da-auth-screen p{color:#c9c1e4;line-height:1.5}',
-    '#da-auth-screen label{display:grid;gap:5px;margin:10px 0;font-size:13px;color:#dcd5ff}',
-    '#da-auth-screen input{width:100%;padding:12px;border:1px solid #7866bf;border-radius:12px;background:#151132;color:#fff;font:16px system-ui}',
-    '#da-auth-screen button,.da-account-button{cursor:pointer;border:1px solid #a893f1;border-radius:13px;padding:10px 13px;background:linear-gradient(135deg,#8d66e6,#5939b6);color:white;font-weight:750}',
-    '#da-auth-screen .da-tabs{display:flex;gap:8px;margin:15px 0}.da-tabs button{flex:1}',
-    '#da-auth-screen .da-error{color:#ffb2c3;min-height:21px}',
-    '#da-auth-screen{background:radial-gradient(ellipse 60% 75% at 14% 10%,#6745b071,transparent 70%),radial-gradient(ellipse 55% 75% at 87% 80%,#4b429a60,transparent 70%),linear-gradient(140deg,#0a0e22,#12112f 63%,#090c21);overflow-y:auto;align-items:center}',
-    '#da-auth-screen .da-login-shell{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(335px,.82fr);width:min(1110px,100%);min-height:min(680px,calc(100dvh - 48px));border:1px solid #c6a7ff44;border-radius:32px;overflow:hidden;background:linear-gradient(110deg,#292653aa,#13172dd9);box-shadow:0 35px 100px #040617b0;backdrop-filter:blur(30px)}',
-    '#da-auth-screen .da-login-hero{position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:33px clamp(22px,4vw,54px);background:radial-gradient(circle at 74% 45%,#b88bff37,transparent 42%),linear-gradient(140deg,#342b6b98,#25254d66 58%,#11193488);border-right:1px solid #e2cbff25}',
-    '#da-auth-screen .da-login-hero::after{content:"";position:absolute;width:500px;height:250px;right:-200px;top:-170px;transform:rotate(-19deg);border-radius:50%;border:1px solid #ceb0ff65;background:linear-gradient(160deg,#c899ff32,transparent);box-shadow:inset 0 -20px 55px #bd8bff1d;pointer-events:none}',
-    '#da-auth-screen .da-login-brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:800;position:relative;z-index:1}',
-    '#da-auth-screen .da-brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:linear-gradient(150deg,#a98af7,#6149a8);border:1px solid #dec8ff99;box-shadow:0 7px 22px #673fb777}',
-    '#da-auth-screen .da-brand-pill{margin-left:auto;font-size:9px;letter-spacing:.09em;color:#ded0ff;border:1px solid #c5afff44;border-radius:99px;padding:7px 10px}',
-    '#da-auth-screen .da-hero-content{position:relative;z-index:1;padding:27px 0}',
-    '#da-auth-screen .da-login-kicker,#da-auth-screen .da-form-kicker{color:#ba9cf9;font-size:11px;font-weight:800;letter-spacing:.19em}',
-    '#da-auth-screen .da-login-hero h1{font-size:clamp(34px,4.1vw,60px);line-height:1.09;letter-spacing:-.045em;max-width:560px;margin:19px 0 15px}',
-    '#da-auth-screen .da-login-hero h1 em{font-style:normal;color:#cfb3ff}',
-    '#da-auth-screen .da-login-hero p{font-size:15px;line-height:1.7;max-width:490px;color:#d2cbea}',
-    '#da-auth-screen .da-hero-maya{width:90px;height:90px;filter:drop-shadow(0 12px 22px #835be588);animation:da-felcan-fly 4s ease-in-out infinite}',
-    '#da-auth-screen .da-login-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:17px}',
-    '#da-auth-screen .da-login-stats>div{padding:14px 11px;border:1px solid #d0b7ff36;border-radius:17px;background:#ffffff0b;backdrop-filter:blur(15px)}',
-    '#da-auth-screen .da-login-stats b{display:block;font-size:21px;color:#fff}',
-    '#da-auth-screen .da-login-stats span{display:block;color:#c8bfe0;font-size:10px;line-height:1.5;margin-top:4px}',
-    '#da-auth-screen .da-hero-note{margin:10px 0 0;font-size:12px;color:#beb7db}',
-    '#da-auth-screen .da-login-card{margin:0;width:100%;max-height:none;overflow-y:auto;box-shadow:none;border:0;border-radius:0;background:linear-gradient(150deg,#1c1d3acc,#12142fe6);padding:clamp(24px,4vw,55px);display:flex;flex-direction:column;justify-content:center}',
-    '#da-auth-screen .da-login-card h2{font-size:clamp(25px,3vw,35px);letter-spacing:-.035em;margin:11px 0 5px}',
-    '#da-auth-screen .da-login-card p{font-size:13px;line-height:1.55}',
-    '#da-auth-screen .da-login-card .da-tabs{background:#100e2a;border:1px solid #a992e94f;border-radius:14px;padding:5px;margin:24px 0 14px}',
-    '#da-auth-screen .da-login-card .da-tabs button{background:transparent;border:0;box-shadow:none;color:#afa7d0;font-size:13px}',
-    '#da-auth-screen .da-login-card .da-tabs button[aria-pressed="true"]{color:#fff;background:linear-gradient(135deg,#9774ed,#6044bd);box-shadow:0 5px 17px #6044bd77}',
-    '#da-auth-screen .da-login-card label{margin:9px 0 13px;font-size:12px;font-weight:600}',
-    '#da-auth-screen .da-login-card input{border:1px solid #baa7fa57;border-radius:13px;background:#0e112caa;transition:border-color .2s,box-shadow .2s}',
-    '#da-auth-screen .da-login-card input:focus{outline:0;border-color:#cbb6ff;box-shadow:0 0 0 3px #b28bff33}',
-    '#da-auth-screen .da-name-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
-    '#da-auth-screen .da-login-submit{display:block;width:100%;margin-top:10px;padding:14px 18px;font-size:14px;box-shadow:0 9px 27px #7455d255}',
-    '#da-auth-screen .da-login-secure{margin:20px 0 0!important;text-align:center;font-size:11px!important}',
-    '@media(max-width:780px){#da-auth-screen{padding:10px;align-items:flex-start}#da-auth-screen .da-login-shell{grid-template-columns:1fr;min-height:unset;border-radius:23px}#da-auth-screen .da-login-hero{padding:22px 23px 17px;border-right:0;border-bottom:1px solid #e2cbff25}#da-auth-screen .da-login-hero h1{font-size:33px}#da-auth-screen .da-login-stats{margin:16px 0 0}#da-auth-screen .da-brand-pill{display:none}#da-auth-screen .da-login-card{padding:24px 23px 30px}#da-auth-screen .da-hero-content{padding:20px 0 0}#da-auth-screen .da-login-hero p{font-size:13px}#da-auth-screen .da-login-stats b{font-size:17px}}',
-    '@media(max-width:370px){#da-auth-screen .da-name-row{grid-template-columns:1fr}#da-auth-screen .da-login-stats>div{padding:9px 7px}#da-auth-screen .da-login-stats span{font-size:9px}}',
-    '#da-auth-screen .da-admin-card{width:min(1040px,100%);max-height:calc(100dvh - 32px);padding:clamp(16px,3vw,30px);background:#17192f;border-color:#bcaaff45;overflow:auto}',
-    '#da-auth-screen .da-admin-top{display:flex;justify-content:space-between;align-items:start;gap:12px}',
-    '#da-auth-screen .da-admin-top button{white-space:nowrap}',
-    '#da-auth-screen .da-admin-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:15px 0}',
-    '#da-auth-screen .da-admin-stat-grid>div{border:1px solid #c6b0ff55;border-radius:16px;background:#ffffff0a;padding:15px}',
-    '#da-auth-screen .da-admin-stat-grid b{display:block;font-size:29px;color:#e1c5ff}',
-    '#da-auth-screen .da-admin-stat-grid small{font-size:11px;color:#cbbfe6}',
-    '#da-auth-screen .da-admin-section{margin:16px 0;padding:17px;border:1px solid #cbb5ff44;background:#1b173d8a;border-radius:19px}',
-    '#da-auth-screen .da-admin-section h2{font-size:19px;margin:0 0 7px}',
-    '#da-auth-screen .da-admin-users{display:grid;gap:9px;max-height:45dvh;overflow-y:auto;margin:13px 0}',
-    '#da-auth-screen .da-admin-user{display:flex;align-items:center;justify-content:space-between;gap:11px;padding:12px;border:1px solid #a88aee55;border-radius:13px;background:#342a5970}',
-    '#da-auth-screen .da-admin-user-info{min-width:0;overflow-wrap:anywhere}',
-    '#da-auth-screen .da-admin-user-info strong{display:block;font-size:13px}',
-    '#da-auth-screen .da-admin-user-info small{display:block;color:#b9acd9;margin-top:4px;font-size:11px}',
-    '#da-auth-screen .da-admin-user select{max-width:128px;min-width:103px;border:1px solid #ab90e7;border-radius:10px;background:#211b43;color:#fff;padding:10px;font:12px system-ui}',
-    '#da-auth-screen .da-admin-activity{margin-top:12px;border:1px solid #bfa3fc66;border-radius:15px;padding:12px;background:#16152a88}',
-    '#da-auth-screen .da-admin-activity-summary{font-size:12px;color:#e2d5ff;margin:4px 0 11px}',
-    '#da-auth-screen .da-admin-daygrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}',
-    '#da-auth-screen .da-admin-day{display:flex;flex-direction:column;gap:5px;min-width:0;text-align:center;border:1px solid #bca3f541;border-radius:9px;padding:7px 2px;background:#28234388}',
-    '#da-auth-screen .da-admin-day.visited{background:#674aaf77;border-color:#b49bfa9e}',
-    '#da-auth-screen .da-admin-day b{font-size:10px;color:#fff}',
-    '#da-auth-screen .da-admin-day small{font-size:9px;color:#d1c3ef;line-height:1.3}',
-    '#da-auth-screen .da-admin-user-extra{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}',
-    '#da-auth-screen .da-admin-user-extra span{font-size:10px;border:1px solid #bea5f643;padding:4px 7px;border-radius:8px;color:#e2d3fd}',
-
-    '@media(max-width:600px){#da-auth-screen .da-admin-card{max-height:calc(100dvh - 20px)}#da-auth-screen .da-admin-stat-grid{gap:6px}#da-auth-screen .da-admin-stat-grid>div{padding:9px}#da-auth-screen .da-admin-stat-grid b{font-size:22px}#da-auth-screen .da-admin-user{flex-direction:column;align-items:stretch}#da-auth-screen .da-admin-user select{max-width:none}}',
-    '#da-account-action{position:fixed;top:97px;right:12px;z-index:98;font-size:12px}',
-    '#da-felcan-float{position:fixed;right:22px;bottom:24px;z-index:1200;display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid #d9c6ff77;border-radius:24px;padding:7px 16px 7px 8px;background:linear-gradient(135deg,#6550a9b8,#242148e3);color:#fff;backdrop-filter:blur(26px) saturate(150%);box-shadow:0 16px 45px #160d4570,inset 0 1px #ffffff50;font:700 13px system-ui;animation:da-felcan-fly 5s ease-in-out infinite}',
-    '#da-felcan-float:hover{border-color:#e2ceff;box-shadow:0 18px 48px #6c43b766;animation-play-state:paused}',
-    '#da-felcan-float .da-felcan-sub{display:block;font-size:10px;font-weight:500;color:#ded5fa;margin-top:2px}',
-    '#da-felcan-window{position:fixed;right:20px;bottom:96px;z-index:1201;width:min(415px,calc(100vw - 24px));height:min(610px,calc(100dvh - 116px));min-height:320px;overflow:hidden;border:1px solid #e2cfff60;border-radius:26px;background:linear-gradient(150deg,#282348f5,#11152cf8);backdrop-filter:blur(30px);box-shadow:0 25px 90px #09071dbb,inset 0 1px #fff4;display:flex;flex-direction:column;animation:da-felcan-appear .3s ease both}',
-    '#da-felcan-window[hidden]{display:none}',
-    '#da-felcan-window .da-felcan-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;color:#f8f3ff;border-bottom:1px solid #c9b5fc33;background:#9a80e712}',
-    '#da-felcan-window .da-felcan-head strong{font-size:14px}',
-    '#da-felcan-window .da-felcan-head span{font-size:11px;color:#c5b8e8}',
-    '#da-felcan-window .da-felcan-close{border:1px solid #cfbaff66;border-radius:11px;background:#7661b655;color:#fff;font:600 12px system-ui;padding:9px 11px;cursor:pointer}',
-    '#da-felcan-window iframe{flex:1;width:100%;min-height:0;border:0;background:transparent}',
-    '#da-felcan-window .da-explain{border:1px solid #c5a6ff77;background:#6844b886;color:white;border-radius:11px;padding:8px 9px;cursor:pointer;font:600 11px system-ui}',
-    '#da-felcan-window[hidden]{display:none!important}',
-
-    '#da-felcan-runtime{position:fixed!important;left:-10px!important;bottom:-10px!important;width:2px!important;height:2px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important;z-index:-1!important}',
-    '#da-felcan-runtime iframe{width:2px;height:2px;border:0;display:block}',
-    '#da-felcan-hello{position:fixed;right:25px;bottom:116px;z-index:990;width:min(310px,calc(100vw - 36px));padding:14px 35px 14px 16px;border:1px solid #d7c0ff76;border-radius:19px;background:linear-gradient(135deg,#504079ed,#242044ef);color:#fff;box-shadow:0 15px 45px #0c062d8c;backdrop-filter:blur(26px);font:600 13px/1.5 system-ui;cursor:pointer;animation:da-felcan-appear .4s ease both}',
-    '#da-felcan-hello::after{content:"";position:absolute;right:31px;bottom:-8px;width:13px;height:13px;transform:rotate(45deg);background:#31284f;border-right:1px solid #d7c0ff76;border-bottom:1px solid #d7c0ff76}',
-    '#da-felcan-hello .da-hello-dismiss{position:absolute;right:9px;top:7px;border:0;background:transparent;color:#ede3ff;font:23px system-ui;cursor:pointer}',
-    '@media(max-width:600px){#da-felcan-hello{right:12px;bottom:160px}}',
-    '@keyframes da-felcan-fly{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}',
-    '@keyframes da-felcan-appear{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}',
-    '@media(prefers-reduced-motion:reduce){#da-felcan-float,#da-felcan-window{animation:none}}',
-    '@media(min-width:1000px){#da-account-action{top:70px;right:23px}}'
-  ].join('');
-  document.head.append(style);
-  const editLayer=document.createElement('style');editLayer.textContent='body #da-felcan-float,body #da-felcan-hello{z-index:1200!important}body #da-felcan-window{z-index:1201!important}body:has(#da-auth-screen:not([hidden])) #da-felcan-float{visibility:hidden}';document.head.append(editLayer);
-  const loginStyle=document.createElement('style');
-  loginStyle.textContent=`
-    #da-auth-screen:has(.da-login-modern){box-sizing:border-box;padding:clamp(12px,4vw,40px);background:radial-gradient(ellipse at 12% 12%,#6441a46b,transparent 56%),radial-gradient(ellipse at 88% 88%,#4550ad50,transparent 58%),#101226;align-items:center;justify-items:center}
-    #da-auth-screen .da-login-modern{box-sizing:border-box;min-height:0;max-width:960px;grid-template-columns:1fr minmax(360px,.9fr);border-radius:32px;border-color:#c6b0ff55;box-shadow:0 24px 90px #0007,inset 0 1px 0 #fff4;background:#24233f80;-webkit-backdrop-filter:blur(32px) saturate(155%);backdrop-filter:blur(32px) saturate(155%)}
-    #da-auth-screen .da-login-modern .da-login-hero{padding:32px;min-height:440px;background:radial-gradient(ellipse at 65% 50%,#ae7fff28,transparent 65%),linear-gradient(145deg,#ffffff0e,#ffffff02)}
-    #da-auth-screen .da-login-modern .da-brand-mark svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linejoin:round}
-    #da-auth-screen .da-login-modern .da-hero-content h1{font-size:clamp(30px,4vw,45px);line-height:1.18;letter-spacing:-.05em}
-    #da-auth-screen .da-login-modern .da-hero-content h1 em{display:block;font-size:.65em;letter-spacing:-.035em;margin-top:8px}
-    #da-auth-screen .da-login-modern .da-login-card{box-sizing:border-box;min-width:0;padding:32px;background:#15162c50}
-    #da-auth-screen .da-login-mobile-brand{display:none}
-    #da-auth-screen .da-login-modern .da-tabs{margin:0 0 24px;padding:4px;background:#090b1e55;border-radius:15px;border-color:#d4c0ff25}
-    #da-auth-screen .da-login-modern .da-tabs button{min-height:40px;border-radius:11px}
-    #da-auth-screen .da-login-modern .da-tabs button[aria-pressed="true"]{background:linear-gradient(145deg,#b391f34d,#7960c238);border:1px solid #d2b7ff44;box-shadow:inset 0 1px 0 #ffffff33}
-    #da-auth-screen .da-login-modern h2{margin:0;font-size:clamp(28px,6vw,36px);letter-spacing:-.045em}
-    #da-auth-screen .da-login-modern .da-login-intro{margin:5px 0 22px;color:#c9c1df}
-    #da-auth-screen .da-login-modern label{margin:12px 0;gap:7px}
-    #da-auth-screen .da-login-modern input{box-sizing:border-box;min-width:0;min-height:49px;border-radius:14px;background:#080b204d;border-color:#c0a8f33a;color:#fff}
-    #da-auth-screen .da-login-modern input::placeholder{color:#aaa4c1}
-    #da-auth-screen .da-login-modern .da-password-wrap{display:block;position:relative}
-    #da-auth-screen .da-login-modern .da-password-wrap input{padding-right:52px}
-    #da-auth-screen .da-login-modern #da-password-toggle{position:absolute;right:5px;top:5px;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;background:none;color:#c8b8ed;box-shadow:none}
-    #da-auth-screen .da-login-modern #da-password-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
-    #da-auth-screen .da-login-modern #da-password-toggle[aria-pressed="true"]{color:white;background:#b696ff24}
-    #da-auth-screen .da-login-modern .da-error:empty{display:none}
-    #da-auth-screen .da-login-modern .da-error:not(:empty){padding:10px;border-radius:10px;background:#ec668519;color:#ffbdca;margin:10px 0}
-    #da-auth-screen .da-login-modern .da-login-submit{display:flex;justify-content:center;align-items:center;gap:12px;min-height:50px;margin-top:19px;border-radius:15px;background:linear-gradient(145deg,#a27cf1,#7450c8);box-shadow:inset 0 1px 0 #ffffff50,0 7px 22px #7954cb50}
-    #da-auth-screen .da-login-modern .da-login-submit:disabled{opacity:.65;cursor:wait}
-    #da-auth-screen .da-login-modern .da-remember-login{display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:#eee6ff;cursor:pointer}
-    #da-auth-screen .da-login-modern .da-remember-login input{flex:none;width:19px;height:19px;min-height:0;margin:2px 0 0;padding:0;accent-color:#a27cf1}
-    #da-auth-screen .da-login-modern .da-remember-login small{display:block;font-size:11px;font-weight:400;color:#bdb4d8;line-height:1.4;margin-top:3px}
-    #da-auth-screen .da-login-modern .da-login-switch{text-align:center;margin:19px 0 12px}
-    #da-auth-screen .da-login-modern .da-login-switch button{padding:4px;border:0;background:none;color:#d4bfff;font-size:13px}
-    #da-auth-screen .da-login-privacy{text-align:center;color:#bdb4d8;font-size:11px}
-    #da-auth-screen .da-login-privacy summary{cursor:pointer;list-style:none}
-    #da-auth-screen .da-login-privacy summary::before{content:"ⓘ ";color:#cbb3ff}
-    #da-auth-screen .da-login-privacy p{text-align:left;font-size:11px;margin:9px 0 0}
-    @media(max-width:780px){#da-auth-screen:has(.da-login-modern){padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));align-items:center}#da-auth-screen .da-login-modern{width:min(440px,100%);grid-template-columns:minmax(0,1fr);border-radius:28px;overflow:visible}#da-auth-screen .da-login-modern .da-login-hero{display:none}#da-auth-screen .da-login-modern .da-login-card{padding:23px 22px;border-radius:inherit;background:linear-gradient(150deg,#ffffff09,#10132955)}#da-auth-screen .da-login-mobile-brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;font-size:19px}#da-auth-screen .da-login-mobile-brand small{margin-left:auto;font-size:10px;letter-spacing:.1em;color:#c8b9eb}#da-auth-screen .da-login-modern .da-tabs{margin-bottom:20px}#da-auth-screen .da-login-modern .da-login-intro{margin-bottom:15px}}
-    @media(max-width:370px){#da-auth-screen .da-login-modern .da-login-card{padding:18px 15px}#da-auth-screen .da-login-modern .da-name-row{grid-template-columns:1fr 1fr;gap:7px}}
-    #da-auth-screen .da-welcome-stage{position:relative;isolation:isolate;display:grid;place-items:center;min-height:145px;margin:5px auto;max-width:300px;width:100%}
-    #da-auth-screen .da-welcome-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#b179ff35,transparent 68%);z-index:-1}
-    #da-auth-screen .da-welcome-bubble{position:absolute;display:grid;padding:7px 9px;border-radius:14px;border:1px solid #d0b1ff50;background:#42325e75;color:#eee0ff;font-size:11px;white-space:nowrap;backdrop-filter:blur(10px)}
-    #da-auth-screen .da-welcome-bubble span{grid-area:1/1;opacity:0;animation:da-welcome-phrases 12s infinite}
-    #da-auth-screen .da-welcome-bubble span:nth-child(2){animation-delay:4s}
-    #da-auth-screen .da-welcome-bubble span:nth-child(3){animation-delay:8s}
-    #da-auth-screen .da-bubble-left{left:0;top:28px}#da-auth-screen .da-bubble-right{right:0;bottom:25px}
-    @keyframes da-welcome-phrases{0%,30%{opacity:1}33%,100%{opacity:0}}
-    #da-auth-screen .da-login-modern .da-hero-content{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0}
-    #da-auth-screen .da-login-modern .da-hero-content h1{order:1;font-size:clamp(24px,3.5vw,38px);margin:6px 0}
-    #da-auth-screen .da-login-modern .da-hero-content p{order:2;margin:0;font-size:13px}
-    #da-auth-screen .da-welcome-features{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:11px;color:#d8c1ff;margin-top:12px}
-    #da-auth-screen .da-login-modern .da-login-switch button{display:block;width:100%;min-height:46px;border:1px solid #c5a5f34d;border-radius:14px;background:#ffffff06;color:#e0cdff}
-    #da-auth-screen .da-login-discover{font-size:12px;text-align:center;color:#d0b9fa;margin:2px 0 12px}
-    #da-auth-screen .da-login-discover summary{cursor:pointer;list-style:none;padding:6px}
-    #da-auth-screen .da-login-discover summary::after{content:" ›"}
-    #da-auth-screen .da-discover-list{display:grid;gap:8px;text-align:left;padding:10px;border:1px solid #ffffff19;border-radius:12px;background:#ffffff05}
-    #da-auth-screen .da-discover-list small{display:block;font-size:11px;color:#c9c1df;margin-top:3px}
-    @media(max-width:780px){#da-auth-screen:has(.da-login-modern){align-items:start;padding-top:max(14px,env(safe-area-inset-top))}#da-auth-screen .da-login-modern{border:0;background:none;box-shadow:none;gap:15px;backdrop-filter:none;-webkit-backdrop-filter:none}#da-auth-screen .da-login-modern .da-login-hero{display:flex;min-height:0;padding:4px 6px 0;border:0;background:none;overflow:visible}#da-auth-screen .da-login-modern .da-login-hero::after{display:none}#da-auth-screen .da-login-modern .da-brand-pill{display:block;border:0;padding:0;font-size:10px}#da-auth-screen .da-login-modern .da-hero-content{padding:0}#da-auth-screen .da-login-modern .da-hero-content h1{font-size:25px}#da-auth-screen .da-welcome-stage{min-height:128px}#da-auth-screen .da-login-modern .da-login-card{border:1px solid #c6b0ff45;box-shadow:inset 0 1px 0 #ffffff20,0 12px 40px #0003;padding:20px;border-radius:25px}#da-auth-screen .da-login-modern .da-login-intro{margin-bottom:12px}#da-auth-screen .da-login-modern .da-login-switch{margin:10px 0}#da-auth-screen .da-register-mode .da-hero-content,#da-auth-screen .da-register-mode .da-welcome-features{display:none}}
-    @media(prefers-reduced-motion:reduce){#da-auth-screen .da-welcome-bubble span{animation:none;opacity:0}#da-auth-screen .da-welcome-bubble span:first-child{opacity:1}#da-auth-screen .da-welcome-stage .da-hero-maya{animation:none}}
-
-  `;
-  document.head.append(loginStyle);
+  
+  
+  
   function overlay() {
     let node=document.getElementById('da-auth-screen');
     if(!node){node=document.createElement('div');node.id='da-auth-screen';document.body.append(node);}
     node.hidden=false;
     return node;
   }
-  const compactIntro=document.createElement('style');compactIntro.textContent=`
-  @media(max-width:780px){
-   html body #da-auth-screen .da-login-modern .da-login-hero{padding:4px 6px!important;gap:4px!important;min-height:0!important}
-   html body #da-auth-screen .da-login-modern .da-hero-content{padding:0!important}
-   html body #da-auth-screen .da-login-modern .da-hero-content h1{font-size:23px!important;margin:8px 0 4px!important;line-height:1.15!important}
-   html body #da-auth-screen .da-login-modern .da-hero-content p{font-size:12px!important;line-height:1.4!important;margin:0!important}
-   html body #da-auth-screen .da-login-modern .da-welcome-stage{min-height:76px!important;margin:0 auto!important}
-   html body #da-auth-screen .da-login-modern .da-hero-maya{width:58px!important;height:58px!important;animation:mayaShortIntro .7s ease-out both!important}
-   html body #da-auth-screen .da-login-modern .da-welcome-bubble span{animation:mayaShortIntro .7s ease-out both!important}
-   html body #da-auth-screen .da-login-modern .da-welcome-bubble span:not(:first-child){display:none!important}
-   html body #da-auth-screen .da-login-modern .da-welcome-features{display:none!important}
-  }
-  @keyframes mayaShortIntro{from{opacity:0;transform:translateY(5px) scale(.94)}to{opacity:1;transform:none}}
-  @media(prefers-reduced-motion:reduce){html body #da-auth-screen .da-login-modern :is(.da-hero-maya,.da-welcome-bubble span){animation:none!important}}
-  `;document.head.append(compactIntro);
-  const mayaPrivacyVersion='2026-12-01-v1';
-  function mayaPrivacyNotice(){
+  
+  const mayaPrivacyVersion='2026-12-26-v2';
+  function mayaPrivacyNotice(requireAcknowledgement=true){
     return new Promise(resolve=>{
       const dialog=document.createElement('dialog');dialog.className='maya-privacy-dialog';dialog.setAttribute('aria-labelledby','maya-privacy-title');
-      dialog.innerHTML='<header><small>MAYA AI · GİZLİLİK</small><h2 id="maya-privacy-title">Kişisel verilerin hakkında</h2><p>Kayıt öncesi KVKK aydınlatması</p></header><div class="maya-privacy-scroll" tabindex="0"><h3>Hangi veriler işlenir?</h3><p>Ad, soyad, kullanıcı adı, e-posta, parola özeti, profil fotoğrafı ve isteğe bağlı profil bilgileri; ders, sınav, öğrenme hedefi, cevap, rozet, çalışma süresi, giriş ve güvenlik kayıtları.</p><h3>Ne için ve nasıl?</h3><p>Bilgiler kayıt formlarından, uygulama etkinliklerinden ve öğrenme oturumlarından elektronik olarak alınır. Hesabı oluşturmak ve hizmeti sunmak için sözleşmenin kurulması veya ifasıyla doğrudan ilgili gerekli veriler; oturum güvenliği ve kötüye kullanımın önlenmesi için temel haklarına zarar vermemek koşuluyla meşru menfaat kapsamında gerekli veriler işlenir. İsteğe bağlı sesli özellik ayrı izin gerektirir.</p><h3>Kimler erişebilir?</h3><p>Yetkili yöneticiler hesap bilgilerini ve çalışma kayıtlarını yönetebilir. Görünen ad, fotoğraf, seviye ve rozetler giriş yapmış topluluk üyelerine gösterilir. Hesap ve öğrenme verileri Cloudflare altyapısında saklanır. Yapay zekâ yanıtları için ilgili eğitim girdileri Google Gemini hizmetine gönderilebilir.</p><h3>Mikrofon ve ses</h3><p>Kayıt sırasında mikrofon açılmaz. Sesli asistanı veya konuşma alıştırmasını başlatırsan cihaz izni istenir. Ses ve konuşma dökümleri yanıt üretmek için Google Gemini ile işlenebilir; öğrenme tercihleri, ilerleme ve kısa eğitim notları hesabında saklanabilir. Ham sesin sağlayıcı tarafındaki saklama koşulları ayrıca doğrulanmalıdır. Sesli özelliği kullanmak zorunda değilsin.</p><h3>Yurt dışı aktarımı ve saklama</h3><p>Cloudflare ve Google altyapıları nedeniyle veriler Türkiye dışında işlenebilir. Aktarım mekanizması ve kesin saklama süreleri hizmet sağlayıcı koşullarıyla birlikte veri sorumlusu tarafından belirlenmelidir.</p><h3>KVKK kapsamındaki hakların</h3><p>Kanunun 11. maddesi uyarınca verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, işleme amacı ve alıcıları öğrenme, düzeltme, şartları oluştuğunda silme/yok etme, üçüncü kişilere bildirim, otomatik analiz sonucuna itiraz ve zararın giderilmesini isteme hakların bulunur.</p><h3>Veri sorumlusu ve başvuru</h3><p>Maya AI işletmecisinin yasal kimliği ve KVKK başvuru adresi henüz doğrulanmamıştır. Bu metin taslak niteliğindedir; işletmeci tarafından tamamlanmalıdır.</p><small>Sürüm: '+mayaPrivacyVersion+'</small></div><label class="maya-privacy-check"><input type="checkbox" id="maya-privacy-read"> <span>Aydınlatma metnini okudum ve kişisel verilerimin işlenmesi hakkında bilgilendirildim.</span></label><footer><button type="button" data-privacy-cancel>Geri dön</button><button type="button" data-privacy-next disabled>Devam et</button></footer>';
+      dialog.innerHTML='<header><small>MAYA AI · GİZLİLİK</small><h2 id="maya-privacy-title">Kişisel verilerin hakkında</h2><p>KVKK aydınlatma metni</p></header><div class="maya-privacy-scroll" tabindex="0"><h3>Veri sorumlusu</h3><p>Maya AI hizmetinin veri sorumlusu Faruk Yalçın. İletişim: <a href="mailto:faarukyalcin@gmail.com">faarukyalcin@gmail.com</a>.</p><h3>Hangi veriler işlenir?</h3><p>Ad, soyad, kullanıcı adı, e-posta, parola özeti, profil fotoğrafı ve isteğe bağlı profil bilgileri; ders, sınav, öğrenme hedefi, cevap, rozet, çalışma süresi, giriş ve güvenlik kayıtları.</p><h3>Ne için ve nasıl?</h3><p>Bilgiler kayıt formlarından, uygulama etkinliklerinden ve öğrenme oturumlarından elektronik olarak alınır. Hesabı oluşturmak ve hizmeti sunmak için sözleşmenin kurulması veya ifasıyla doğrudan ilgili gerekli veriler; oturum güvenliği ve kötüye kullanımın önlenmesi için temel haklarına zarar vermemek koşuluyla meşru menfaat kapsamında gerekli veriler işlenir. İsteğe bağlı sesli özellik ayrı izin gerektirir.</p><h3>Kimler erişebilir?</h3><p>Yetkili yöneticiler hesap bilgilerini ve çalışma kayıtlarını yönetebilir. Görünen ad, fotoğraf, seviye ve rozetler giriş yapmış topluluk üyelerine gösterilir. Hesap ve öğrenme verileri Cloudflare altyapısında saklanır. Yapay zekâ yanıtları için ilgili eğitim girdileri Google Gemini hizmetine gönderilebilir.</p><h3>Mikrofon ve ses</h3><p>Kayıt sırasında mikrofon açılmaz. Sesli asistanı veya konuşma alıştırmasını başlatırsan cihaz izni istenir. Ses ve konuşma dökümleri yanıt üretmek için Google Gemini ile işlenebilir; öğrenme tercihleri, ilerleme ve kısa eğitim notları hesabında saklanabilir. Ham sesin sağlayıcı tarafındaki saklama koşulları ayrıca doğrulanmalıdır. Sesli özelliği kullanmak zorunda değilsin.</p><h3>Yurt dışı aktarımı ve saklama</h3><p>Cloudflare ve Google altyapıları nedeniyle veriler Türkiye dışında işlenebilir. Aktarım mekanizması ve kesin saklama süreleri hizmet sağlayıcı koşullarıyla birlikte veri sorumlusu tarafından belirlenmelidir.</p><h3>KVKK kapsamındaki hakların</h3><p>Kanunun 11. maddesi uyarınca verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, işleme amacı ve alıcıları öğrenme, düzeltme, şartları oluştuğunda silme/yok etme, üçüncü kişilere bildirim, otomatik analiz sonucuna itiraz ve zararın giderilmesini isteme hakların bulunur.</p><h3>Veri sorumlusu ve başvuru</h3><p>Kişisel verilerinle ilgili başvuru yöntemi hakkında bilgi almak için Faruk Yalçın ile <a href="mailto:faarukyalcin@gmail.com">faarukyalcin@gmail.com</a> adresinden iletişime geçebilirsin. Başvurular için gerekli kimlik doğrulaması ayrıca yürütülür; e-postaya şifre veya kurtarma kodu ekleme.</p><small>Sürüm: '+mayaPrivacyVersion+'</small></div><label class="maya-privacy-check"><input type="checkbox" id="maya-privacy-read"> <span>Aydınlatma metnini okudum ve kişisel verilerimin işlenmesi hakkında bilgilendirildim.</span></label><footer><button type="button" data-privacy-cancel>Geri dön</button><button type="button" data-privacy-next disabled>Devam et</button></footer>';
       document.body.append(dialog);const check=dialog.querySelector('#maya-privacy-read'),next=dialog.querySelector('[data-privacy-next]');
       check.onchange=()=>next.disabled=!check.checked;
       let done=false;const finish=value=>{if(done)return;done=true;dialog.close();dialog.remove();resolve(value)};
-      next.onclick=()=>{if(check.checked)finish(true)};dialog.querySelector('[data-privacy-cancel]').onclick=()=>finish(false);dialog.addEventListener('cancel',e=>{e.preventDefault();finish(false)});dialog.showModal();
+      next.onclick=()=>{if(check.checked)finish(true)};dialog.querySelector('[data-privacy-cancel]').onclick=()=>finish(false);dialog.addEventListener('cancel',e=>{e.preventDefault();finish(false)});if(!requireAcknowledgement){dialog.querySelector('.maya-privacy-check').hidden=true;next.hidden=true;dialog.querySelector('[data-privacy-cancel]').textContent='Kapat';}
+      dialog.showModal();
     });
   }
-  const mayaPrivacyStyle=document.createElement('style');mayaPrivacyStyle.textContent=`
-  .maya-privacy-dialog{box-sizing:border-box;width:min(540px,calc(100vw - 28px));max-height:88dvh;padding:22px;border:1px solid #ad93ef66;border-radius:24px;background:var(--paper,#19172a);color:var(--ink,#f1ebff);box-shadow:0 20px 90px #0007;overflow:auto}
-  .maya-privacy-dialog::backdrop{background:#090715b8;backdrop-filter:blur(8px)}
-  .maya-privacy-dialog header small{color:#ac95ed;font-size:11px;letter-spacing:.13em}.maya-privacy-dialog h2{font-size:23px;margin:8px 0}.maya-privacy-dialog header p{font-size:13px;opacity:.8;margin:0 0 15px}
-  .maya-privacy-scroll{max-height:42dvh;overflow:auto;padding:14px;border:1px solid #ac95ed35;border-radius:14px;font-size:13px;line-height:1.65;overscroll-behavior:contain}.maya-privacy-scroll h3{font-size:14px;margin:12px 0 4px}.maya-privacy-scroll p{margin:0 0 9px}.maya-privacy-check{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;margin:16px 0}.maya-privacy-check input{accent-color:#8f70e5;flex:none;width:19px;height:19px}
-  .maya-privacy-dialog footer{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.maya-privacy-dialog footer button{border:1px solid #a68be966;border-radius:12px;padding:12px;background:transparent;color:inherit;font-weight:650;cursor:pointer}.maya-privacy-dialog footer button[data-privacy-next]{background:#7855d2;color:white}.maya-privacy-dialog footer button:disabled{opacity:.4;cursor:default}
-  `;document.head.append(mayaPrivacyStyle);
+  
   function show(mode='login',message='') {
     const screen=overlay();
     if (!origin) {
@@ -337,9 +166,9 @@
       return;
     }
     screen.innerHTML='<div class="da-login-shell da-login-modern '+(mode==='register'?'da-register-mode':'da-welcome-mode')+'">'
-      +'<section class="da-login-hero"><div class="da-login-brand"><span class="da-brand-mark"><img src="./favicon.svg?v=maya-1" alt="" width="30" height="30"></span><strong>Maya</strong><span class="da-brand-pill">DE · TR</span></div>'
+      +'<section class="da-login-hero"><div class="da-login-brand"><span class="da-brand-mark"><img src="./favicon.svg?v=maya-2" alt="" width="30" height="30"></span><strong>Maya</strong><span class="da-brand-pill">DE · TR</span></div>'
       +'<div class="da-hero-content"><h1>Almanca, artık daha kişisel.</h1><p>Maya ile konuş, öğren ve kendi hızında geliş.</p>'
-      +'<div class="da-welcome-stage" aria-hidden="true"><div class="da-welcome-bubble da-bubble-left"><span>Hallo!</span><span>Guten Tag!</span><span>Sehr gut!</span></div><img class="da-hero-maya" src="./favicon.svg?v=maya-1" alt=""><div class="da-welcome-bubble da-bubble-right"><span>Wie geht&#39;s?</span><span>Alles klar!</span><span>Bis bald!</span></div></div></div><div class="da-welcome-features"><span>✦ Yapay zekâ</span><span>◉ Canlı konuşma</span><span> A1–C2</span></div></section>'
+      +'<div class="da-hero-highlights"><span>✦ Kişisel AI öğretmen</span><span>◉ Canlı sesli pratik</span><span>↻ Akıllı tekrar (A1–C2)</span></div></div></section>'
       +'<section class="da-card da-login-card">'
       +'<h2>'+(mode==='register'?'Hesabını oluştur':'Hoş geldin.')+'</h2><p class="da-login-intro">'+(mode==='register'?'Almanca öğrenmeye bugün başla.':'Kaldığın yerden devam et.')+'</p>'
       +'<form id="da-auth-form" autocomplete="on"><label>Kullanıcı adı<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" required placeholder="Kullanıcı adın"></label>'
@@ -347,9 +176,10 @@
       +'<label>Şifre<span class="da-password-wrap"><input name="password" type="password" minlength="'+(mode==='register'?'10':'1')+'" autocomplete="'+(mode==='register'?'new-password':'current-password')+'" required placeholder="'+(mode==='register'?'En az 10 karakter':'Şifren')+'"><button type="button" id="da-password-toggle" aria-label="Şifreyi göster" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg></button></span></label>'
       +(mode==='login'?'<label class="da-remember-login"><input type="checkbox" id="da-remember-login" '+(get(rememberKey)==='1'?'checked':'')+'><span>Beni hatırla<small>Bu cihazda oturumumu 7 güne kadar açık tut. Ortak cihazlarda kullanma.</small></span></label>':'')
       +'<p class="da-error" role="alert">'+safe(message)+'</p><button class="da-login-submit" type="submit">'+(mode==='register'?'Hesap oluştur':'Giriş yap')+' <span aria-hidden="true">→</span></button></form>'
-      +'<p class="da-login-switch">'+(mode==='register'?'Zaten hesabın var mı? <button type="button" id="da-switch-mode">Giriş yap</button>':'<button type="button" id="da-switch-mode">Yeni hesap oluştur</button>')+'</p><details class="da-login-discover"><summary>Maya&#39;ni keşfet</summary><div class="da-discover-list"><div><b>Maya ile öğren</b><small>Yapay zekâ destekli Almanca konuşma pratiği.</small></div><div><b>Kendi seviyende ilerle</b><small>Seviye tespiti, dersler, kelime ve gramer çalışmaları.</small></div><div><b>Gelişimini takip et</b><small>Kişisel program, rozetler ve öğrenci topluluğu.</small></div></div></details><details class="da-login-privacy"><summary>Hesap ve gizlilik</summary><p>Öğrenme ilerlemen hesabında saklanır. Görünen adın, fotoğrafın, seviyen ve rozetlerin giriş yapmış topluluk üyelerine görünür. Yöneticiler giriş günlerini ve yaklaşık aktif çalışma sürelerini görebilir. API anahtarı gerekmez.</p></details></section></div>';
+      +'<div class="da-login-demo-row"><button type="button" class="da-login-demo-btn" id="da-guest-demo-btn">✦ Kayıtsız dene (30 sn mini demo)</button>'+(mode==='login'?'<button type="button" id="da-forgot-btn" class="da-forgot-link">Şifremi unuttum</button>':'')+'</div><p class="da-login-switch">'+(mode==='register'?'Zaten hesabın var mı? <button type="button" id="da-switch-mode">Giriş yap</button>':'<button type="button" id="da-switch-mode">Yeni hesap oluştur</button>')+'</p><details class="da-login-discover"><summary>Maya&#39;ni keşfet</summary><div class="da-discover-list"><div><b>Maya ile öğren</b><small>Yapay zekâ destekli Almanca konuşma pratiği.</small></div><div><b>Kendi seviyende ilerle</b><small>Seviye tespiti, dersler, kelime ve gramer çalışmaları.</small></div><div><b>Gelişimini takip et</b><small>Kişisel program, rozetler ve öğrenci topluluğu.</small></div></div></details><details class="da-login-privacy"><summary>Hesap ve gizlilik</summary><p>Öğrenme ilerlemen hesabında saklanır. Görünen adın, fotoğrafın, seviyen ve rozetlerin giriş yapmış topluluk üyelerine görünür. Yöneticiler giriş günlerini ve yaklaşık aktif çalışma sürelerini görebilir. API anahtarı gerekmez.</p><button type="button" id="da-privacy-open" class="da-forgot-link">KVKK aydınlatma metni</button></details></section></div>';
     const form=screen.querySelector('#da-auth-form');
-    screen.querySelector('#da-switch-mode').onclick=()=>show(mode==='login'?'register':'login');
+    screen.querySelector('#da-privacy-open').onclick=()=>mayaPrivacyNotice(false);
+    screen.querySelector('#da-switch-mode').onclick=()=>show(mode==='login'?'register':'login');screen.querySelector('#da-guest-demo-btn')?.addEventListener('click',()=>window.MayaLaunchUI?.openGuestDemo?.());screen.querySelector('#da-forgot-btn')?.addEventListener('click',()=>window.MayaLaunchUI?.openPasswordHelp?.());
     const reveal=screen.querySelector('#da-password-toggle');
     reveal.onclick=()=>{const field=form.elements.password,shown=field.type==='password';field.type=shown?'text':'password';reveal.setAttribute('aria-pressed',String(shown));reveal.setAttribute('aria-label',shown?'Şifreyi gizle':'Şifreyi göster')};
     if(mode==='login'){
@@ -377,78 +207,12 @@
     };
   }
   async function logout() {
+    window.MayaSpeech?.reset();
     try {await request('/auth/logout',{method:'POST'});} catch {}
     auth=null;clearSession();sessionStorage.removeItem('da-hydrated');location.reload();
   }
-  const adminLayout=document.createElement('style');
-  adminLayout.textContent=`
-  #da-auth-screen .da-admin-v2{width:min(900px,100%);padding:clamp(14px,3vw,26px);max-height:calc(100dvh - 20px);overflow:auto}
-  #da-auth-screen .da-admin-v2 [hidden]{display:none!important}
-  #da-auth-screen .da-admin-v2 .da-admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;margin:16px 0;border:1px solid var(--line,#ffffff30);border-radius:15px;background:var(--bg,#15152a)}
-  #da-auth-screen .da-admin-v2 .da-admin-tabs button{min-width:0;padding:11px 5px;font-size:12px;background:transparent;border:0;box-shadow:none;white-space:normal}
-  #da-auth-screen .da-admin-v2 .da-admin-tabs button[aria-pressed=true]{background:var(--accent,#7650ca);color:white}
-  #da-auth-screen .da-admin-v2 h2{font-size:19px;margin:14px 0}
-  #da-auth-screen .da-admin-v2 .da-admin-section{margin:0;padding:0;background:none;border:0;box-shadow:none}
-  #da-auth-screen .da-admin-v2 .da-admin-users{max-height:none;overflow:visible}
-  #da-auth-screen .da-admin-v2 .da-admin-user{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px}
-  #da-auth-screen .da-admin-v2 .da-admin-user strong{font-size:14px}
-  #da-auth-screen .da-admin-v2 details{min-width:0;margin-top:10px;font-size:12px}
-  #da-auth-screen .da-admin-v2 summary{cursor:pointer;color:var(--accent,var(--ink,#fff));padding:8px 0;font-weight:650}
-  #da-auth-screen .da-admin-v2 .da-admin-manage{margin:0;min-width:130px}
-  #da-auth-screen .da-admin-v2 .da-admin-actions{display:grid;justify-content:stretch;gap:6px}
-  #da-auth-screen .da-admin-v2 .da-admin-actions select{width:100%;max-width:none}
-  #da-auth-screen .da-admin-v2 .da-admin-toolbar select{grid-column:1/-1;width:100%;padding:10px}
-  #da-auth-screen .da-admin-v2 .da-admin-overview-links{display:grid;gap:10px;margin:15px 0}
-  #da-auth-screen .da-admin-v2 .da-admin-overview-links button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:4px;padding:16px}
-  #da-auth-screen .da-admin-v2 .da-admin-overview-links small{grid-column:1;font-weight:400}
-  #da-auth-screen .da-admin-v2 .da-admin-overview-links span{grid-column:2;grid-row:1/3;align-self:center;font-size:25px}
-  #da-auth-screen .da-admin-v2 .da-admin-note{font-size:12px}
-  #da-auth-screen .da-admin-v2 #da-admin-form{display:grid;gap:12px;max-width:600px}
-  #da-auth-screen .da-admin-v2 #da-admin-form label{display:grid;gap:8px}
-  #da-auth-screen .da-admin-v2 .da-admin-key-state{padding:13px;border-radius:12px;border:1px solid var(--line,#fff3);margin:0}
-  #da-auth-screen .da-admin-v2 .da-admin-key-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  #da-auth-screen .da-admin-v2 .da-admin-primary{background:var(--accent,#7650ca);color:#fff}
-  #da-auth-screen .da-admin-v2 .da-admin-danger-zone{border-top:1px solid var(--line,#fff3);padding-top:16px;margin-top:8px}
-  #da-auth-screen .da-admin-v2 .da-admin-danger-zone p{font-size:12px;margin:7px 0}
-  @media(max-width:600px){#da-auth-screen .da-admin-v2 .da-admin-user{grid-template-columns:1fr;gap:5px}#da-auth-screen .da-admin-v2 .da-admin-manage{border-top:1px solid var(--line,#fff3)}#da-auth-screen .da-admin-v2 .da-admin-daygrid{grid-template-columns:repeat(5,minmax(0,1fr))}#da-auth-screen .da-admin-v2 .da-admin-tabs button{font-size:11px}#da-auth-screen .da-admin-v2 .da-admin-stat-grid small{font-size:10px}}
-  `;document.head.append(adminLayout);
-  const adminStudioStyle=document.createElement('style');adminStudioStyle.textContent=`
-  body #da-auth-screen:has(.da-admin-studio){padding:0!important;background:var(--bg,#15152b)!important;backdrop-filter:none!important}
-  body #da-auth-screen .da-admin-studio{width:min(1100px,100%)!important;max-width:100%!important;height:100dvh;max-height:100dvh!important;padding:clamp(18px,4vw,40px)!important;border:0!important;border-radius:0!important;background:var(--bg,#15152b)!important;box-shadow:none!important;overflow:auto}
-  body #da-auth-screen .da-admin-studio .da-admin-top{padding-bottom:18px;border:0}
-  body #da-auth-screen .da-admin-studio .da-admin-heading h1{font-size:30px;letter-spacing:-.05em}
-  body #da-auth-screen .da-admin-studio .da-admin-tabs{position:sticky;top:0;z-index:2;gap:0;padding:0;margin:0 0 26px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--bg)!important}
-  body #da-auth-screen .da-admin-studio .da-admin-tabs button{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--muted)!important;padding:14px 6px;font-size:13px}
-  body #da-auth-screen .da-admin-studio .da-admin-tabs button[aria-pressed=true]{color:var(--green)!important;border-bottom:2px solid var(--accent)!important}
-  body #da-auth-screen .da-admin-studio h2{font-size:22px;letter-spacing:-.03em;margin:0 0 12px}
-  body #da-auth-screen .da-admin-studio .da-admin-welcome{margin:0 0 24px;font-size:14px}
-  body #da-auth-screen .da-admin-studio .da-admin-stat-grid{gap:0;border-block:1px solid var(--line);margin:24px 0}
-  body #da-auth-screen .da-admin-studio .da-admin-stat-grid>div{padding:18px 8px;background:none;border:0;border-radius:0;box-shadow:none}
-  body #da-auth-screen .da-admin-studio .da-admin-stat-grid>div+div{border-left:1px solid var(--line)}
-  body #da-auth-screen .da-admin-studio .da-admin-stat-grid b{font-size:clamp(24px,5vw,38px)}
-  body #da-auth-screen .da-admin-studio .da-admin-overview-links{gap:0}
-  body #da-auth-screen .da-admin-studio .da-admin-overview-links button{background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;padding:18px 0}
-  body #da-auth-screen .da-admin-studio .da-admin-toolbar{grid-template-columns:minmax(0,1fr) auto;gap:10px}
-  body #da-auth-screen .da-admin-studio .da-admin-toolbar select{grid-column:1/-1}
-  .da-admin-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)}
-  body #da-auth-screen .da-admin-studio .da-admin-users{gap:0;margin:0}
-  body #da-auth-screen .da-admin-studio .da-admin-user{display:block;padding:0;background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0}
-  body #da-auth-screen .da-admin-studio .da-admin-user[hidden]{display:none!important}
-  body #da-auth-screen .da-admin-studio .da-admin-person{display:flex;align-items:center;text-align:left;gap:11px;width:100%;padding:14px 0;background:transparent!important;border:0!important;box-shadow:none!important}
-  .da-admin-person-avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--mint);color:var(--green);font-size:14px;font-weight:800}
-  .da-admin-person-name{flex:1;min-width:0;overflow-wrap:anywhere}.da-admin-person-name strong,.da-admin-person-name small{display:block}.da-admin-person-name small{font-size:11px;margin-top:3px}
-  .da-admin-person-role{font-size:11px;color:var(--muted);flex:none}.da-admin-arrow{font-size:23px;color:var(--muted)}
-  .da-admin-detail-head{display:flex;gap:14px;align-items:center;margin:24px 0}.da-admin-detail-head .da-admin-person-avatar{width:58px;height:58px;font-size:20px}
-  .da-admin-detail-section{padding:20px 0;border-top:1px solid var(--line)}.da-admin-detail-section h2{font-size:17px!important}
-  body #da-auth-screen .da-admin-studio .da-admin-user-extra{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  body #da-auth-screen .da-admin-studio .da-admin-user-extra span{background:none;border:0;padding:8px 0;font-size:12px}
-  body #da-auth-screen .da-admin-studio .da-admin-actions{display:grid;grid-template-columns:1fr;gap:10px;max-width:480px}
-  body #da-auth-screen .da-admin-studio #da-admin-form{max-width:560px}
-  body #da-auth-screen .da-admin-studio .da-admin-primary{background:var(--accent-deep)!important;color:white!important}
-  body #da-auth-screen .da-admin-studio .da-admin-danger{color:#db6483!important}
-  body #da-auth-screen .da-admin-studio button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-  @media(max-width:600px){body #da-auth-screen .da-admin-studio{padding:max(18px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))!important}.da-admin-person-role{font-size:10px}}
-  `;document.head.append(adminStudioStyle);
+  
+  
   function admin() {
     if(auth?.user.role!=='admin')return;
     const e=overlay();
@@ -698,79 +462,57 @@
   function showWelcomeTour(replay=false){
     if(!auth)return false;
     const saved=tourState();if(!replay&&['done','skipped'].includes(saved.status))return false;
-    let step=replay||saved.version!==2?0:Math.max(0,Math.min(8,Number(saved.step)||0));
-    let path=saved.version===2&&['zero','experienced'].includes(saved.path)?saved.path:null;
+    let step=0;
+    let path=['zero','experienced'].includes(saved.path)?saved.path:'zero';
+    let goal='conversation';
+    let dailyMinutes=20;
     const dialog=overlay();
-    const routes=['home','words','lessons','live','program','progress'];
-    const icons={book:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h6"/>',layers:'<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',voice:'<path d="M3 12h2m3-4v8m4-12v16m4-12v8m3-4h2"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',chart:'<path d="M4 4v16h16M8 15l4-5 4 2 4-6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
-    const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(icons[k]||icons.book)+'</svg>';
-    if(!document.getElementById('da-tour-style')){
-      const css=document.createElement('style');css.id='da-tour-style';css.textContent=`
-      html body #da-auth-screen:has(.da-onboard){padding:0!important;background:#101120!important;overflow:hidden;display:block!important}
-      html body #da-auth-screen .da-onboard{width:100%!important;height:100dvh!important;max-height:100dvh!important;max-width:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))!important;box-sizing:border-box;overflow:auto;background:radial-gradient(ellipse at 70% 5%,#5f459a45,transparent 55%),radial-gradient(ellipse at 0% 90%,#315a8a25,transparent 55%),#101120!important;color:#f6f2ff!important;display:flex;flex-direction:column;align-items:center}
-      .da-ob-shell{width:min(100%,560px);min-height:100%;display:flex;flex-direction:column;gap:18px;margin:auto}
-      .da-ob-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-      .da-ob-brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.03em}.da-ob-brand img{width:34px;height:34px}
-      .da-ob-top small,.da-ob-caption{font-size:11px;color:#bcb3d5;letter-spacing:.08em}
-      .da-ob-progress{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}.da-ob-progress i{height:3px;border-radius:99px;background:#ffffff19}.da-ob-progress i.on{background:#aa91ff}
-      .da-ob-content{flex:1;display:flex;flex-direction:column;justify-content:center;gap:15px;min-height:0;padding:10px 0}
-      #da-auth-screen .da-onboard h1{font-size:clamp(25px,5vw,38px);letter-spacing:-.045em;line-height:1.15;margin:0;color:#fff!important}
-      #da-auth-screen .da-onboard p{margin:0;color:#c6bfd9!important;font-size:14px;line-height:1.6}
-      .da-ob-art{display:grid;place-items:center;min-height:130px;border-radius:25px;background:radial-gradient(circle,#a48bf32c,transparent 70%),#ffffff05;border:1px solid #ffffff14}
-      .da-ob-art img{width:95px;height:95px;filter:drop-shadow(0 0 24px #a68df480)}
-      .da-ob-art svg,.da-ob-feature svg{width:46px;height:46px;fill:none;stroke:#c1adff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-      #da-auth-screen .da-onboard button{font:inherit;cursor:pointer;color:#f5f0ff!important;background:#ffffff08!important;border:1px solid #ffffff22!important;border-radius:15px!important;padding:13px 14px;min-height:44px;white-space:normal;text-align:center}
-      #da-auth-screen .da-onboard button.da-ob-primary{background:linear-gradient(120deg,#7656cc,#4974b8)!important;border:0!important;font-weight:700}
-      #da-auth-screen .da-onboard button:focus-visible{outline:2px solid #c1adff;outline-offset:3px}
-      .da-ob-choices{display:grid;gap:10px}
-      #da-auth-screen .da-onboard .da-ob-choice{text-align:left;display:grid;gap:5px;padding:16px}
-      .da-ob-choice small{color:#c6bfd9;font-size:12px;line-height:1.45}
-      .da-ob-choice[aria-pressed=true]{border-color:#ba9fff!important;background:#a990ff22!important}
-      .da-ob-actions{display:flex;gap:8px;margin-top:auto}.da-ob-actions button{flex:1}
-      .da-ob-word{display:grid;place-items:center;gap:12px;min-height:160px;padding:20px;border-radius:24px;background:linear-gradient(145deg,#423361,#24213c);border:1px solid #b79cf54d;text-align:center}.da-ob-word strong{font-size:36px;letter-spacing:-.045em}.da-ob-word span{color:#d9caff;font-size:15px}
-      .da-ob-feature{display:flex;align-items:center;gap:15px;border:1px solid #b79cf53d;background:#a990ff0b;border-radius:20px;padding:18px}.da-ob-feature svg{flex:none;width:32px;height:32px}.da-ob-feature div{display:grid;gap:5px}.da-ob-feature small{font-size:12px;color:#c6bfd9}
-      @media(min-width:850px){.da-ob-shell{width:min(100%,700px)}.da-ob-content{padding:18px 40px}.da-ob-art{min-height:180px}}
-      @media(max-height:670px){.da-ob-shell{gap:10px}.da-ob-content{gap:9px}.da-ob-art{min-height:90px}.da-ob-art img{width:65px;height:65px}.da-ob-word{min-height:110px}}
-      `;document.head.append(css);
-    }
-    const choose=()=>{try{const p=JSON.parse(store.getItem('deutschai-ai-profile-v1')||'{}');if(p.learningPath===path)return;window.deutschaiChooseLearningPath?.(path,{navigate:false})}catch{}};
-    const finish=async()=>{if(!replay){if(!path)return;choose();tourSave(8,'done',path);sessionStorage.removeItem('maya-new-account');const owner=auth?.user?.id;try{await request('/state',{method:'PUT',body:JSON.stringify({bucket:tourKey,data:{raw:store.getItem(tourKey)}})})}catch{}if(auth?.user?.id!==owner)return;}dialog.hidden=true;dialog.innerHTML='';if(replay)return;window.setPage?.(path==='zero'?'lessons':'placement')};
+    enableAccountSkin('maya-onboarding-style');
+    const goalLabels={conversation:'Günlük konuşma',work:'İş ve kariyer',travel:'Seyahat',goethe:'Sınav hazırlığı (Goethe/YDT)',general:'Genel Almanca'};
+    const applyChoices=()=>{
+      try{
+        const prof=JSON.parse(store.getItem('deutschai-ai-profile-v1')||'{}');
+        prof.dailyMinutes=dailyMinutes;prof.learningPath=path;prof.onboardingComplete=true;
+        store.setItem('deutschai-ai-profile-v1',JSON.stringify(prof));
+        const app=JSON.parse(store.getItem('deutschai-online-v1')||'{}');
+        app.daily=dailyMinutes;
+        store.setItem('deutschai-online-v1',JSON.stringify(app));
+        store.setItem('deutschai-learning-goal-v1',JSON.stringify({type:goal,label:goalLabels[goal]||goalLabels.general,dailyMinutes,updatedAt:new Date().toISOString()}));
+        if(typeof window.deutschaiChooseLearningPath==='function')window.deutschaiChooseLearningPath(path,{navigate:false});
+      }catch{}
+    };
+    const finish=async(status='done')=>{
+      if(!replay){
+        applyChoices();
+        tourSave(2,status,path);
+        sessionStorage.removeItem('maya-new-account');
+        const owner=auth?.user?.id;
+        try{await request('/state',{method:'PUT',body:JSON.stringify({bucket:tourKey,data:{raw:store.getItem(tourKey)}})})}catch{}
+        if(auth?.user?.id!==owner)return;
+      }
+      dialog.hidden=true;dialog.innerHTML='';
+      if(replay||status==='skipped')return;
+      window.setPage?.(path==='zero'?'lessons':'placement');
+    };
     const render=()=>{
-      if(!replay)tourSave(step,'in_progress',path);
       let body='';
-      if(step===0)body='<div class="da-ob-art"><img src="./favicon.svg" alt=""></div><span class="da-ob-caption">MAYA AI · HOŞ GELDİN</span><h1>Merhaba, '+safe(auth.user.firstName||'')+'!</h1><p>Ben Maya, kişisel Almanca öğretmenin. Önce seni tanıyacağım, sonra uygulamayı birlikte keşfedeceğiz.</p>';
-      else if(step===1)body='<span class="da-ob-caption">SENİ TANIYALIM</span><h1>Almancayı ne kadar biliyorsun?</h1><p>Sana uygun eğitim yolunu seçelim.</p><div class="da-ob-choices"><button type="button" class="da-ob-choice" data-ob-path="zero" aria-pressed="'+(path==='zero')+'"><strong>Hiç bilmiyorum / yeniyim</strong><small>İlk kelimelerden başlayalım. Sınav zorunlu değil.</small></button><button type="button" class="da-ob-choice" data-ob-path="experienced" aria-pressed="'+(path==='experienced')+'"><strong>Biraz veya iyi biliyorum</strong><small>Seviyeni ölçüp bildiklerini tekrar etmeden ilerleyelim.</small></button></div>';
-      else if(step===2)body='<span class="da-ob-caption">İLK KELİME KARTIN</span><h1>Birlikte deneyelim.</h1><p>Almanca kelimenin anlamını görmek için karta dokun.</p><button type="button" class="da-ob-word" id="da-ob-flip"><strong lang="de">Hallo!</strong><span id="da-ob-meaning">Anlamını görmek için dokun</span></button><p>Kelime kartlarında böyle çalışacak, sonra öğrendiklerini alıştırmalarla pekiştireceksin.</p>';
-      else {const f=tourFeatures[step-3];body='<span class="da-ob-caption">UYGULAMAYI KEŞFET</span><div class="da-ob-art">'+icon(f.icon)+'</div><h1>'+f.title+'</h1><p>'+f.desc+'</p><div class="da-ob-feature">'+icon(f.icon)+'<div><strong>'+f.label+'</strong><small>'+f.where+'</small></div></div>'+(step===8?'<p>Hazırsan artık kişisel eğitimine başlayabilirsin.</p>':'');}
-      dialog.innerHTML='<section class="da-card da-onboard" role="dialog" aria-modal="true" aria-labelledby="da-ob-title"><div class="da-ob-shell"><header class="da-ob-top"><div class="da-ob-brand"><img src="./favicon.svg" alt="">Maya AI</div><small>'+(step+1)+' / 9</small>'+(replay?'<button type="button" id="da-ob-close">Kapat</button>':'')+'</header><div class="da-ob-progress" aria-hidden="true">'+Array.from({length:9},(_,n)=>'<i class="'+(n<=step?'on':'')+'"></i>').join('')+'</div><div class="da-ob-content">'+body+'</div><footer class="da-ob-actions">'+(step?'<button type="button" id="da-ob-back">Geri</button>':'')+'<button type="button" class="da-ob-primary" id="da-ob-next" '+(step===1&&!path?'disabled':'')+'>'+(step===8?(replay?'Bitir':'Eğitime başla'):'Devam et →')+'</button></footer></div></section>';
-      const q=id=>dialog.querySelector(id);
+      if(step===0)body='<span class="da-ob-caption">1 / 3 · HEDEFİN</span><h1>Merhaba, '+safe(auth.user.firstName||'')+'! Almancayı ne için öğreniyorsun?</h1><p>Maya derslerini doğrudan bu hedefe göre şekillendirecek.</p><div class="da-ob-choices">'+Object.entries(goalLabels).map(([id,label])=>'<button type="button" class="da-ob-choice" data-ob-goal="'+id+'" aria-pressed="'+(goal===id)+'"><strong>'+label+'</strong></button>').join('')+'</div>';
+      else if(step===1)body='<span class="da-ob-caption">2 / 3 · TEMPO & SEVİYE</span><h1>Günde kaç dakika ayırırsın?</h1><div class="da-ob-pills">'+[10,15,20,30,45].map(m=>'<button type="button" data-ob-min="'+m+'" aria-pressed="'+(dailyMinutes===m)+'">'+m+' dk</button>').join('')+'</div><p style="margin-top:10px">Şu anki Almanca durumun nedir?</p><div class="da-ob-choices"><button type="button" class="da-ob-choice" data-ob-path="zero" aria-pressed="'+(path==='zero')+'"><strong>Hiç bilmiyorum / yeniyim</strong><small>İlk kelimelerden sakin bir başlangıç yapalım.</small></button><button type="button" class="da-ob-choice" data-ob-path="experienced" aria-pressed="'+(path==='experienced')+'"><strong>Biraz veya iyi biliyorum</strong><small>Kısa seviye tespitiyle doğru yerden başlayalım.</small></button></div>';
+      else body='<span class="da-ob-caption">3 / 3 · HAZIRSIN!</span><h1>İlk kelimeni hemen dene.</h1><p>Anlamını görmek için karta dokun, ardından ilk dersine geç.</p><button type="button" class="da-ob-word" id="da-ob-flip"><strong lang="de">Hallo!</strong><span id="da-ob-meaning">Anlamını görmek için dokun</span></button><p>Günlük '+dailyMinutes+' dk · '+safe(goalLabels[goal])+'</p>';
+      dialog.innerHTML='<section class="da-card da-onboard" role="dialog" aria-modal="true" aria-labelledby="da-ob-title"><div class="da-ob-shell"><header class="da-ob-top"><div class="da-ob-brand"><img src="./favicon.svg?v=maya-2" alt="">Maya</div><button type="button" class="da-ob-skip" id="da-ob-skip">'+(replay?'Kapat':'Atla')+'</button></header><div class="da-ob-progress" aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=step?'on':'')+'"></i>').join('')+'</div><div class="da-ob-content">'+body+'</div><footer class="da-ob-actions">'+(step?'<button type="button" id="da-ob-back">Geri</button>':'')+'<button type="button" class="da-ob-primary" id="da-ob-next">'+(step===2?(replay?'Bitir':'Başla →'):'Devam et →')+'</button></footer></div></section>';
+      const q=s=>dialog.querySelector(s);
       const title=q('h1');title.id='da-ob-title';title.tabIndex=-1;title.focus({preventScroll:true});
-      for(const btn of dialog.querySelectorAll('[data-ob-path]'))btn.onclick=()=>{path=btn.dataset.obPath;render()};
+      dialog.querySelectorAll('[data-ob-goal]').forEach(btn=>btn.onclick=()=>{goal=btn.dataset.obGoal;render()});
+      dialog.querySelectorAll('[data-ob-min]').forEach(btn=>btn.onclick=()=>{dailyMinutes=Number(btn.dataset.obMin);render()});
+      dialog.querySelectorAll('[data-ob-path]').forEach(btn=>btn.onclick=()=>{path=btn.dataset.obPath;render()});
       if(q('#da-ob-flip'))q('#da-ob-flip').onclick=()=>{const el=q('#da-ob-meaning');el.textContent=el.textContent==='Merhaba!'?'Anlamını görmek için dokun':'Merhaba!'};
       if(q('#da-ob-back'))q('#da-ob-back').onclick=()=>{step--;render()};
-      if(q('#da-ob-close'))q('#da-ob-close').onclick=()=>{dialog.hidden=true;dialog.innerHTML=''};
-      q('#da-ob-next').onclick=()=>{if(step===1&&!path)return;if(step===8){q('#da-ob-next').disabled=true;void finish();return}step++;render()};
+      q('#da-ob-skip').onclick=()=>{void finish('skipped')};
+      q('#da-ob-next').onclick=()=>{if(step===2){q('#da-ob-next').disabled=true;void finish('done');return}step++;render()};
     };
     render();return true;
   }
-  const c1ProfileStyle=document.createElement('style');c1ProfileStyle.textContent=`
-  body #da-auth-screen .da-profile-c1 .da-profile-head{margin:22px 0;gap:15px}
-  body #da-auth-screen .da-profile-c1 .da-profile-head .da-profile-avatar{width:68px;height:68px}
-  body #da-auth-screen .da-profile-c1 .c1-profile-edit-link{display:block;padding:5px 0;background:none!important;border:0!important;box-shadow:none!important;font-size:12px;color:var(--green)!important}
-  body #da-auth-screen .da-profile-c1 .da-profile-level{padding:18px;min-height:106px}
-  body #da-auth-screen .da-profile-c1 .da-profile-level h2{max-width:70%;font-size:22px}
-  .c1-profile-level-tag{position:absolute;right:16px;top:18px;border-radius:16px;padding:12px 14px;background:var(--paper);border:1px solid var(--line);color:var(--green);font-size:27px;font-weight:800}
-  body #da-auth-screen .da-profile-c1 #da-profile-placement{background:none!important;border:0!important;padding:8px 0;margin-top:8px}
-  body #da-auth-screen .da-profile-c1 .da-profile-stats{gap:0;padding:12px 0;border:1px solid var(--line);border-radius:17px;background:color-mix(in srgb,var(--paper) 80%,transparent)}
-  body #da-auth-screen .da-profile-c1 .da-profile-stat{background:none;border:0;box-shadow:none;border-radius:0}
-  body #da-auth-screen .da-profile-c1 .da-profile-stat+.da-profile-stat{border-left:1px solid var(--line)}
-  .c1-profile-group{font-size:13px;color:var(--muted);margin:20px 0 7px;font-weight:650}
-  body #da-auth-screen .da-profile-c1 .da-profile-menu{margin:0 0 12px;background:color-mix(in srgb,var(--paper) 82%,transparent)}
-  body #da-auth-screen .da-profile-c1 .da-profile-menu button{min-height:48px;padding:12px}
-  body #da-auth-screen .da-profile-c1 .da-profile-bottom{margin-top:10px}
-  body #da-auth-screen .da-profile-c1 form{gap:15px;padding:10px 0}
-  body #da-auth-screen .da-profile-c1 form label{display:grid;gap:6px}
-  `;document.head.append(c1ProfileStyle);
+  
   function account() {
     if (!auth?.user || document.getElementById('da-account-action')) return;
     const key='deutschai-personal-profile-v1';
@@ -779,231 +521,7 @@
     const measuredLevel=()=>{const p=read('deutschai-ai-placement-v1'),exam=read('deutschai-ai-placement-exam-v1');if(exam.status==='completed'&&levels.includes(exam.results?.level))return {level:exam.results.level,provisional:exam.results.confidence==='Düşük'||exam.results.source==='local-fallback'};return levels.includes(p.level)?{level:p.level,provisional:Number(p.confidence)<.65}:null;};
     const validPhoto=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<60000;
     const b=document.createElement('button');b.id='da-account-action';b.className='da-account-button';b.setAttribute('aria-haspopup','dialog');
-    const style=document.createElement('style');
-    style.textContent=`
-      #da-account-action{display:flex;align-items:center;gap:7px}
-      .study-header .study-tools:has(#da-account-action){display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
-      .study-header #da-account-action{position:relative!important;inset:auto!important;z-index:auto;flex:none;max-width:125px;min-width:0;padding:5px 8px;border-radius:14px;background:linear-gradient(145deg,#ffffff20,#ffffff08);border:1px solid #b8a9ed60;box-shadow:inset 0 1px 0 #ffffff30;color:var(--ink,#fff);font-size:12px;white-space:nowrap}
-      .study-header #da-account-action .da-profile-label{overflow:hidden;text-overflow:ellipsis;max-width:68px}
-      @media(max-width:600px){body .app.study-app>.study-header .study-brand{font-size:clamp(12px,3.6vw,17px);gap:7px}body .app.study-app>.study-header .study-mark{width:34px;height:34px} .study-header #da-account-action{max-width:100px;padding:4px 6px;gap:4px;min-height:40px}.study-header #da-account-action .da-profile-avatar{width:27px;height:27px}.study-header #da-account-action .da-profile-label{max-width:45px}body .app.study-app>.study-header .study-appearance>summary{width:36px;height:40px}}
-      @media(max-width:360px){.study-header #da-account-action .da-profile-label{max-width:34px}.study-header #da-account-action{padding:4px;gap:3px}}
-      .da-profile-avatar{display:inline-grid;place-items:center;overflow:hidden;flex:none;border-radius:50%;background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 65%,var(--paper,#252347)),var(--paper,#252347));color:var(--ink,#fff);font-weight:800;width:32px;height:32px;border:1px solid var(--line,#ffffff65)}
-      .da-profile-avatar img{width:100%;height:100%;object-fit:cover}
-      #da-auth-screen:has(.da-profile-card){background:color-mix(in srgb,var(--bg,#101329) 38%,transparent);backdrop-filter:blur(9px) saturate(120%);-webkit-backdrop-filter:blur(9px) saturate(120%);color:var(--ink,#fff)}
-      #da-auth-screen .da-profile-card{box-sizing:border-box;width:min(470px,100%);max-height:calc(100dvh - 36px);padding:22px;border-radius:28px;background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--green,#b59aff) 24%,transparent),transparent 55%),radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--green,#b59aff) 16%,transparent),transparent 55%),linear-gradient(145deg,color-mix(in srgb,var(--paper,#252347) 87%,transparent),color-mix(in srgb,var(--bg,#101329) 80%,transparent));border:1px solid color-mix(in srgb,var(--green,#b59aff) 42%,var(--line,#ffffff44));box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 14px color-mix(in srgb,var(--green,#b59aff) 14%,transparent),0 24px 80px #0006;backdrop-filter:blur(32px) saturate(160%);-webkit-backdrop-filter:blur(32px) saturate(160%);color:var(--ink,#fff)}
-      .da-profile-head{display:flex;gap:15px;align-items:center;margin:15px 0}.da-profile-head .da-profile-avatar{width:72px;height:72px;font-size:25px}
-      .da-profile-head h2{margin:0;overflow-wrap:anywhere}#da-auth-screen .da-profile-card :is(p,label,small,.da-profile-muted){color:var(--muted,#c9c1e4)}
-      .da-profile-level,.da-profile-stat{border:1px solid var(--line,#ffffff33);border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 10%,transparent),color-mix(in srgb,var(--paper,#252347) 38%,transparent));padding:12px;box-shadow:inset 0 1px 0 #ffffff20}
-      .da-profile-level h2{color:var(--green,#b59aff)}
-      .da-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.da-profile-stat{text-align:center}.da-profile-stat b{display:block;font-size:20px}.da-profile-stat small{font-size:11px}
-      #da-auth-screen .da-profile-card button{color:var(--ink,#fff);background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 25%,var(--paper,#252347)),color-mix(in srgb,var(--green,#b59aff) 10%,var(--paper,#252347)));border-color:color-mix(in srgb,var(--green,#b59aff) 38%,var(--line,#ffffff44));box-shadow:inset 0 1px 0 #ffffff28}
-      #da-auth-screen .da-profile-card input,#da-auth-screen .da-profile-card textarea,#da-auth-screen .da-profile-card select{width:100%;box-sizing:border-box;background:var(--paper,#252347);color:var(--ink,#fff);border:1px solid var(--line,#ffffff44);border-radius:10px;padding:10px;font:inherit}
-      .da-community-card{width:min(540px,100%)!important}.da-community-member{display:flex;gap:12px;align-items:flex-start;margin:10px 0;overflow-wrap:anywhere}.da-community-member .da-profile-avatar{width:48px;height:48px}.da-community-member small{display:block;margin:4px 0}.da-community-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.da-community-badges span{font-size:11px;padding:5px 8px;border-radius:999px;border:1px solid var(--line,#ffffff33);background:color-mix(in srgb,var(--green,#b59aff) 12%,transparent)}
-      /* Shared theme glass for management, with subtle purple staff accents. */
-      #da-auth-screen:has(.da-admin-card){background:color-mix(in srgb,var(--bg,#101329) 35%,#09091d44);-webkit-backdrop-filter:blur(10px) saturate(125%);backdrop-filter:blur(10px) saturate(125%);color:var(--ink,#fff)}
-      #da-auth-screen .da-admin-card{box-sizing:border-box;width:min(1040px,100%);max-height:calc(100dvh - 36px);padding:clamp(14px,3vw,28px);border-radius:28px;color:var(--ink,#fff);border:1px solid color-mix(in srgb,var(--green,#b59aff) 35%,var(--line,#ffffff44));background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--green,#b59aff) 19%,transparent),transparent 50%),linear-gradient(145deg,color-mix(in srgb,var(--paper,#252347) 94%,transparent),color-mix(in srgb,var(--bg,#101329) 88%,transparent));-webkit-backdrop-filter:blur(32px) saturate(160%);backdrop-filter:blur(32px) saturate(160%);box-shadow:inset 0 1px 0 #ffffff55,0 24px 80px #0006;overscroll-behavior:contain}
-      #da-auth-screen .da-admin-heading{display:flex;align-items:center;gap:12px;min-width:0}#da-auth-screen .da-admin-heading h1{font-size:clamp(20px,4.5vw,29px);letter-spacing:-.045em;margin:3px 0}#da-auth-screen .da-admin-heading small{font-size:10px;letter-spacing:.13em;font-weight:800;color:var(--green,#b59aff)}#da-auth-screen .da-admin-heading p{font-size:12px;margin:0}
-      #da-auth-screen .da-admin-emblem{display:grid;place-items:center;flex:none;width:45px;height:45px;border:1px solid color-mix(in srgb,var(--green,#b59aff) 40%,transparent);border-radius:15px;background:color-mix(in srgb,var(--green,#b59aff) 20%,transparent);box-shadow:inset 0 1px 0 #ffffff30;color:var(--green,#b59aff);font-size:26px}
-      #da-auth-screen .da-admin-top{align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line,#ffffff33)}#da-auth-screen #da-admin-close{border-radius:50%;width:36px;height:36px;padding:0;flex:none}
-      #da-auth-screen .da-admin-card :is(p,label,small,.da-admin-activity-summary){color:var(--muted,#c9c1e4)}
-      #da-auth-screen .da-admin-card :is(.da-admin-section,.da-admin-stat-grid>div,.da-admin-user,.da-admin-activity,.da-admin-day){background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 8%,var(--paper,#252347)),color-mix(in srgb,var(--paper,#252347) 65%,transparent));border:1px solid var(--line,#ffffff33);box-shadow:inset 0 1px 0 #ffffff19}
-      #da-auth-screen .da-admin-card .da-admin-section{border-radius:21px;padding:clamp(12px,3vw,18px)}#da-auth-screen .da-admin-card .da-admin-stat-grid{margin-top:16px}#da-auth-screen .da-admin-card .da-admin-stat-grid b{color:var(--green,#b59aff);font-variant-numeric:tabular-nums}
-      #da-auth-screen .da-admin-card :is(input,select){background:var(--paper,#252347);color:var(--ink,#fff);border:1px solid var(--line,#ffffff44);border-radius:12px}
-      #da-auth-screen .da-admin-card button{background:linear-gradient(145deg,color-mix(in srgb,var(--green,#b59aff) 20%,var(--paper,#252347)),color-mix(in srgb,var(--green,#b59aff) 8%,var(--paper,#252347)));color:var(--ink,#fff);border-color:color-mix(in srgb,var(--green,#b59aff) 35%,var(--line,#ffffff44));box-shadow:inset 0 1px 0 #ffffff22;border-radius:12px}
-      #da-auth-screen .da-admin-card .da-admin-danger{background:color-mix(in srgb,#dc557b 17%,var(--paper,#252347));color:var(--ink,#fff);border-color:#dc557b80}
-      #da-auth-screen .da-admin-card .da-admin-user-extra span{background:color-mix(in srgb,var(--green,#b59aff) 10%,transparent);color:var(--ink,#fff);border-color:var(--line,#ffffff33)}
-      #da-auth-screen .da-admin-card .da-admin-day b{color:var(--ink,#fff)}#da-auth-screen .da-admin-card .da-admin-day.visited{background:color-mix(in srgb,var(--green,#b59aff) 22%,var(--paper,#252347));border-color:var(--green,#b59aff)}
-      #da-auth-screen :is(.da-community-member,.da-admin-user)[data-staff]{border:1px solid #b28aff85;background:radial-gradient(ellipse at 0% 0%,#ad7aff20,transparent 72%),color-mix(in srgb,var(--paper,#252347) 85%,transparent);box-shadow:0 0 15px #a16bfa25,inset 0 1px 0 #c5a5ff44}
-      #da-auth-screen :is(.da-community-member,.da-admin-user)[data-staff="founder"]{border-color:#c2a0ffb0;box-shadow:0 0 20px #b17aff38,inset 0 1px 0 #d9c2ff60}
-      html body #da-auth-screen .da-community-member[data-staff="founder"],html body #da-auth-screen .da-community-member[data-staff="vip"]{position:relative;isolation:isolate;overflow:visible!important;border-radius:20px!important;padding:15px!important}
-      html body #da-auth-screen .da-community-member[data-staff="founder"]{border:1px solid #c59bff!important;background:radial-gradient(ellipse at 5% 0%,#9253e941,transparent 75%),var(--paper,#211b36)!important;box-shadow:0 0 22px #ad72fa45,inset 0 0 18px #b57aff18!important}
-      html body #da-auth-screen .da-community-member[data-staff="vip"]{border:1px solid #e7b96b!important;background:radial-gradient(ellipse at 0% 0%,#d9a74a33,transparent 78%),var(--paper,#211b36)!important;box-shadow:0 0 18px #f6c66b38,inset 0 0 18px #f5c45a15!important}
-      html body #da-auth-screen .da-community-member[data-staff="founder"] .da-community-role-chip,html body #da-auth-screen .da-community-member[data-staff="vip"] .da-community-role-chip{font-weight:800!important;letter-spacing:.13em;padding:5px 11px!important;border-radius:9px!important}
-      html body #da-auth-screen .da-community-member[data-staff="founder"] .da-community-role-chip{color:#e0c4ff!important;background:#7541a8!important;border-color:#d8b5ff!important;text-shadow:0 0 9px #e6c4ff70}
-      html body #da-auth-screen .da-community-member[data-staff="vip"] .da-community-role-chip{color:#ffe4a1!important;background:#6a4b22!important;border-color:#e9be6c!important;text-shadow:0 0 10px #ffd16a80}
-      html body #da-auth-screen .da-community-member[data-staff="vip"] .da-profile-avatar{border:2px solid #eac574!important;box-shadow:0 0 16px #ffcb6655!important}
-      html body #da-auth-screen .da-community-member[data-staff="founder"] .da-profile-avatar{border:2px solid #c49aff!important;box-shadow:0 0 18px #c08aff80!important}
-      @media(prefers-reduced-motion:no-preference){
-        #da-auth-screen .da-community-member[data-staff="founder"] .da-community-role-chip{animation:mayaFounderGlow 3s ease-in-out infinite}
-        #da-auth-screen .da-community-member[data-staff="vip"] .da-community-role-chip{animation:mayaVipGlow 3.4s ease-in-out infinite}
-      }
-      @keyframes mayaFounderGlow{0%,100%{box-shadow:0 0 4px #bc87ff40}50%{box-shadow:0 0 15px #bc87ff99}}
-      @keyframes mayaVipGlow{0%,100%{box-shadow:0 0 4px #ffd17b40}50%{box-shadow:0 0 14px #ffd17b99}}
-      #da-auth-screen .da-community-member[data-staff] .da-profile-avatar{border-color:#c2a0ffb0;box-shadow:0 0 12px #b184ff55}
-      #da-auth-screen .da-community-member[data-staff] .da-community-badges span{border-color:#b28aff70}
-      @media(max-width:600px){#da-auth-screen:has(.da-admin-card){padding:10px}#da-auth-screen .da-admin-card{max-height:calc(100dvh - 20px);padding:14px;border-radius:24px}#da-auth-screen .da-admin-heading{gap:8px}#da-auth-screen .da-admin-emblem{width:38px;height:38px}#da-auth-screen .da-admin-actions{flex-wrap:wrap;gap:6px}#da-auth-screen .da-admin-actions button{flex:1;min-height:40px}}
-      .da-level-tag{display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent,#9670ed) 20%,var(--paper,#252347));border:1px solid color-mix(in srgb,var(--accent,#9670ed) 55%,transparent);color:var(--ink,#fff);font-size:10px;font-weight:800;line-height:1;padding:5px 6px;border-radius:8px;flex:none}
-      #da-auth-screen .da-profile-v2{padding:18px;width:min(420px,100%);overflow:auto;max-height:calc(100dvh - 30px)}
-      #da-auth-screen .da-profile-v2 .da-profile-top{margin:0;justify-content:space-between;align-items:center}#da-auth-screen .da-profile-v2 #da-close{width:35px;height:35px;padding:0;border-radius:50%}
-      #da-auth-screen .da-profile-v2 .da-profile-head{margin:17px 0;gap:12px}#da-auth-screen .da-profile-v2 .da-profile-head .da-profile-avatar{width:58px;height:58px}#da-auth-screen .da-profile-v2 .da-profile-head h2{font-size:21px}#da-auth-screen .da-profile-v2 .da-profile-head .da-level-tag{margin-top:6px}
-      #da-auth-screen .da-profile-v2 .da-profile-level{position:relative;padding:13px}#da-auth-screen .da-profile-v2 .da-profile-level h2{font-size:23px}
-      #da-auth-screen .da-profile-v2 #da-profile-placement{display:flex;justify-content:space-between;width:100%;margin-top:10px;padding:8px 10px;font-size:12px}
-      #da-auth-screen .da-profile-v2 .da-profile-stat{padding:9px 4px}#da-auth-screen .da-profile-v2 .da-profile-stat b{font-size:19px}
-      #da-auth-screen .da-profile-v2 .da-profile-menu{display:grid;gap:0;border:1px solid var(--line,#ffffff33);border-radius:16px;overflow:hidden;margin:12px 0}
-      #da-auth-screen .da-profile-v2 .da-profile-menu button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:12px 10px;background:transparent;box-shadow:none;border:0;border-radius:0;font-size:13px;font-weight:600}
-      #da-auth-screen .da-profile-v2 .da-profile-menu button+button{border-top:1px solid var(--line,#fff3)}#da-auth-screen .da-profile-v2 .da-profile-menu button span:last-child{margin-left:auto;color:var(--muted,#bdb4d2);font-size:20px}
-      .da-profile-icon{width:25px;height:25px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent,#9670ed) 15%,transparent);border-radius:8px;color:var(--accent,#b59aff);font-size:16px}
-      #da-auth-screen .da-profile-v2 #da-logout{color:#e66b8a}#da-auth-screen .da-profile-v2 #da-profile-bio{font-size:13px;margin:10px 0}#da-auth-screen .da-profile-v2 .da-profile-bottom{margin-bottom:0}
-      @media(max-width:600px){.study-header #da-account-action:has(.da-level-tag){max-width:120px}.study-header #da-account-action:has(.da-level-tag) .da-profile-label{max-width:32px}}
-      .da-profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.da-profile-card form{display:grid;gap:10px}.da-profile-card [hidden]{display:none!important}
-
-      #da-auth-screen .da-profile-aurora{width:min(850px,100%)!important;padding:24px!important;border-radius:30px!important;background:radial-gradient(ellipse at 8% 0%,#8b70e326,transparent 45%),linear-gradient(150deg,var(--paper,#19182c),var(--bg,#101122))!important;box-shadow:0 28px 90px #0007!important}
-      #da-auth-screen .da-profile-aurora .da-profile-top{position:sticky;top:0;z-index:2;padding:0 0 16px;border-bottom:1px solid var(--line,#ffffff22);background:var(--paper,#19182c);border-radius:12px}
-      .da-profile-aurora .da-profile-top strong{font-size:23px;letter-spacing:-.04em}
-      .da-profile-aurora .da-profile-kicker{display:block;font-size:9px;letter-spacing:.14em;margin-top:4px;font-weight:600}
-      #da-auth-screen .da-profile-aurora #da-profile-main:not([hidden]){display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:20px;align-items:start;padding-top:18px}
-      .da-profile-aurora .da-profile-summary,.da-profile-aurora .da-profile-settings{min-width:0}
-      #da-auth-screen .da-profile-aurora .da-profile-head{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:0 0 14px;padding:26px 12px 18px;border-radius:24px;border:1px solid #a48cf43b;background:radial-gradient(ellipse at 50% 0%,#9676f02c,transparent 80%),#a28bff08}
-      #da-auth-screen .da-profile-aurora .da-profile-head .da-profile-avatar{width:88px;height:88px;font-size:30px;border:2px solid #b6a1ff99;box-shadow:0 0 0 6px #a68cff14,0 0 30px #9878ff30}
-      #da-auth-screen .da-profile-aurora .da-profile-head h2{font-size:clamp(20px,3vw,26px);letter-spacing:-.04em;margin:0}
-      #da-auth-screen .da-profile-aurora #da-profile-edit{display:block;margin:10px auto 0;padding:8px 15px;border-radius:999px;font-size:12px;background:#9d86ee14;border:1px solid #ad97f443}
-      #da-auth-screen .da-profile-aurora .da-profile-level{border-radius:20px;padding:17px;background:linear-gradient(135deg,#a990ff15,#54cce509);box-shadow:none}
-      #da-auth-screen .da-profile-aurora .da-profile-stat{padding:14px 5px;border-radius:17px;box-shadow:none;background:#a990ff09}
-      #da-auth-screen .da-profile-aurora .da-profile-stat b{font-size:23px;letter-spacing:-.035em}
-      #da-auth-screen .da-profile-aurora .c1-profile-group{margin:3px 0 9px;font-size:12px;letter-spacing:.07em;color:var(--muted,#c2b9dc);font-weight:650}
-      #da-auth-screen .da-profile-aurora .da-profile-menu{margin:0 0 18px;border-radius:20px;background:#a990ff07;border:1px solid var(--line,#ffffff22)}
-      #da-auth-screen .da-profile-aurora .da-profile-menu button{min-height:54px;padding:10px 13px;gap:12px;font-size:13px;transition:background .15s}
-      #da-auth-screen .da-profile-aurora .da-profile-menu button:hover{background:#a990ff14}
-      #da-auth-screen .da-profile-aurora .da-profile-icon{width:34px;height:34px;flex:none;border-radius:11px;background:#a990ff15;color:#b19bf5}
-      .da-profile-aurora .da-profile-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-      #da-auth-screen .da-profile-aurora #da-profile-bottom{margin:8px 0 0}
-      #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-top:18px}
-      #da-auth-screen .da-profile-aurora #da-profile-form :is(h2,p,button[type=submit],#da-profile-back){grid-column:1/-1}
-      #da-auth-screen .da-profile-aurora #da-profile-form label{display:grid;gap:7px;font-size:13px;align-content:start}
-      #da-auth-screen .da-profile-aurora #da-profile-form :is(input,textarea,select){border-radius:13px;padding:12px}
-      #da-auth-screen .da-profile-aurora #da-profile-form button[type=submit]{min-height:46px;border-radius:15px;background:linear-gradient(110deg,#725bc5,#486cae);color:white}
-      @media(max-width:640px){#da-auth-screen .da-profile-aurora{width:min(440px,100%)!important;padding:16px!important;border-radius:25px!important;max-height:calc(100dvh - 24px)}#da-auth-screen .da-profile-aurora #da-profile-main:not([hidden]),#da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){grid-template-columns:minmax(0,1fr);gap:13px}#da-auth-screen .da-profile-aurora .da-profile-head{padding:19px 10px 15px}#da-auth-screen .da-profile-aurora .da-profile-head .da-profile-avatar{width:76px;height:76px}}
-
-      #da-auth-screen .da-profile-aurora .da-profile-level{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:4px;align-items:center}
-      #da-auth-screen .da-profile-aurora .da-profile-level>small{grid-column:1;min-width:0;overflow-wrap:anywhere}
-      #da-auth-screen .da-profile-aurora .da-profile-level>h2{grid-column:1;grid-row:2;min-width:0;overflow-wrap:anywhere;font-size:clamp(16px,4vw,22px);line-height:1.2}
-      #da-auth-screen .da-profile-aurora .c1-profile-level-tag{position:static!important;grid-column:2;grid-row:1/span 3;align-self:center;padding:8px 10px;font-size:23px;margin:0;min-width:0}
-      #da-auth-screen .da-profile-aurora #da-profile-placement{grid-column:1/-1;min-width:0}
-      #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){display:flex;flex-direction:column;gap:0;max-width:570px;margin:auto;padding:20px 0 8px}
-      #da-auth-screen .da-profile-aurora #da-profile-back{align-self:flex-start;background:transparent;border:0;box-shadow:none;padding:8px 0;color:var(--muted)}
-      #da-auth-screen .da-profile-aurora #da-profile-form h2{font-size:25px;letter-spacing:-.04em;margin:12px 0 20px}
-      .da-edit-photo{display:flex;align-items:center;gap:16px;padding:18px;border:1px solid var(--line);border-radius:22px;background:#a990ff0b;margin-bottom:14px}
-      .da-edit-photo .da-profile-avatar{width:74px;height:74px;font-size:26px}
-      .da-edit-photo>div{min-width:0;display:grid;gap:6px}
-      .da-edit-photo strong{overflow-wrap:anywhere}
-      #da-auth-screen .da-profile-aurora #da-profile-form .da-edit-photo-link{display:block;color:#a9a2ff;cursor:pointer;font-weight:650}
-      .da-edit-file{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;opacity:0;overflow:hidden}
-      #da-auth-screen .da-profile-aurora #da-profile-remove{background:transparent;border:0;box-shadow:none;color:#e58aa4;padding:0;text-align:left;font-size:12px}
-      #da-auth-screen .da-profile-aurora #da-profile-form>label{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:6px}
-      #da-auth-screen .da-profile-aurora #da-profile-form>label :is(input,textarea,select){background:transparent;border:0;padding:5px 0;border-radius:0;font-size:15px}
-      #da-auth-screen .da-profile-aurora #da-profile-form>label select option{background:var(--paper);color:var(--ink)}
-      #da-auth-screen .da-profile-aurora #da-profile-form>p{font-size:12px;line-height:1.5;margin:16px 0}
-      body #da-auth-screen .da-admin-aurora{width:min(1050px,100%)!important;border-radius:28px!important;padding:clamp(16px,3vw,30px)!important;background:radial-gradient(ellipse at 10% 0%,#9676f01b,transparent 48%),var(--paper)!important}
-      body #da-auth-screen .da-admin-aurora .da-admin-tabs{display:flex;gap:8px;padding:6px;background:#a990ff0a;border:1px solid var(--line);border-radius:16px;margin:18px 0;overflow:auto}
-      body #da-auth-screen .da-admin-aurora .da-admin-tabs button{flex:1;min-width:max-content;border-radius:11px!important;padding:10px 14px!important}
-      body #da-auth-screen .da-admin-aurora .da-admin-tabs button[aria-pressed="true"]{background:#9276e82c!important;color:var(--ink)!important}
-      body #da-auth-screen .da-admin-aurora .da-admin-stat-grid>div{padding:20px 12px!important;border:1px solid var(--line)!important;border-radius:19px!important;background:#a990ff0b!important}
-      body #da-auth-screen .da-admin-aurora .da-admin-user{padding:0 12px!important;margin:8px 0;border:1px solid var(--line)!important;border-radius:16px!important;background:#a990ff08!important}
-      body #da-auth-screen .da-admin-aurora .da-admin-person{padding:13px 2px!important}
-      .da-admin-aurora .da-admin-email{font-size:12px;opacity:.8;overflow-wrap:anywhere}
-      .da-admin-aurora .da-admin-person-role{padding:6px 9px;border-radius:999px;background:#a990ff17;color:var(--ink)}
-      .da-admin-aurora .da-admin-detail-head{align-items:flex-start;padding:20px 16px;border:1px solid var(--line);border-radius:20px;background:#a990ff09}
-      .da-admin-aurora .da-admin-user-info{flex:1;min-width:0}
-      .da-admin-identity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 0}
-      .da-admin-identity>div{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px}
-      .da-admin-identity dt{font-size:11px;color:var(--muted);margin-bottom:5px}
-      .da-admin-identity dd{margin:0;overflow-wrap:anywhere;font-size:13px;color:var(--ink)}
-      body #da-auth-screen .da-admin-aurora .da-admin-detail-section{padding:18px 0}
-      body #da-auth-screen .da-admin-aurora .da-admin-actions{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}
-      @media(max-width:600px){.da-admin-identity{grid-template-columns:minmax(0,1fr)}.da-admin-aurora .da-admin-detail-head{flex-direction:column}.da-admin-aurora .da-admin-user-info{width:100%}body #da-auth-screen .da-admin-aurora .da-admin-actions{grid-template-columns:minmax(0,1fr)}}
-
-/* Aurora administration: final scoped overrides, loaded after legacy styles. */
-html body #da-auth-screen .da-admin-studio.da-admin-aurora{box-sizing:border-box!important;padding:22px!important;background:var(--bg,#13121f)!important}
-html body #da-auth-screen .da-admin-aurora .da-admin-tabs{position:sticky;top:0;display:flex!important;gap:5px!important;padding:5px!important;border:1px solid var(--line)!important;border-radius:15px!important;background:var(--paper,#201d30)!important;margin:0 0 18px!important}
-html body #da-auth-screen .da-admin-aurora .da-admin-tabs button{border:0!important;border-radius:10px!important;padding:10px 8px!important;font-size:13px!important}
-html body #da-auth-screen .da-admin-aurora .da-admin-tabs button[aria-pressed=true]{background:#a38bf32a!important;color:var(--ink)!important;border:0!important}
-html body #da-auth-screen .da-admin-aurora #da-admin-detail-content{display:grid;gap:14px;margin-top:14px;min-width:0}
-html body #da-auth-screen .da-admin-aurora .da-admin-detail-head{margin:0!important;padding:16px!important;display:flex;flex-direction:row;gap:12px;border-radius:20px!important;border:1px solid var(--line)!important;background:#a990ff09!important;box-shadow:none!important;min-width:0}
-html body #da-auth-screen .da-admin-aurora .da-admin-user-info{min-width:0;flex:1;width:auto!important}
-html body #da-auth-screen .da-admin-aurora .da-admin-user-info>strong{font-size:14px;overflow-wrap:anywhere}
-html body #da-auth-screen .da-admin-aurora .da-admin-person-avatar{width:44px;height:44px;border-radius:15px;background:#9b83f326;color:var(--ink)}
-html body #da-auth-screen .da-admin-aurora .da-admin-identity{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:10px 0 0}
-html body #da-auth-screen .da-admin-aurora .da-admin-identity>div{padding:7px 0;border:0;border-bottom:1px solid var(--line);border-radius:0}
-html body #da-auth-screen .da-admin-aurora .da-admin-identity dt{font-size:10px;margin-bottom:3px}
-html body #da-auth-screen .da-admin-aurora .da-admin-identity dd{font-size:12px;overflow-wrap:anywhere}
-html body #da-auth-screen .da-admin-aurora .da-admin-detail-section{min-width:0;margin:0!important;padding:16px!important;border:1px solid var(--line)!important;border-radius:20px!important;background:#a990ff08!important;box-shadow:none!important}
-html body #da-auth-screen .da-admin-aurora .da-admin-detail-section h2{font-size:16px!important;margin:0 0 14px!important}
-html body #da-auth-screen .da-admin-aurora .da-admin-user-extra{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
-.da-admin-mini-stat{display:grid;gap:6px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:13px;background:#a990ff09}
-.da-admin-mini-stat small{font-size:11px}.da-admin-mini-stat strong{font-size:15px;font-weight:650;overflow-wrap:anywhere;letter-spacing:-.025em}
-html body #da-auth-screen .da-admin-aurora .da-admin-actions{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px!important;max-width:none!important}
-html body #da-auth-screen .da-admin-aurora .da-admin-actions :is(button,select){min-height:43px;border-radius:12px!important;padding:10px 12px!important;font-size:13px!important;text-align:left}
-html body #da-auth-screen .da-admin-aurora #da-admin-detail-back{font-size:12px;padding:8px 12px;border-radius:10px!important}
-html body #da-auth-screen .da-profile-aurora .c1-profile-level-tag{position:static!important;align-self:center!important;justify-self:end!important;display:inline-flex!important;align-items:center;justify-content:center;font-size:12px!important;font-weight:650!important;line-height:1.2!important;padding:5px 8px!important;border-radius:8px!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;box-shadow:none!important}
-html body #da-auth-screen .da-profile-aurora .da-profile-level>h2{font-size:18px!important;line-height:1.25!important}
-@media(min-width:850px){
-html body #da-auth-screen .da-admin-studio.da-admin-aurora{width:min(1200px,96vw)!important;height:auto!important;max-height:94dvh!important;border:1px solid var(--line)!important;border-radius:24px!important;padding:28px!important}
-html body #da-auth-screen .da-admin-aurora #da-admin-detail-content{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:16px}
-html body #da-auth-screen .da-admin-aurora .da-admin-detail-head{grid-row:span 2}
-html body #da-auth-screen .da-admin-aurora .da-admin-identity{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-html body #da-auth-screen .da-admin-aurora .da-admin-identity>div{padding:10px;border:1px solid var(--line);border-radius:10px}
-html body #da-auth-screen .da-admin-aurora .da-admin-toolbar{grid-template-columns:minmax(0,1fr) auto auto!important}
-html body #da-auth-screen .da-admin-aurora .da-admin-toolbar select{grid-column:auto!important}
-html body #da-auth-screen .da-admin-aurora .da-admin-person-name{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr);align-items:center;gap:12px}
-html body #da-auth-screen .da-admin-aurora .da-admin-person-name small{margin:0}
-}
-@media(max-width:600px){html body #da-auth-screen .da-admin-studio.da-admin-aurora{padding:16px!important;height:100dvh!important;border-radius:0!important}html body #da-auth-screen .da-admin-aurora .da-admin-heading h1{font-size:25px!important}html body #da-auth-screen .da-admin-aurora .da-admin-detail-section{padding:13px!important}.da-admin-mini-stat strong{font-size:14px}}
-      .da-award-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-size:12px;color:var(--muted)}
-      .da-award-chip,.da-community-badges .da-custom-award{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;border:1px solid #a990ff60;background:#a990ff16;color:var(--ink);overflow-wrap:anywhere}
-      #da-auth-screen .da-award-chip button{padding:0 6px;border-radius:50%;font-size:15px}
-      #da-auth-screen .da-award-form{display:grid;grid-template-columns:75px minmax(0,1fr);gap:8px;align-items:end}
-      #da-auth-screen .da-award-form label{min-width:0;display:grid;gap:5px;font-size:12px}
-      #da-auth-screen .da-award-form input,#da-auth-screen .da-award-form select{width:100%;min-width:0;box-sizing:border-box;padding:10px}
-      #da-auth-screen .da-award-form button{grid-column:1/-1;min-height:40px}
-
-/* Level card: reserve the full line for the heading, even in narrow desktop columns. */
-html body #da-auth-screen .da-profile-aurora .da-profile-level{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto auto auto!important;gap:7px 6px!important;padding:14px!important;min-width:0!important}
-html body #da-auth-screen .da-profile-aurora .da-profile-level>small:first-child{grid-column:1!important;grid-row:1!important;align-self:center;white-space:normal!important;overflow-wrap:normal!important;font-size:11px!important}
-html body #da-auth-screen .da-profile-aurora .c1-profile-level-tag{grid-column:2!important;grid-row:1!important;align-self:center!important;justify-self:end!important;font-size:11px!important;padding:4px 7px!important}
-html body #da-auth-screen .da-profile-aurora .da-profile-level>h2{grid-column:1/-1!important;grid-row:2!important;width:100%!important;min-width:0!important;margin:0!important;font-size:clamp(15px,2vw,18px)!important;line-height:1.25!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important}
-html body #da-auth-screen .da-profile-aurora .da-profile-level>small:not(:first-child){grid-column:1/-1!important;grid-row:3!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;font-size:11px!important;line-height:1.4!important}
-html body #da-auth-screen .da-profile-aurora #da-profile-placement{grid-column:1/-1!important;grid-row:4!important;margin-top:3px!important;min-height:34px!important;padding:8px!important;font-size:11px!important;gap:6px;white-space:normal!important;text-align:left!important}
-
-html body #da-auth-screen .da-profile-aurora .da-photo-studio{display:flex!important;flex-direction:column!important;align-items:center!important;gap:9px!important;text-align:center;padding:25px 16px!important;border-radius:24px!important;background:radial-gradient(ellipse at 50% 0%,#ac91ff24,transparent 75%),#a990ff08!important}
-html body #da-auth-screen .da-profile-aurora .da-photo-studio .da-photo-portrait{display:block!important;position:relative;margin:0 0 7px}
-html body #da-auth-screen .da-profile-aurora .da-photo-studio .da-profile-avatar{width:104px!important;height:104px!important;border:3px solid #bca9ff80;box-shadow:0 0 0 6px #bca9ff12}
-html body #da-auth-screen .da-profile-aurora #da-photo-open{position:absolute;right:-4px;bottom:0;display:grid;place-items:center;width:34px;height:34px;padding:0!important;border-radius:50%!important;background:#7961cc!important;color:white!important;border:2px solid var(--paper)!important}
-#da-photo-open svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
-html body #da-auth-screen .da-profile-aurora .da-photo-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px!important;width:100%;margin-top:8px}
-html body #da-auth-screen .da-profile-aurora .da-photo-actions button{font-size:12px!important;min-height:42px;border-radius:13px!important;padding:7px!important}
-html body #da-auth-screen .da-profile-aurora #da-avatar-grid:not([hidden]){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:300px;padding:8px}
-html body #da-auth-screen .da-profile-aurora #da-avatar-grid button{padding:5px!important;border-radius:18px!important;aspect-ratio:1;min-width:0}
-#da-avatar-grid img{display:block;width:100%;border-radius:50%}
-html body #da-auth-screen .da-profile-aurora #da-avatar-grid button[aria-pressed=true]{outline:2px solid #b49cff}
-html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit]{position:sticky;bottom:0;z-index:1;width:100%;box-shadow:0 -8px 22px #0003!important}
-@media(min-width:850px){html body #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 24px;max-width:740px}html body #da-auth-screen .da-profile-aurora .da-photo-studio{grid-column:1;grid-row:3/span 5;align-self:start}html body #da-auth-screen .da-profile-aurora #da-profile-form>label{grid-column:2}html body #da-auth-screen .da-profile-aurora #da-profile-form>p{grid-column:1/-1}}
-
-html body #da-auth-screen .da-admin-person-avatar{overflow:hidden;border-radius:50%!important;flex-shrink:0}
-html body #da-auth-screen .da-admin-person-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
-html body #da-auth-screen .da-community-member>div{flex:1;min-width:0;overflow:visible!important}html body #da-auth-screen .da-community-badges .da-custom-award{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:static!important;color:var(--ink,#eee5ff)!important;background:#9670db22!important;border:1px solid #b58aff88!important;max-height:none!important}html body #da-auth-screen .da-community-special-title{font-size:11px!important;color:var(--muted,#bba9d9);margin-top:8px!important}
-html body #da-auth-screen .da-community-badges{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:6px!important;max-height:none!important}
-html body #da-auth-screen .da-community-badges span{display:inline-flex!important;align-items:center;white-space:normal;overflow-wrap:anywhere;max-width:100%;font-size:11px!important}
-html body #da-auth-screen .da-profile-aurora .da-edit-fields{display:flex;flex-direction:column;gap:15px;min-width:0;padding:18px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--paper) 86%,transparent)}
-.da-edit-fields header,.da-edit-private{display:grid;gap:5px}.da-edit-fields header strong{font-size:18px;letter-spacing:-.03em}.da-edit-fields header small,.da-edit-private small{font-size:12px;color:var(--muted)}
-html body #da-auth-screen .da-profile-aurora .da-edit-fields label{display:grid!important;gap:7px;padding:0!important;margin:0!important;border:0!important;min-width:0}
-.da-edit-fields label>span{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:650;color:var(--ink)}.da-edit-fields label>span small{font-size:10px;color:var(--muted);font-weight:400}
-html body #da-auth-screen .da-profile-aurora .da-edit-fields :is(input,textarea,select){display:block!important;width:100%!important;min-width:0;box-sizing:border-box;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--bg)!important;color:var(--ink)!important;padding:12px!important;min-height:44px;font-size:16px!important;box-shadow:none!important}
-html body #da-auth-screen .da-profile-aurora .da-edit-fields :is(input,textarea,select):focus{outline:2px solid #ab8cf3;outline-offset:1px}
-.da-edit-fields textarea{resize:vertical;min-height:90px}.da-edit-private{padding-top:13px;border-top:1px solid var(--line);font-weight:650;font-size:13px}
-@media(min-width:850px){html body #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)!important;align-items:start;gap:16px!important;max-width:820px!important}html body #da-auth-screen .da-profile-aurora .da-photo-studio{grid-column:1!important;grid-row:auto!important}html body #da-auth-screen .da-profile-aurora .da-edit-fields{grid-column:2!important;grid-row:auto!important}html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit]{grid-column:1/-1!important}}
-@media(max-width:849px){html body #da-auth-screen .da-profile-aurora .da-edit-fields{padding:15px!important;margin-top:12px}}
-
-html body #da-auth-screen .da-profile-aurora #da-profile-bottom:not([hidden]){display:grid!important;gap:8px!important;padding:0!important;margin:16px 0 0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
-html body #da-auth-screen .da-profile-aurora #da-profile-bottom>button{display:grid!important;grid-template-columns:40px minmax(0,1fr) 14px!important;align-items:center!important;gap:12px!important;text-align:left!important;width:100%!important;min-height:64px!important;padding:12px!important;box-sizing:border-box;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--paper)!important;box-shadow:none!important}
-html body #da-auth-screen .da-profile-aurora #da-profile-bottom .da-profile-icon{width:40px!important;height:40px!important;margin:0!important;border-radius:13px!important;display:grid!important;place-items:center;background:#a990ff17!important;color:#bca7ff!important}
-html body #da-auth-screen .da-profile-aurora #da-profile-bottom .da-profile-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7}
-html body #da-auth-screen .da-profile-aurora #da-profile-bottom .da-bottom-copy{display:grid!important;gap:4px;min-width:0;margin:0!important;color:var(--ink)!important;text-align:left}
-.da-bottom-copy strong{font-size:13px;font-weight:650}.da-bottom-copy small{font-size:11px;font-weight:400;color:var(--muted);line-height:1.4}
-html body #da-auth-screen .da-profile-aurora #da-profile-bottom .da-bottom-chevron{font-size:20px;color:var(--muted);margin:0!important;justify-self:end}
-html body #da-auth-screen .da-profile-aurora #da-logout .da-bottom-copy strong{color:#e9879c!important}
-html body #da-auth-screen .da-profile-aurora #da-logout .da-profile-icon{background:#e9879c17!important;color:#e9879c!important}
-html body #da-auth-screen .da-profile-aurora #da-profile-bottom>button:hover{border-color:#a990ff80!important}
-    `;document.head.append(style);
+    enableAccountSkin('maya-profile-style');
     function avatar(photo,name){const s=document.createElement('span');s.className='da-profile-avatar';if(validPhoto(photo)){const img=document.createElement('img');img.src=photo;img.alt='';s.append(img)}else{const img=document.createElement('img');img.src=mayaAvatar(auth.user.username||name);img.alt='';s.append(img)}return s}
     function refresh(){const p=read(key);const label=document.createElement('span');label.className='da-profile-label';label.textContent=p.displayName||auth.user.firstName;b.setAttribute('aria-label',label.textContent+' · Profilim');const measured=measuredLevel();b.replaceChildren(avatar(p.photo,auth.user.firstName),label);if(measured){const tag=document.createElement('span');tag.className='da-level-tag';tag.textContent=measured.level;tag.title=measured.provisional?'Geçici seviye tahmini':'Seviye tespit sonucu';b.append(tag)}else b.append(document.createTextNode('▾'))}
     refresh();window.addEventListener('deutschai:placement-updated',refresh);(document.querySelector('.study-tools')||document.body).append(b);
@@ -1011,14 +529,15 @@ html body #da-auth-screen .da-profile-aurora #da-profile-bottom>button:hover{bor
       const e=overlay(),p=read(key),learning=read('deutschai-ai-profile-v1'),placement=read('deutschai-ai-placement-v1'),progress=read('deutschai-online-v1');
       const measured=measuredLevel(),level=measured?.level||'Belirlenmedi';
       const fullName=[auth.user.firstName,auth.user.lastName].filter(Boolean).join(' ');
-      e.innerHTML='<div class="da-card da-profile-card da-profile-v2 da-profile-c1 da-profile-aurora" role="dialog" aria-modal="true" aria-label="Profilim" tabindex="-1"><div class="da-profile-actions da-profile-top"><strong>Profilim <small class="da-profile-kicker">MAYA AI · HESABIM</small></strong><button type="button" id="da-close" aria-label="Kapat">✕</button></div><div id="da-profile-main"><section class="da-profile-summary"><div class="da-profile-head"><span id="da-profile-photo"></span><div><h2 id="da-profile-name"></h2><small id="da-profile-handle"></small><button class="c1-profile-edit-link" type="button" id="da-profile-edit">Profili düzenle ›</button>'+(measured?'<span class="da-level-tag">'+safe(measured.level)+'</span>':'')+'</div></div><div class="da-profile-level"><small class="da-profile-muted">Almanca seviyen</small><h2 style="margin:5px 0">'+safe(({A1:'Başlangıç',A2:'Temel',B1:'Orta seviye',B2:'Orta üstü',C1:'İleri',C2:'Yetkin'})[level]||level)+'</h2>'+(measured?'<span class="c1-profile-level-tag">'+safe(level)+'</span>':'')+'<small class="da-profile-muted">'+(measured?(measured.provisional?'Geçici seviye tahmini':'Seviye tespit sınavı sonucu'):'Henüz ölçülmedi')+'</small><button type="button" id="da-profile-placement">'+(measured?'Sonucu görüntüle':'Seviye tespitine başla')+'<span>›</span></button></div><div class="da-profile-stats"><div class="da-profile-stat"><b>'+safe(Array.isArray(progress.completed)?progress.completed.length:0)+'</b><small>Ders</small></div><div class="da-profile-stat"><b>'+safe(Number(progress.xp)||0)+'</b><small>XP</small></div><div class="da-profile-stat"><b>'+safe(Number(learning.dailyMinutes)||Number(progress.daily)||0)+'</b><small>Günlük dk.</small></div></div><p id="da-profile-bio" class="da-profile-muted"></p><div id="da-own-awards" class="da-community-badges" hidden></div></section><section class="da-profile-settings"><h3 class="c1-profile-group">Öğrenme</h3><div class="da-profile-menu"><button type="button" data-profile-route="program"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span>Hedeflerim ve ders programım<span>›</span></button><button type="button" data-profile-route="progress"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/></svg></span>Öğrenme tercihlerim<span>›</span></button><button type="button" data-profile-route="progress"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-7"/></svg></span>İlerleme raporum<span>›</span></button><button type="button" id="da-community-open"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/></svg></span>Öğrenci topluluğu<span>›</span></button></div><h3 class="c1-profile-group">Hesap ve ayarlar</h3><div class="da-profile-menu"><button type="button" id="da-profile-appearance"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg></span>Görünüm<span>›</span></button><button type="button" id="da-profile-account"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span>Hesap bilgilerim<span>›</span></button><button type="button" id="da-tour-replay"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg></span>Uygulama turu<span>›</span></button></div></section></div><form id="da-profile-form" hidden><button type="button" id="da-profile-back">‹ Profilim</button><h2>Profili düzenle</h2><div class="da-edit-photo da-photo-studio"><div class="da-photo-portrait"><span id="da-edit-avatar"></span><button type="button" id="da-photo-open" aria-label="Profil fotoğrafı seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3"/></svg></button></div><strong id="da-edit-name"></strong><small id="da-edit-handle"></small><div class="da-photo-actions"><button type="button" id="da-gallery-open">Galeriden seç</button><button type="button" id="da-camera-open">Kamera</button><button type="button" id="da-avatar-open" aria-expanded="false">Avatar seç</button></div><input type="file" accept="image/*" id="da-profile-file" class="da-edit-file" tabindex="-1"><input type="file" accept="image/*" capture="user" id="da-profile-camera" class="da-edit-file" tabindex="-1"><div id="da-avatar-grid" hidden aria-label="Hazır avatarlar"></div><button type="button" id="da-profile-remove">Otomatik avatara dön</button><small>Fotoğrafın kaydetmeden önce burada görünür.</small></div><section class="da-edit-fields"><header><strong>Profil bilgileri</strong><small>Hesabını kendine göre kişiselleştir.</small></header><label><span>Görünen ad</span><input placeholder="Adını yaz" name="displayName" maxlength="60" autocomplete="nickname"></label><label><span>Biyografi</span><textarea placeholder="Kendinden kısaca bahset…" name="bio" maxlength="240" rows="3"></textarea></label><div class="da-edit-private"><span>Özel bilgiler</span><small>Yalnızca sen görebilirsin.</small></div><label><span>Şehir</span><input name="city" maxlength="60" placeholder="Şehrin"></label><label><span>Doğum tarihi <small>İsteğe bağlı</small></span><input name="birthday" type="date"></label><label><span>Hedef seviye</span><select name="goal"><option value="">Hedefini seç</option>'+levels.map(x=>'<option>'+x+'</option>').join('')+'</select></label></section><p class="da-profile-muted">Görünen adın, fotoğrafın, seviyen ve rozetlerin giriş yapmış topluluk üyelerine görünür. Şehir, doğum tarihi ve biyografin paylaşılmaz.</p><button type="submit">Değişiklikleri kaydet</button></form><p id="da-profile-status" role="status" class="da-profile-muted"></p><div id="da-profile-bottom" class="da-profile-menu da-profile-bottom">'+(auth.user.role==='admin'?'<button id="da-admin"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4v5c0 5-4 8-9 10-5-2-9-5-9-10V7Z"/><path d="m8 12 3 3 5-6"/></svg></span><span class="da-bottom-copy"><strong>Yönetim merkezi</strong><small>Hesaplar ve yetkiler</small></span><span class="da-bottom-chevron" aria-hidden="true">›</span></button>':'<button type="button" id="da-claim-admin"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><span class="da-bottom-copy"><strong>Kurucu doğrulaması</strong><small>Kurucu anahtarıyla giriş</small></span><span class="da-bottom-chevron" aria-hidden="true">›</span></button>')+'<button id="da-logout"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H4v16h7m3-12 5 4-5 4m-5-4h10"/></svg></span><span class="da-bottom-copy"><strong>Çıkış yap</strong><small>Bu cihazdaki oturumu kapat</small></span><span class="da-bottom-chevron" aria-hidden="true">›</span></button></div></div>';
+      e.innerHTML='<div class="da-card da-profile-card da-profile-v2 da-profile-c1 da-profile-aurora" role="dialog" aria-modal="true" aria-label="Profilim" tabindex="-1"><div class="da-profile-actions da-profile-top"><strong>Profilim <small class="da-profile-kicker">MAYA AI · HESABIM</small></strong><button type="button" id="da-close" aria-label="Kapat">✕</button></div><div id="da-profile-main"><section class="da-profile-summary"><div class="da-profile-head"><span id="da-profile-photo"></span><div><h2 id="da-profile-name"></h2><small id="da-profile-handle"></small><button class="c1-profile-edit-link" type="button" id="da-profile-edit">Profili düzenle ›</button>'+(measured?'<span class="da-level-tag">'+safe(measured.level)+'</span>':'')+'</div></div><div class="da-profile-level"><small class="da-profile-muted">Almanca seviyen</small><h2 style="margin:5px 0">'+safe(({A1:'Başlangıç',A2:'Temel',B1:'Orta seviye',B2:'Orta üstü',C1:'İleri',C2:'Yetkin'})[level]||level)+'</h2>'+(measured?'<span class="c1-profile-level-tag">'+safe(level)+'</span>':'')+'<small class="da-profile-muted">'+(measured?(measured.provisional?'Geçici seviye tahmini':'Seviye tespit sınavı sonucu'):'Henüz ölçülmedi')+'</small><button type="button" id="da-profile-placement">'+(measured?'Sonucu görüntüle':'Seviye tespitine başla')+'<span>›</span></button></div><div class="da-profile-stats"><div class="da-profile-stat"><b>'+safe(Array.isArray(progress.completed)?progress.completed.length:0)+'</b><small>Ders</small></div><div class="da-profile-stat"><b>'+safe(Number(progress.xp)||0)+'</b><small>XP</small></div><div class="da-profile-stat"><b>'+safe(Number(learning.dailyMinutes)||Number(progress.daily)||0)+'</b><small>Günlük dk.</small></div></div><p id="da-profile-bio" class="da-profile-muted"></p><div id="da-own-awards" class="da-community-badges" hidden></div></section><section class="da-profile-settings"><h3 class="c1-profile-group">Öğrenme</h3><div class="da-profile-menu"><button type="button" data-profile-route="program"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span>Hedeflerim ve ders programım<span>›</span></button><button type="button" data-profile-route="progress"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/></svg></span>Öğrenme tercihlerim<span>›</span></button><button type="button" data-profile-route="progress"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-7"/></svg></span>İlerleme raporum<span>›</span></button><button type="button" id="da-community-open"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/></svg></span>Öğrenci topluluğu<span>›</span></button></div><h3 class="c1-profile-group">Hesap ve ayarlar</h3><div class="da-profile-menu"><button type="button" id="da-profile-appearance"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg></span>Görünüm<span>›</span></button><button type="button" id="da-profile-account"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span>Hesap bilgilerim<span>›</span></button><button type="button" id="da-tour-replay"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg></span>Uygulama turu<span>›</span></button><button type="button" id="da-profile-privacy"><span class="da-profile-icon" aria-hidden="true">ⓘ</span>KVKK aydınlatması<span>›</span></button></div></section></div><form id="da-profile-form" hidden><button type="button" id="da-profile-back">‹ Profilim</button><h2>Profili düzenle</h2><div class="da-edit-photo da-photo-studio"><div class="da-photo-portrait"><span id="da-edit-avatar"></span><button type="button" id="da-photo-open" aria-label="Profil fotoğrafı seç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3"/></svg></button></div><strong id="da-edit-name"></strong><small id="da-edit-handle"></small><div class="da-photo-actions"><button type="button" id="da-gallery-open">Galeriden seç</button><button type="button" id="da-camera-open">Kamera</button><button type="button" id="da-avatar-open" aria-expanded="false">Avatar seç</button></div><input type="file" accept="image/*" id="da-profile-file" class="da-edit-file" tabindex="-1"><input type="file" accept="image/*" capture="user" id="da-profile-camera" class="da-edit-file" tabindex="-1"><div id="da-avatar-grid" hidden aria-label="Hazır avatarlar"></div><button type="button" id="da-profile-remove">Otomatik avatara dön</button><small>Fotoğrafın kaydetmeden önce burada görünür.</small></div><section class="da-edit-fields"><header><strong>Profil bilgileri</strong><small>Hesabını kendine göre kişiselleştir.</small></header><label><span>Görünen ad</span><input placeholder="Adını yaz" name="displayName" maxlength="60" autocomplete="nickname"></label><label><span>Biyografi</span><textarea placeholder="Kendinden kısaca bahset…" name="bio" maxlength="240" rows="3"></textarea></label><div class="da-edit-private"><span>Özel bilgiler</span><small>Yalnızca sen görebilirsin.</small></div><label><span>Şehir</span><input name="city" maxlength="60" placeholder="Şehrin"></label><label><span>Doğum tarihi <small>İsteğe bağlı</small></span><input name="birthday" type="date"></label><label><span>Hedef seviye</span><select name="goal"><option value="">Hedefini seç</option>'+levels.map(x=>'<option>'+x+'</option>').join('')+'</select></label></section><p class="da-profile-muted">Görünen adın, fotoğrafın, seviyen ve rozetlerin giriş yapmış topluluk üyelerine görünür. Şehir, doğum tarihi ve biyografin paylaşılmaz.</p><button type="submit">Değişiklikleri kaydet</button></form><p id="da-profile-status" role="status" class="da-profile-muted"></p><div id="da-profile-bottom" class="da-profile-menu da-profile-bottom">'+(auth.user.role==='admin'?'<button id="da-admin"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4v5c0 5-4 8-9 10-5-2-9-5-9-10V7Z"/><path d="m8 12 3 3 5-6"/></svg></span><span class="da-bottom-copy"><strong>Yönetim merkezi</strong><small>Hesaplar ve yetkiler</small></span><span class="da-bottom-chevron" aria-hidden="true">›</span></button>':'<button type="button" id="da-claim-admin"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><span class="da-bottom-copy"><strong>Kurucu doğrulaması</strong><small>Kurucu anahtarıyla giriş</small></span><span class="da-bottom-chevron" aria-hidden="true">›</span></button>')+'<button id="da-logout"><span class="da-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H4v16h7m3-12 5 4-5 4m-5-4h10"/></svg></span><span class="da-bottom-copy"><strong>Çıkış yap</strong><small>Bu cihazdaki oturumu kapat</small></span><span class="da-bottom-chevron" aria-hidden="true">›</span></button></div></div>';
       const q=s=>e.querySelector(s),form=q('#da-profile-form'),status=q('#da-profile-status');
+      const recovery=document.createElement('button');recovery.type='button';recovery.textContent='Kurtarma kodu oluştur';recovery.onclick=()=>window.MayaLaunchUI?.openRecoveryCode();q('#da-logout')?.before(recovery);
       let photo=validPhoto(p.photo)?p.photo:'',busy=false;
       const paint=()=>{q('#da-profile-photo').replaceChildren(avatar(photo,fullName));q('#da-edit-avatar').replaceChildren(avatar(photo,fullName));};q('#da-edit-name').textContent=p.displayName||fullName;q('#da-edit-handle').textContent='@'+auth.user.username;
       paint();const awardHost=q('#da-own-awards');request('/badges').then(r=>{if(!awardHost.isConnected)return;for(const badge of r.badges||[]){const chip=document.createElement('span');chip.className='da-custom-award';chip.textContent=badge.icon+' '+badge.label;awardHost.append(chip)}awardHost.hidden=!awardHost.childElementCount}).catch(()=>{});q('#da-profile-name').textContent=p.displayName||fullName;q('#da-profile-handle').textContent='@'+auth.user.username+' · '+(auth.user.role==='admin'?'Yönetici':'Öğrenci');
       q('#da-profile-bio').textContent=[p.city,p.bio,p.goal?'Hedef: '+p.goal:''].filter(Boolean).join(' · ');
       for(const field of ['displayName','city','birthday','bio','goal'])form.elements[field].value=p[field]||'';
-      q('#da-profile-placement').onclick=()=>{e.hidden=true;window.setPage?.('placement')};q('#da-community-open').onclick=community;q('#da-tour-replay').onclick=()=>showWelcomeTour(true);
+      q('#da-profile-placement').onclick=()=>{e.hidden=true;window.setPage?.('placement')};q('#da-community-open').onclick=community;q('#da-tour-replay').onclick=()=>showWelcomeTour(true);q('#da-profile-privacy').onclick=()=>mayaPrivacyNotice(false);
       const editView=on=>{form.hidden=!on;q('#da-profile-main').hidden=on;q('#da-profile-bottom').hidden=on;e.querySelector('.da-profile-c1').scrollTop=0;(on?form.elements.displayName:q('#da-profile-edit')).focus({preventScroll:true});};q('#da-profile-edit').onclick=q('#da-profile-account').onclick=()=>editView(true);q('#da-profile-back').onclick=()=>editView(false);
       for(const route of e.querySelectorAll('[data-profile-route]'))route.onclick=()=>{e.hidden=true;window.setPage?.(route.dataset.profileRoute)};
       q('#da-profile-appearance').onclick=()=>{e.hidden=true;const picker=document.querySelector('.study-appearance');if(picker?.tagName==='DETAILS')picker.open=true;else picker?.querySelector('summary')?.click();};
@@ -1064,7 +583,7 @@ html body #da-auth-screen .da-profile-aurora #da-profile-bottom>button:hover{bor
   let lastFelcanContext='', felcanReady=false, felcanRequested=false;
   let felcanFocusedQuestion=null;
   const felcanQuestionSelector='.question, .da-question, .adaptive-question, .placement-question';
-  const editRoutes=['home','lessons','program','grammar','words','practice','writing','exam','placement','progress','community','profile'];
+  const editRoutes=['home','learn','maya','lessons','program','grammar','words','practice','writing','exam','placement','progress','community','profile'];
   function editOpenSection(page){
     if(!auth||!editRoutes.includes(page))return false;
     const overlay=document.getElementById('da-auth-screen');
@@ -1114,7 +633,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     const s=read('deutschai-online-v1'),p=read('deutschai-ai-profile-v1'),t=read('deutschai-ai-placement-v1'),d=read('deutschai-ai-daily-v1'),personal=read('deutschai-personal-profile-v1');
     const levels=['A1','A2','B1','B2','C1','C2'];
     const level=[t.level,p.level,s.level].find(x=>levels.includes(x))||'A1';
-    return {curriculumNext:window.deutschaiNextEducation?.()||null,welcomeTour:tourState(),conversationMemory:editMemory(),mastery:window.deutschaiMasterySummary?.()||null,learningGoal:window.deutschaiGetLearningGoal?.()||null,weeklyProgram:window.deutschaiWeeklyContext?.()||null,level,placementLevel:levels.includes(t.level)?t.level:null,goal:levels.includes(personal.goal)?personal.goal:null,dailyMinutes:Number(p.dailyMinutes)||Number(s.daily)||20,completedLessons:Array.isArray(s.completed)?s.completed.length:0,learnedWords:Object.keys(s.learned||{}).length,focusAreas:Array.isArray(p.focusAreas)?p.focusAreas.filter(x=>typeof x==='string').slice(0,10).map(x=>x.slice(0,100)):[],planDate:d.date||null,plan:Array.isArray(d.content?.schedule)?d.content.schedule.slice(0,12).map((x,i)=>({title:String(x.activity||x.title||'').slice(0,150),minutes:Number(x.minutes)||0,done:s.dailyPlanProgress?.date===d.date&&!!s.dailyPlanProgress?.completed?.[i]})):[],theme:s.theme||'dark',shortcuts:Array.isArray(s.mobileShortcuts)?s.mobileShortcuts.filter(x=>editRoutes.includes(x)).slice(0,3):['home','lessons','practice']};
+    return {curriculumNext:window.deutschaiNextEducation?.()||null,welcomeTour:tourState(),conversationMemory:editMemory(),mastery:window.deutschaiMasterySummary?.()||null,learningGoal:window.deutschaiGetLearningGoal?.()||null,weeklyProgram:window.deutschaiWeeklyContext?.()||null,level,placementLevel:levels.includes(t.level)?t.level:null,goal:levels.includes(personal.goal)?personal.goal:null,dailyMinutes:Number(p.dailyMinutes)||Number(s.daily)||20,completedLessons:Array.isArray(s.completed)?s.completed.length:0,learnedWords:Object.keys(s.learned||{}).length,focusAreas:Array.isArray(p.focusAreas)?p.focusAreas.filter(x=>typeof x==='string').slice(0,10).map(x=>x.slice(0,100)):[],planDate:d.date||null,plan:Array.isArray(d.content?.schedule)?d.content.schedule.slice(0,12).map((x,i)=>({title:String(x.activity||x.title||'').slice(0,150),minutes:Number(x.minutes)||0,done:s.dailyPlanProgress?.date===d.date&&!!s.dailyPlanProgress?.completed?.[i]})):[],theme:s.theme||'dark',shortcuts:Array.isArray(s.mobileShortcuts)?window.MayaCore?.shortcuts(s.mobileShortcuts,editRoutes)||s.mobileShortcuts.slice(0,4):['home','learn','program','progress']};
   }
   function felcanScreenContext(questionNumber){
     const root=document.getElementById('view');
@@ -1188,32 +707,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     el.hidden=false;
     return el;
   }
-  const hologramMobileFix=document.createElement('style');hologramMobileFix.textContent=`
-  #maya-voice-panel .maya-voice-status-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
-  #maya-voice-panel .maya-voice-hologram{overflow:visible!important;display:block}
-
-  html body #maya-voice-panel{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important}
-  #maya-voice-panel .maya-voice-connecting{display:none;box-sizing:border-box;width:160px;padding:4px;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ink,#e5d7ff);text-align:center;pointer-events:none;align-items:center;justify-content:center;flex-direction:column;gap:6px}
-  #maya-voice-panel[data-state="connecting"] .maya-voice-hologram{display:none!important}
-  #maya-voice-panel[data-state="connecting"] .maya-voice-connecting{display:flex;animation:mayaConnectIn .35s ease-out both}
-  #maya-voice-panel .maya-voice-connecting strong{font-size:12px;font-weight:550;letter-spacing:.04em;text-shadow:0 0 14px #ac87ff80}
-  #maya-voice-panel .maya-voice-connecting small,#maya-voice-panel .maya-connect-progress{display:none}
-  #maya-voice-panel .maya-connect-orb{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;width:66px;height:66px;margin:0 0 4px;border:0;border-radius:50%;background:radial-gradient(circle,#ae88ff22,transparent 72%);box-shadow:none}
-  #maya-voice-panel .maya-connect-orb::before,#maya-voice-panel .maya-connect-orb::after{content:'';position:absolute;inset:4px;border:1px solid #bda0ff33;border-top-color:#d2b7ff;border-bottom-color:#9f75ff;border-radius:50%;animation:mayaConnectOrbit 2.6s linear infinite;filter:drop-shadow(0 0 4px #ba90ff)}
-  #maya-voice-panel .maya-connect-orb::after{inset:11px;animation-direction:reverse;animation-duration:3.8s;opacity:.65}
-  #maya-voice-panel .maya-connect-orb i{display:block;width:3px;height:19px;border-radius:4px;background:#bda0ff;box-shadow:0 0 7px #bda0ff99;transform:scaleY(.45);animation:mayaConnectWave 1.25s ease-in-out infinite alternate}
-  #maya-voice-panel .maya-connect-orb i:nth-child(2){animation-delay:.15s}#maya-voice-panel .maya-connect-orb i:nth-child(3){animation-delay:.3s}#maya-voice-panel .maya-connect-orb i:nth-child(4){animation-delay:.45s}#maya-voice-panel .maya-connect-orb i:nth-child(5){animation-delay:.6s}
-  #maya-voice-panel .maya-voice-hologram{transform-origin:50% 100%;opacity:1;transform:translateY(0) scale(1);transition:opacity .38s ease,transform .52s cubic-bezier(.2,.7,.2,1)}
-  #maya-voice-panel[data-motion="rise"] .maya-voice-hologram{animation:mayaHologramRise .65s cubic-bezier(.16,1,.3,1) both}
-  #maya-voice-panel[data-motion="sink"] .maya-voice-hologram{animation:mayaHologramSink .45s ease-in both}
-  @keyframes mayaHologramRise{from{opacity:0;transform:translateY(65px) scale(.85)}to{opacity:1;transform:translateY(0) scale(1)}}
-  @keyframes mayaHologramSink{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(65px) scale(.85)}}
-  @keyframes mayaConnectIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-  @keyframes mayaConnectOrbit{to{transform:rotate(360deg)}}
-  @keyframes mayaConnectWave{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-  @media(prefers-reduced-motion:reduce){#maya-voice-panel .maya-voice-connecting,#maya-voice-panel .maya-connect-orb i,#maya-voice-panel .maya-connect-orb::before,#maya-voice-panel .maya-connect-orb::after,#maya-voice-panel .maya-voice-hologram{animation:none!important;transition:none!important}}
-  @media(max-width:780px){#maya-voice-panel .maya-voice-hologram{max-height:38dvh!important;max-width:58vw!important;height:auto!important}}
-  `;document.head.append(hologramMobileFix);
+  
   function animateMayaHologram(panel,speaking){
     if(mayaHologramFrame){cancelAnimationFrame(mayaHologramFrame);mayaHologramFrame=0;}
     const mouth=panel.querySelector('.eh-mouth-open'),teeth=panel.querySelector('.eh-teeth');
@@ -1330,7 +824,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
       felcanVisual('error','Ses başlatılamadı');
     }
   }
-  function felkan(intent='auto'){startFelcanVoice(intent)}
+  function felkan(intent='auto'){window.MayaSpeech?.stop();startFelcanVoice(intent)}
 
   let activityTicker=null;
   function startStudyAttendance(){
@@ -1351,7 +845,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     button.title='Maya ile konuş';
     button.setAttribute('aria-label','Maya ile sesli konuşmaya başla');
     button.setAttribute('aria-pressed','false');
-    button.innerHTML='<img class="da-felcan-logo" src="./favicon.svg?v=maya-1" alt=""><span class="da-felcan-text">Maya<span class="da-felcan-sub">Konuşmak için dokun</span></span>';
+    button.innerHTML='<img class="da-felcan-logo" src="./favicon.svg?v=maya-2" alt=""><span class="da-felcan-text">Maya<span class="da-felcan-sub">Konuşmak için dokun</span></span>';
     button.onclick=startFelcanVoice;
     document.getElementById('view')?.addEventListener('click',event=>{
       const question=event.target.closest(felcanQuestionSelector);
@@ -1406,6 +900,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
       if(hydrate(cloudState)){
         sessionStorage.setItem('da-hydrated','1');location.reload();return;
       }
+      resumePending();
       account();
       floatingFelcan();
       startStudyAttendance();
@@ -1422,3 +917,4 @@ const editMemoryKey='deutschai-edit-memory-v1';
     }
   });
 })();
+
