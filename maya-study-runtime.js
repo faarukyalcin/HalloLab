@@ -421,7 +421,7 @@
       options.hidden=true;
       preview.hidden=false;
       input.setAttribute('aria-expanded','false');
-      preview.innerHTML=`<div class="hl-word-result"><strong lang="de">${esc(match.word.de)}</strong><span>${esc(match.word.tr)}</span>${match.word.example_de?`<span lang="de">${esc(match.word.example_de)}</span>`:''}<button type="button" data-open-words>Kelime kartlarını aç</button></div>`;
+      preview.innerHTML=`<div class="hl-word-result"><strong lang="de">${esc(match.word.de)}</strong><span>${esc(match.word.tr)}</span>${match.word.example_de?`<span lang="de">${esc(match.word.example_de)}</span>`:''}<button type="button" data-open-words="${DATA.vocabulary.indexOf(match.word)}">Kelime kartlarını aç</button></div>`;
       highlight(-1);
       status.textContent=`${match.word.de}. ${match.word.tr}.`;
     };
@@ -455,7 +455,7 @@
     });
     results.addEventListener('pointerdown',event=>{if(event.target.closest('[data-result]'))event.preventDefault();});
     results.addEventListener('click',event=>{
-      if(event.target.closest('[data-open-words]')){setPage('words');return;}
+      const wordButton=event.target.closest('[data-open-words]');if(wordButton){const index=Number(wordButton.dataset.openWords);if(DATA.vocabulary[index]){wordSearchId=index;wordIndex=0;wordBack=false;wordMode='kart';plannedStudy=null;reviewFocus=null;engineFocus=null;localStudyModes.add('words');personalStudyModes.delete('words');if(page==='words')render();else setPage('words');}return;}
       const result=event.target.closest('[data-result]');
       if(result)open(Number(result.dataset.result));
     });

@@ -50,6 +50,8 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await page.reload();await page.locator('.maya-ai-page .maya-chat-form').waitFor();assert.ok(page.url().endsWith('#maya'));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'Maya mobile page overflow');
    await page.locator('.maya-study-frame .maya-top-menu:visible').click();await page.locator('#mobile-more-menu.open .maya-app-link').waitFor();
+   assert.equal(await page.locator('.app.study-app').getAttribute('inert'),'');
+   assert.equal(await page.locator('body > .maya-persistent-dock').getAttribute('inert'),'');
    await page.locator('#mobile-more-menu [data-edit-shortcuts]').click();await page.locator('#maya-shortcut-editor select[data-slot="1"]').selectOption('words');await page.locator('#maya-shortcut-editor [data-save]').click();
    assert.equal(await dock.locator('button[data-maya-route="words"]').count(),1,'custom shortcut survived');
    await page.goto(base+'/#words');await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();
@@ -65,6 +67,11 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    const listen=page.locator('#maya-word-card button[data-vocab]');await listen.click();await page.waitForFunction(()=>window.__voiceMock.plays===1);
    await listen.click();await page.waitForFunction(()=>window.__voiceMock.plays===2);
    assert.equal(await page.evaluate(()=>window.__voiceMock.calls),1,'second listening must reuse a clip');
+   await page.setViewportSize({width:1280,height:800});await page.goto(base+'/#home');
+   await page.locator('.hl-search input').fill('elma');await page.getByRole('option',{name:/Apfel/}).click();
+   await page.locator('[data-open-words]').click();await page.getByRole('button',{name:'Kelime kartını çevir'}).waitFor();
+   assert.match(await page.locator('#maya-word-card').textContent(),/elma|Apfel/);
+   assert.ok(await page.evaluate(()=>DATA.exercises.filter(x=>x.skill==='article').every(x=>!/^___ (der|die|das) /i.test(x.passage))));
    await page.close();
    const visitor=await browser.newPage();
    await visitor.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="'+base+'";'}));

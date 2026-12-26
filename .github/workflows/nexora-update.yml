@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'backend/src.js'
+      - 'maya-teacher.js'
       - 'backend/nexora.test.mjs'
       - '.github/workflows/nexora-update.yml'
   workflow_dispatch:
