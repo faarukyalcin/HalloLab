@@ -243,6 +243,16 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await fresh.locator('.maya-mobile .mg-coach [data-guide=list]').click();
    await fresh.locator('.mg-dialog [data-guide=s12]').click();await fresh.locator('.mg-dialog [data-guide=roleplay]').click();
    await fresh.waitForURL(/#maya$/);assert.match(await fresh.locator('#maya-chat-input').inputValue(),/Bankada/);
+   const chat=async msg=>{
+     await fresh.locator('#maya-chat-input').fill(msg);
+     await fresh.locator('.maya-chat-form').evaluate(form=>form.requestSubmit());
+   };
+   await chat('Kafe dersi');await chat('Ein Glas Wasser, bitte.');
+   await chat('Eine Kaffee, bitte.');await chat('Einen Kaffee, bitte.');await chat('Einen Tee, bitte.');
+   await fresh.reload();await fresh.locator('.cafe-progress').waitFor({timeout:6000});
+   assert.match(await fresh.locator('.cafe-progress').innerText(),/Tee · Bağımsız/);
+   await chat('Defterimi aç');
+   await fresh.getByText('Kafede sipariş · tekrar planı',{exact:true}).waitFor({timeout:5000});
    await fresh.close();
    await account.addInitScript(f=>sessionStorage.setItem('deutschai:auth:v2',JSON.stringify({token:'isolated-fixture',user:f,expiresAt:Date.now()+600000})),fixture);
    await account.goto(base+'/#home');await account.locator('.da-onboard').waitFor();

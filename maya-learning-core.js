@@ -123,10 +123,19 @@
     return prompt&&answers.length&&reply.includes(prompt)?{kind:'translation',prompt,answers}:null;
   }
   const recallKey=v=>String(v||'').normalize('NFKC').toLocaleLowerCase('de').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+  const equivalents=[
+    ['ein wasser bitte','ein glas wasser bitte','bitte ein glas wasser','ich möchte bitte ein wasser','ich möchte ein glas wasser bitte','ein wasser bitte schön'],
+    ['einen kaffee bitte','eine tasse kaffee bitte','ich möchte einen kaffee bitte','ich hätte gern einen kaffee','einen kaffee hätte ich gern'],
+    ['einen tee bitte','eine tasse tee bitte','ich möchte einen tee bitte','ich hätte gern einen tee'],
+    ['guten morgen papa','guten morgen vater','guten morgen papi','morgen papa'],
+    ['du wohnst hier','hier wohnst du'],['wir spielen heute','heute spielen wir']
+  ];
+  const phrase=v=>recallKey(v).replace(/[,،]/g,' ').replace(/\s+/g,' ').trim();
   function checkTranslation(pending,message){
     if(!pending||!message||/\?|ipucu|anlamı|neden|açıkla|bilmiyorum|yardım/i.test(message)||message.length>100)return null;
     const key=recallKey(message);
     if(pending.answers.some(x=>recallKey(x)===key))return 'correct';
+    if(!pending.exact&&equivalents.some(group=>group.includes(phrase(message))&&pending.answers.some(a=>group.includes(phrase(a)))))return 'correct';
     return 'unmatched';
   }
   function cleanTurns(value) {
