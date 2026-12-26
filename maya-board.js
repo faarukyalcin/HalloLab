@@ -1,0 +1,90 @@
+(()=>{
+'use strict';
+const shown=new Set();
+const key=id=>(window.DeutschAI?.user?.id||'guest')+':'+id;
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const controls=()=>`<section class="mb-shell" aria-label="Maya öğretmen">
+<form class="mb-form"><input aria-label="Maya'ya sor" maxlength="160" placeholder="1. soruyu anlamadım" autocomplete="off"><button type="submit">Tahtada anlat</button><button type="button" data-mb="voice">Sesli Maya</button></form>
+<div class="mb-msg" role="status"></div><div class="mb-panel" hidden></div></section>`;
+let current;
+function context(){
+ if(document.querySelector('#da-auth-screen:not([hidden])'))return null;
+ const d=document.querySelector('dialog[open]');
+ if(d&&!d.matches('.mc.quiz-mode'))return null;
+ const host=d||document.querySelector('#questions')?.parentElement;
+ const shell=host?.querySelector('.mb-shell');
+ return shell?{shell,d}:null;
+}
+function lookup(d,n){
+ if(d)return d.mayaQuestion?.(n);
+ const list=window.deutschaiPracticeItems?.()||[];
+ const active=[...document.querySelectorAll('#questions .question')].find(el=>el.getBoundingClientRect().bottom>80&&el.getBoundingClientRect().top<innerHeight);
+ const number=n??(active?Number(active.id.slice(2))+1:1);
+ const q=list[number-1];
+ if(!q)return null;
+ return {number,prompt:q.prompt,passage:q.passage,answer:q.answer,explanation:q.explanation,assist(){
+  const el=document.getElementById('q-'+(number-1));
+  if(!el?.dataset.done)shown.add(key(q.id));
+ }};
+}
+function act(action='open',n){
+ const ctx=context();
+ if(!ctx)return {success:false,error:'Alıştırma veya sınıf sorusu aç.'};
+ const {shell,d}=ctx,box=shell.querySelector('.mb-panel'),msg=shell.querySelector('.mb-msg');
+ const fail=error=>{msg.textContent=error;return {success:false,error}};
+ msg.textContent='';
+ if(action==='close'){box.hidden=true;box.replaceChildren();current=null;return {success:true,closed:true}}
+ if(action==='open'){
+  if(n!=null&&(!Number.isInteger(n)||n<1))return fail('Soru numarasını kontrol et.');
+  const q=lookup(d,n??undefined);
+  if(!q)return fail('Bu soru henüz açık değil. Açılmış bir soru numarası söyle.');
+  q.assist();
+  current={shell,q,step:0};
+ }else if(current?.shell!==shell)return fail('Önce bir soru aç.');
+ else if(action==='next'||action==='back')current.step=Math.min(2,Math.max(0,current.step+(action==='next'?1:-1)));
+ else if(action!=='read')return fail('Tahtada ileri veya geri gidebilirsin.');
+ const {q,step}=current;
+ const answer=String(q.answer??'');
+ const prompt=String(q.prompt||'');
+ const example=String(q.passage||prompt);
+ const source=example.includes('___')?example:prompt.includes('___')?prompt:example;
+ const completed=source.replace(/_{2,}/,()=>answer);
+ const line=step===0?'Önce soruyu oku. Hangi kelimeyi veya yapıyı arıyoruz?':step===1?(q.explanation||'Örnekteki kelimelerin görevlerine ve sırasına bak.'):('Yanıt: '+answer);
+ const drawing=source.split(/_{2,}/).map(esc).join('<mark>'+esc(step===2?answer:'?')+'</mark>');
+ const say=step===2&&completed!==source?completed:line;
+ box.hidden=false;
+ box.innerHTML=`<header><img src="./maya-fox.webp" alt=""><b>${q.number}. soru · ${['Soruyu anla','Kuralı gör','Çözümü kontrol et'][step]}</b><button data-mb="close" aria-label="Tahtayı kapat">×</button></header>
+ <div aria-live="polite">${source!==prompt?'<p>'+esc(prompt)+'</p>':''}<strong>${drawing}</strong>
+ <svg viewBox="0 0 220 35" aria-hidden="true"><path d="M9 6 Q100 1 206 6 M100 10 Q101 22 120 29 L110 30 M120 29 L116 19"/></svg>
+ <p class="mb-note">${esc(line)}</p></div>
+ <nav><button data-mb="back" ${step===0?'disabled':''}>Geri</button><button data-mb="read">Dinle</button><button data-mb="${step===2?'close':'next'}">${step===2?'Soruya dön':'Devam →'}</button></nav>`;
+ if(action==='read'){
+  if(step===2&&completed!==source)window.MayaSpeech?.speak(say)?.catch(()=>msg.textContent='Ses açılamadı.');
+  else if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(say);u.lang='tr-TR';speechSynthesis.speak(u);}
+  else msg.textContent='Bu cihazda seslendirme kullanılamıyor.';
+ }
+ box.scrollIntoView({block:'nearest'});
+ return {success:true,number:q.number,step:step+1,question:prompt,example:step===2?completed:source,explanation:line};
+}
+function command(input){
+ const text=input.toLocaleLowerCase('tr-TR').trim();
+ if(/kapat|soruya dön/.test(text))return act('close');
+ if(/geri|önceki/.test(text))return act('back');
+ if(/devam|ileri|sonraki/.test(text))return act('next');
+ if(/dinle|seslendir/.test(text))return act('read');
+ const num=text.match(/\d+/);
+ const ordinal=['birinci','ikinci','üçüncü','dördüncü','beşinci','altıncı','yedinci','sekizinci','dokuzuncu','onuncu'].findIndex(x=>text.includes(x));
+ return act('open',num?Number(num[0]):ordinal>=0?ordinal+1:undefined);
+}
+document.addEventListener('submit',e=>{
+ if(!e.target.matches('.mb-form'))return;
+ e.preventDefault();const input=e.target.querySelector('input');
+ if(command(input.value).success)input.value='';
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('.mb-shell [data-mb]');if(!b)return;
+ if(b.dataset.mb==='voice')window.DeutschAI?.openFelkan();
+ else act(b.dataset.mb);
+});
+window.MayaBoard={controls,act,command,helped:id=>shown.has(key(id))};
+})();

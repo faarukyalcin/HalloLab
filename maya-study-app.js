@@ -758,7 +758,7 @@ function practice(){
   const items=currentPracticeItems();
   const shown=practiceKind==='wrong'?items:items.slice(0,15);
   shell('Alıştırmalar',`<div class="study-filters">${Object.entries(PRACTICE_LABELS).map(([id,label])=>`<button class="btn ${practiceKind===id?'':'ghost'}" aria-pressed="${practiceKind===id}" onclick="practiceKind='${id}';practice()">${label}${id==='wrong'?' ('+state.reviewQuestions.length+')':''}</button>`).join('')}${practiceKind!=='wrong'?levelControl(level,'practiceLevel=this.value;practice()'):''}</div>
-    <div id="questions">${shown.map(questionHTML).join('')||'<div class="card empty">Tekrar sırası boş.</div>'}</div>
+    ${shown.length?window.MayaBoard.controls():""}<div id="questions">${shown.map(questionHTML).join('')||'<div class="card empty">Tekrar sırası boş.</div>'}</div>
     ${items.length>shown.length?`<button id="more-questions" class="btn ghost">Daha fazla soru göster (${items.length-shown.length})</button>`:''}`);
   const more=document.querySelector('#more-questions');
   if(more)more.onclick=()=>{
@@ -807,9 +807,11 @@ function checkQuestion(button){
   if(box.closest('#examqs')){button.classList.add('selected');for(const option of box.querySelectorAll('button'))option.disabled=true;box.querySelector('.feedback').textContent='Cevap kaydedildi.';return;}
   showAnswer(box,button,String(q.answer),ok);
   box.querySelector('.feedback').textContent=(ok?'Doğru. ':'Doğru cevap: '+q.answer+'. ')+(q.explanation||'');
-  if(ok){state.reviewQuestions=state.reviewQuestions.filter(id=>id!==q.id);awardStudy('question:'+q.id,5);}
-  else { if(!state.reviewQuestions.includes(q.id))state.reviewQuestions.push(q.id); awardStudy('question-attempt:'+q.id,0); }
-  state.attempts.push({ok,id:q.id,skill:q.skill,level:q.level,at:Date.now()});
+  const assisted=window.MayaBoard.helped(q.id);
+  if(assisted)box.querySelector('.feedback').textContent+=' · Destekli çalışma';
+  if(ok&&!assisted){state.reviewQuestions=state.reviewQuestions.filter(id=>id!==q.id);awardStudy('question:'+q.id,5);}
+  else if(!ok){ if(!state.reviewQuestions.includes(q.id))state.reviewQuestions.push(q.id); awardStudy('question-attempt:'+q.id,0); }
+  state.attempts.push({ok,assisted,id:q.id,skill:q.skill,level:q.level,at:Date.now()});
   save();
 }
 function exam(){  const candidates=DATA.exercises.filter(q=>q.level===state.level&&Array.isArray(q.options));
