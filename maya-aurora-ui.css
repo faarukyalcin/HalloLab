@@ -205,3 +205,13 @@ body .mc.quiz-mode .quiz-hint{display:block;margin:12px auto;color:var(--maya-ac
 body .mc.quiz-mode .mc-primary{width:100%;margin:8px 0;min-height:50px}
 body .mc.quiz-mode button:disabled{opacity:.55;cursor:default}
 @media(max-width:700px){body dialog.mc[open]{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;padding:max(18px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}}
+
+.daily-strip progress{appearance:none;-webkit-appearance:none;border:0;border-radius:9px;background:var(--maya-highlight);overflow:hidden}
+.daily-strip progress::-webkit-progress-bar{background:var(--maya-highlight)}
+.daily-strip progress::-webkit-progress-value{background:#aa85f2;border-radius:9px}
+.daily-strip progress::-moz-progress-bar{background:#aa85f2;border-radius:9px}
+.maya-mobile .compact-plan header{display:flex;justify-content:space-between;width:100%}
+.maya-mobile .compact-plan button.plan-link{width:auto;flex:none}
+.maya-mobile .compact-practice button.quick-link svg{width:25px;height:25px}
+.mc.quiz-mode .quiz-read{display:inline-flex;align-items:center;gap:7px;padding:9px 14px}
+.mc.quiz-mode .quiz-read svg{width:19px;height:19px}

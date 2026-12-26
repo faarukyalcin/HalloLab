@@ -28,7 +28,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
   const list=card.querySelector('[data-guide=list]'),scene=card.querySelector('[data-guide=start]');
   card.classList.add('mc-entry');
   const robot=document.createElement('div');robot.className='mc-orbit';robot.setAttribute('aria-hidden','true');
-  card.querySelector('.mg-face,header img').remove();robot.innerHTML='<img src="./maya-companion.svg" alt="">';card.append(robot);
+  card.querySelector('.mg-face').remove();robot.innerHTML='<img src="./maya-companion.svg" alt="">';card.append(robot);
   card.querySelector('h2').textContent=next.topic;
   const caption=card.querySelector('small');
   caption.textContent=level+'  ·  DERS '+String(items.indexOf(next)+1).padStart(2,'0');
@@ -125,6 +125,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
   }
   const example=()=>unit.examples?.[session.example||0]||unit.vocabulary[session.example||0];
   const rule=()=>unit.explanation||({listening:'Önce konuşmayı dinle. Saat, yer ve kişi gibi ayrıntılara dikkat et.',reading:'Önce soruyu oku. Sonra metinde cevabı destekleyen ifadeyi bul.'}[node.skill]||'Kelimelerin anlamına ve cümledeki yerine bakalım.');
+  const readPrompt=q=>String(q.passage||(/_{2,}/.test(q.question)&&!/[çğıİşŞ]/.test(q.question)?q.question:'')).replace(/_{2,}/g,', ').trim();
   const action=(k,t)=>btn(k,t,'mc-primary');
   function draw(){
    selected=-1;
@@ -141,6 +142,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
     const i=s.order[s.index],q=unit.questions[i],a=s.answers[s.index],locked=a!==undefined;
     title='Soru '+(s.index+1)+' / '+s.order.length;
     body='<progress max="'+s.order.length+'" value="'+s.answers.length+'"></progress><h3>'+esc(q.question)+'</h3>'+(q.passage?'<p lang="de">'+esc(q.passage)+'</p>':'')+(q.audioText?btn('audio','Kaydı dinle')+btn('transcript','Metinle çalış'):'')+(s.assisted||locked&&a.assisted?'<p>Destekli çalışma · '+esc(q.audioText||rule())+'</p>':'');
+    if(!q.audioText&&readPrompt(q))body+='<button type="button" data-mc="read" class="quiz-read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>Dinle</button>';
     if(!q.audioText||played||locked||s.assisted)body+='<div class="mc-words">'+q.options.map((o,j)=>locked?'<span class="'+(j===core.answerIndex(q)?'mc-good':j===a.choice?'mc-bad':'')+'">'+esc(o)+'</span>':btn('answer:'+j,o)).join('')+'</div>';
     if(!locked&&(!q.audioText||played||s.assisted)){
      if(!s.assisted&&!q.audioText)body+=btn('reveal','✧ Maya, ipucu ver','quiz-hint');
@@ -204,6 +206,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    }
    if(k==='quiz')a.step=3;
    const i=a.order[a.index],q=unit.questions[i];
+   if(k==='read')return speak(readPrompt(q));
    if(k==='audio')return speak(q.audioText,false,()=>{played=true;draw();});
    if(k==='transcript'&&!a.answers[a.index])a.assisted=true;
    if(k==='reveal'&&!a.answers[a.index])a.assisted=true;
