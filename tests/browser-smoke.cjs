@@ -101,10 +101,25 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    });
    console.log('question contrast',JSON.stringify(ratios));
    assert.ok(ratios.every(x=>x>=4.5),JSON.stringify(ratios));
-   for(const [width,light] of [[1366,false],[390,false],[390,true],[1024,true],[320,false]]){
+   for(const [width,light] of [[2048,false],[1366,false],[1230,true],[1229,false],[1024,true],[1000,false],[999,true],[390,false],[390,true],[320,false]]){
      await studio.setViewportSize({width,height:850});
      await studio.evaluate(light=>{state.theme=light?'light':'dark';render()},light);
      await studio.locator('.mc-entry:visible').waitFor();
+     await studio.locator('#maya-smart-panel').waitFor({timeout:5000});
+     const layout=await studio.evaluate(()=>{
+       const panel=document.querySelector('#maya-smart-panel');
+       const grid=document.querySelector(innerWidth>=1000?'.maya-desktop':'.maya-mobile');
+       const p=panel.getBoundingClientRect(),g=grid.getBoundingClientRect();
+       const input=document.querySelector('.maya-search input'),css=getComputedStyle(input);
+       const canvas=document.createElement('canvas').getContext('2d');
+       canvas.font=css.fontSize+' '+css.fontFamily;
+       const room=input.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+       return {width:innerWidth,x:p.x,w:p.width,expected:g.x,grid:g.width,below:p.top>=g.bottom-1,
+         fits:panel.scrollWidth<=panel.clientWidth+1,search:innerWidth<1000||room>=canvas.measureText(input.placeholder).width,
+         columns:new Set([...panel.querySelectorAll('.maya-smart-metric')].map(m=>m.offsetLeft)).size};
+     });
+     console.log('Home geometry',JSON.stringify(layout));
+     assert.ok(Math.abs(layout.x-layout.expected)<2&&Math.abs(layout.w-layout.grid)<2&&layout.below&&layout.fits&&layout.search&&layout.columns===(width>=1000?4:2),JSON.stringify(layout));
      const report=await studio.evaluate(()=>({width:document.documentElement.scrollWidth,chip:document.querySelector('.mc-entry button.mc-primary').innerText}));
      assert.ok(report.chip.trim());
      if(width<1000){

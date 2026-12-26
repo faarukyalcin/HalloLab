@@ -236,3 +236,37 @@ html body #da-auth-screen .da-profile-aurora .da-photo-actions button{flex:1 1 8
 html body .app.study-app #view.main .adaptive-question .adaptive-feedback{color:var(--maya-text)}
 html body .maya-overview .maya-search>svg,html body .maya-overview .maya-search>svg path{stroke:var(--maya-muted)}
 html body .maya-overview .maya-pill,html body .maya-chat-form button[type=submit],html body .mc button.mc-primary,html body .maya-overview .mc-entry button.mc-primary{background:var(--maya-action);color:var(--maya-on-accent)}
+
+/* Late dashboard sections belong to the content column, never the rail. */
+.maya-overview > .maya-home-extras:empty {display:none}
+.maya-overview > .maya-home-extras {min-width:0;width:100%}
+@media(min-width:1000px){
+ .maya-overview > .maya-home-extras {grid-column:desktop-start / desktop-end}
+ .maya-overview > .maya-home-extras .maya-smart-panel {margin:0}
+}
+.maya-overview .maya-topbar .maya-search{min-width:0}
+html body .app.study-app #view .maya-overview .maya-search input[type=search]{
+ box-sizing:border-box;width:100%;min-width:0;font:400 16px/1.35 system-ui,sans-serif!important;padding:10px 12px 10px 42px!important
+}
+#maya-smart-panel{box-sizing:border-box;min-width:0;max-width:100%;background:var(--maya-panel);border-color:var(--maya-line);color:var(--maya-text);overflow-wrap:anywhere;container-type:inline-size}
+#maya-smart-panel .maya-smart-head small{color:var(--maya-accent-text)}
+#maya-smart-panel :is(.maya-smart-metric,.maya-session-step){background:var(--maya-inset);border-color:var(--maya-line);min-width:0}
+#maya-smart-panel :is(.maya-session-step small,.maya-smart-metric span,.maya-usage-row){color:var(--maya-muted)}
+#maya-smart-panel :is(.maya-smart-head h3,.maya-usage-row strong){color:var(--maya-text)}
+#maya-smart-panel .maya-smart-head .badge{background:var(--maya-highlight);color:var(--maya-accent-text);white-space:normal}
+#maya-smart-panel .maya-session-step button{color:var(--maya-on-accent);background:var(--maya-action);min-height:44px;flex:none;padding-inline:14px}
+#maya-smart-panel .maya-session-step>div{flex:1 1 120px;min-width:0}
+#maya-smart-panel .maya-smart-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+#maya-smart-panel .maya-readiness-bar{background:var(--maya-highlight)}
+#maya-smart-panel .maya-readiness-bar i{background:var(--maya-action)}
+#maya-smart-panel [hidden]{display:none}
+@container (min-width:600px){
+ #maya-smart-panel .maya-smart-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #maya-smart-panel .maya-session-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #maya-smart-panel .maya-session-step:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(max-width:999px){
+ .maya-overview .maya-home-extras{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+ #maya-smart-panel{padding:14px;gap:12px}
+ #maya-smart-panel .maya-smart-metric{padding:10px}
+}
