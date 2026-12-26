@@ -33,7 +33,7 @@ function act(action='open',n){
  const {shell,d}=ctx,box=shell.querySelector('.mb-panel'),msg=shell.querySelector('.mb-msg');
  const fail=error=>{msg.textContent=error;return {success:false,error}};
  msg.textContent='';
- if(action==='close'){box.hidden=true;box.replaceChildren();current=null;return {success:true,closed:true}}
+ if(action==='close'){window.MayaSpeech?.stop();window.speechSynthesis?.cancel();box.hidden=true;box.replaceChildren();current=null;return {success:true,closed:true}}
  if(action==='open'){
   if(n!=null&&(!Number.isInteger(n)||n<1))return fail('Soru numarasını kontrol et.');
   const q=lookup(d,n??undefined);
@@ -66,7 +66,37 @@ function act(action='open',n){
  box.scrollIntoView({block:'nearest'});
  return {success:true,number:q.number,step:step+1,question:prompt,example:step===2?completed:source,explanation:line};
 }
+const routes=new Map([
+ ['ana sayfayı aç','home'],['ana sayfaya dön','home'],['dersleri aç','lessons'],['grameri aç','grammar'],
+ ['kelimeleri aç','words'],['kelime kartlarını aç','words'],['alıştırmaları aç','practice'],['pratik yapalım','practice'],
+ ['programımı aç','program'],['programı aç','program'],['ilerlememi göster','progress'],['yazmayı aç','writing'],
+ ['defterimi aç','notes'],['defteri aç','notes'],['dersime dön','resume'],['derse başla','resume'],['sınıfı aç','resume'],['ders yolumu aç','map']
+]);
+const normalize=s=>s.trim().toLocaleLowerCase('tr-TR').replace(/^maya[, ]+|[.!?]+$/g,'').replace(/\s+/g,' ');
+function navigate(target){
+ if(![...routes.values()].includes(target)||document.querySelector('#da-auth-screen:not([hidden]),dialog[open]:not(.mc)'))return {success:false};
+ const modal=document.querySelector('dialog.mc[open]');
+ if(modal&&['notes','map'].includes(target)){
+  const button=modal.querySelector('[data-mc="'+target+'"]');
+  if(button){button.click();return {success:true,page:target};}
+ }
+ if(modal&&target==='resume'){
+  modal.querySelector('[data-mc=resume]')?.click();
+  return {success:modal.classList.contains('quiz-mode')||!!modal.querySelector('[data-mc=board],[data-mc=write],[data-mc=quiz]')};
+ }
+ const homeTool=['notes','map','resume'].includes(target);
+ modal?.close();
+ window.setPage(homeTool?'home':target);
+ if(homeTool){
+  const button=[...document.querySelectorAll('.mc-entry [data-mc="'+target+'"]')].find(el=>el.getClientRects().length);
+  if(!button)return {success:false};
+  button.click();
+ }
+ return {success:true,page:target};
+}
 function command(input){
+ const route=routes.get(normalize(input));
+ if(route)return navigate(route);
  const text=input.toLocaleLowerCase('tr-TR').trim();
  if(/kapat|soruya dön/.test(text))return act('close');
  if(/geri|önceki/.test(text))return act('back');
@@ -86,5 +116,5 @@ document.addEventListener('click',e=>{
  if(b.dataset.mb==='voice')window.DeutschAI?.openFelkan();
  else act(b.dataset.mb);
 });
-window.MayaBoard={controls,act,command,helped:id=>shown.has(key(id))};
+window.MayaBoard={controls,act,command,navigate,route:input=>routes.get(normalize(input)),helped:id=>shown.has(key(id))};
 })();

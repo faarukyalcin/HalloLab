@@ -220,6 +220,7 @@ function ulSample(k,n){let l=UL[k].slice();if(n&&n<l.length){for(let i=l.length-
 
 const rpScFields={type:'OBJECT',properties:{id:{type:'STRING'},emo:{type:'STRING',description:'1-3 emoji sahne görseli'},title:{type:'STRING',description:'Türkçe kısa başlık'},place:{type:'STRING',description:'Mekan (Almanca ad + isteğe bağlı Türkçe)'},situation_tr:{type:'STRING'},npc_name:{type:'STRING'},npc_role:{type:'STRING'},user_role:{type:'STRING',description:'Kullanıcının rolü (Türkçe)'},goal_tr:{type:'STRING'},phrases:{type:'ARRAY',items:{type:'STRING'},description:'4-6 faydalı Almanca kalıp'}}};
 const DECLS=[
+ {name:'classroom_control',description:'Kullanıcı açıkça isterse defterini (notes), ders yolunu (map) veya kaldığı sınıf dersini (resume) aç.',parameters:{type:'OBJECT',properties:{target:{type:'STRING',enum:['notes','map','resume']}},required:['target']}},
  {name:'study_board',description:'Sınıf veya alıştırma için tahtada anlat. Öğrenci soruyu anlamadığında, tahtada çizmeni istediğinde veya bir sonraki adımı istediğinde çağır. Yalnızca dönen adımı seslendir.',parameters:{type:'OBJECT',properties:{action:{type:'STRING',enum:['open','next','back','close']},number:{type:'INTEGER'}},required:['action']}},
  {name:'read_current_study',description:'Açık Maya sayfasını o anda okur. Belirli bir soru numarası söylendiyse number ver; ekran dışındaki sorular da bulunur. Bu soru gibi bir ifadede numara vermeden çağır.',parameters:{type:'OBJECT',properties:{number:{type:'INTEGER'}}}},
  {name:'set_layout',description:'Maya amblemini ekranda istenen konuma taşır. center seçilirse tüm paneller kapanır ve amblem ortada büyür.',
@@ -440,6 +441,7 @@ function describeFelcanScreen(context){
 function activationPrompt(context,intent='auto'){
  const page=context?.surface||context?.page||'home',lesson=context?.lessonDetails;
  const base='ŞİMDİ öğrencinin sesini veya sorusunu beklemeden Türkçe sesli konuşmaya başla. ';
+ if(page==='classroom')return base+'Açık soruyu kısaca tanıt, yanıtı söyleme. Öğrenci yardım isterse study_board aracını kullan. '+describeFelcanScreen(context);
  if(page==='exam'||page==='placement')return base+'Bu bir sınav ekranı. Yalnız sınavın nasıl kullanılacağını kısaca anlat; soru çözme, doğru cevap ve ipucu verme.';
  if(page==='home')return base+'Ana sayfadayız. Doğal, kısa bir selam ver ve nasılsın diye sor. Ders anlatmaya kendiliğinden başlama.';
  if(['lessons','grammar'].includes(page)){
@@ -715,6 +717,10 @@ async function runTool(name,a){
   if(name==='read_weekly_program'){const plan=window.parent!==window?window.parent.deutschaiWeeklyContext?.():null;return plan?{success:true,...plan}:{success:false,error:'Bu haftanın programı henüz yok.'};}
   if(name==='start_weekly_task'){const ok=window.parent!==window&&window.parent.deutschaiStartWeeklyTask?.(Number(a.day)-1,Number(a.step)-1)===true;return {success:ok,message:ok?'Görev açıldı, kişisel içerik hazırlanıyor.':'Görev açılamadı.'};}
 
+  if(name==='classroom_control'){
+   if(!['notes','map','resume'].includes(a.target)||window.parent===window||!window.parent.DeutschAI?.ready)return {success:false};
+   return window.parent.MayaBoard?.navigate(a.target)||{success:false};
+  }
   if(name==='study_board'){
    const parentApp=window.parent!==window&&window.parent.DeutschAI?.ready;
    return parentApp&&window.parent.MayaBoard?.act(a.action,a.number) || {success:false,error:'Önce Maya sınıfında veya alıştırmalarda bir soru aç.'};
@@ -726,7 +732,11 @@ async function runTool(name,a){
     if(number&&!context.questions.length)return {success:false,error:'Bu bölümde '+number+'. soru yok.',questionCount:context.questionCount};
     return {success:true,...context};
   }
-  if(name==='open_app_section')return {success:window.FelkanBridge.navigate(a.page),page:a.page};
+  if(name==='open_app_section'){
+   const ok=window.FelkanBridge.navigate(a.page);
+   if(ok&&window.parent!==window)window.parent.document.querySelector('dialog.mc[open]')?.close();
+   return {success:ok,page:a.page};
+  }
   if(name==='generate_app_questions'){const result=await window.FelkanBridge.generate(a.page);return {success:result===true,page:a.page,message:result===true?'Yeni çalışma isteği gönderildi.':'Yeni çalışma başlatıldığı doğrulanamadı.'}};
   if(name==='set_layout'){const p=POS.includes(a.avatar_position)?a.avatar_position:'center';let closed=false;
     if(p==='center'&&anyOpen()){closeAll();closed=true}setPos(p);return {success:true,avatar_position:S.pos,panels_closed:closed}}

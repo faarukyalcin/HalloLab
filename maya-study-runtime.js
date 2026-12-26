@@ -218,6 +218,12 @@
       event.preventDefault();
       const question=input.value.trim();
       if(!question||mayaChat.pending)return;
+      const destination=window.MayaBoard?.route(question);
+      if(destination){
+        mayaChat.draft='';input.value='';
+        if(!window.MayaBoard.navigate(destination).success)hlNotice('Bu bölüm şu anda açılamadı.');
+        return;
+      }
       if(!window.DeutschAI?.ready){
         mayaChat.error='Maya’ya yazmak için hesabına giriş yap.';
         paintMayaChat();
