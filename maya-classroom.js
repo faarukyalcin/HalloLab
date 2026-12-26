@@ -27,11 +27,15 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
  for(const card of root.querySelectorAll('.mg-coach')){
   const list=card.querySelector('[data-guide=list]'),scene=card.querySelector('[data-guide=start]');
   card.classList.add('mc-entry');
+  const robot=document.createElement('div');robot.className='mc-orbit';robot.setAttribute('aria-hidden','true');
+  robot.append(card.querySelector('.mg-face'));card.append(robot);
   card.querySelector('h2').textContent=next.topic;
-  card.querySelector('small').textContent=level+' · '+message;
-  scene.textContent='Diyalog çalış';list.textContent='Senaryolar';
-  card.insertAdjacentHTML('beforeend',btn('resume',active?'Derse devam et':'Derse başla','mc-primary')+'<nav aria-label="Sınıf araçları">'+btn('map','Ders yolum')+btn('notes','Defterim')+btn('duo','İki kişilik oyun')+'</nav>');
+  card.querySelector('small').textContent=level+'  ·  '+message;
+  scene.textContent='Diyalog';list.textContent='Senaryolar';
+  card.insertAdjacentHTML('beforeend',btn('resume',active?'Derse devam et':'Derse başla','mc-primary')+'<nav aria-label="Sınıf araçları">'+btn('map','Ders yolum')+btn('notes','Defterim')+btn('duo','İkili oyun')+'</nav>');
   card.querySelector('nav').append(scene,list);
+  const icons=['lessons','book','practice','live','program'];
+  card.querySelectorAll('nav button').forEach((b,i)=>{b.insertAdjacentHTML('afterbegin',navIcon(icons[i]));});
   card.addEventListener('click',e=>{const k=e.target.closest('[data-mc]')?.dataset.mc;if(k)open(k);});
  }
  function open(mode){

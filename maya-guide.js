@@ -21,7 +21,7 @@ scenes.push(
  ['Havalimanında','Haben Sie Gepäck?','Bagajınız var mı?','Ich habe einen Koffer.','Bir valizim var.','einen','ein','Koffer eril bir isimdir. Haben ile nesne olduğunda ein yerine einen gelir.'],
  ['Bankada','Was möchten Sie machen?','Ne yapmak istiyorsunuz?','Ich möchte ein Konto eröffnen.','Bir hesap açmak istiyorum.','eröffnen','eröffnet','Möchte ile asıl fiili cümlenin sonunda mastar biçiminde kullanırız.']
 );
-const face='<span class="mg-face" aria-hidden="true"><i></i><b></b><em></em></span>';
+const face='<span class="mg-face" aria-hidden="true"><i></i><b></b><em></em><u></u><s></s></span>';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sceneFor=goal=>scenes[Math.max(0,Object.keys(goals).indexOf(goal))];
 const levelOptions=selected=>levels.map(x=>'<option '+(selected===x?'selected':'')+'>'+x+'</option>').join('');
@@ -48,6 +48,7 @@ function lesson(host,row,path,finish,exit,roleplay){
   stage===1?'<div class="mg-board"><small>'+meaning+'</small><strong lang="de">'+blank+'</strong></div><div class="mg-grid">'+opts.map((x,i)=>button('opt'+i,x)).join('')+'</div>':
   stage===2?'<label>'+meaning+'<input autocomplete="off" spellcheck="false" lang="de" placeholder="Almanca yanıtın"></label>'+button('hint','İpucu')+button('test','Kontrol et'):
   '<div class="mg-board"><strong lang="de">'+reply+'</strong><small>'+meaning+'</small></div>'+button('done','Devam et');
+  host.classList.remove('mg-welcome');
   host.innerHTML='<header>'+face+'<span>'+title+'</span>'+button('exit','Geri')+'</header><h2 tabindex="-1">'+prompt+'</h2>'+content+'<p role="status"></p>';
   host.querySelector('h2').focus({preventScroll:true});
   const status=host.querySelector('[role=status]'),input=host.querySelector('input');
@@ -84,7 +85,8 @@ function start(screen,login,register){
   if(step===1&&path==='known')html+='<label>Şu anki seviyen<select id="mg-level">'+levelOptions(level)+'</select></label>';
   if(step===2&&goal==='goethe')html+='<label>Hedef seviyen<select id="mg-target"><option value="">Henüz bilmiyorum</option>'+levelOptions(target)+'</select></label>';
   if(step===2&&['goethe','ydt'].includes(goal))html+='<label>Sınav tarihi (isteğe bağlı)<input id="mg-date" type="date" min="'+new Date().toLocaleDateString('sv-SE')+'" value="'+escape(deadline)+'"></label>';
-  host.innerHTML='<header>'+face+'<strong>Maya</strong>'+button('login','Giriş yap')+'</header><h1 tabindex="-1">'+(step?title:'Almancayı ne için öğreniyorsun?')+'</h1>'+(step===0?'<p>Merhaba, ben Maya. Hedefini seç, ilk dersimizi kayıt olmadan yapalım.</p>':'')+html+(step===1&&path?button('next','Devam et'):'')+(step===2?button('begin',path==='unsure'?'5 kısa soruyla başla':'İlk dersimi başlat'):'')+(step?button('back','Geri'):'')+'<p role="status"></p>';
+  host.classList.add('mg-welcome');host.dataset.step=step;
+  host.innerHTML='<header>'+face+'<strong>Maya</strong>'+button('login','Giriş yap')+'</header><h1 tabindex="-1">'+(step?title:'Almancayı ne için öğreniyorsun?')+'</h1>'+(step===0?'<p>Ben Maya. Hedefini seç, ilk dersimize kayıt olmadan başlayalım.</p>':'')+html+(step===1&&path?button('next','Devam et'):'')+(step===2?button('begin',path==='unsure'?'5 kısa soruyla başla':'İlk dersimi başlat'):'')+(step?button('back','Geri'):'')+'<p role="status"></p>';
   host.querySelector('h1').focus({preventScroll:true});
   host.onchange=e=>{if(e.target.id==='mg-level')level=e.target.value;if(e.target.id==='mg-target')target=e.target.value;if(e.target.id==='mg-date')deadline=e.target.value;};
   host.onclick=e=>{

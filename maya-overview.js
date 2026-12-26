@@ -21,7 +21,7 @@
     const labels={home:'Ana sayfa',learn:'Öğren',maya:'Maya AI',program:'Program',progress:'İlerleme',words:'Kelimeler',grammar:'Gramer',practice:'Pratik',placement:'Seviye',writing:'Yazma',exam:'Deneme',community:'Topluluk',lessons:'Dersler'};
     const nav = (id, selected) => {const label=labels[id]||navItems.find(item=>item[0]===id)?.[2]||id;return `<button type="button" data-maya-route="${id}" aria-label="${esc(label)}" title="${esc(label)}"${id===selected?' aria-current="page"':''}>${id==='maya'?voiceMark:icon(id==='learn'||id==='lessons'?'book':id)}<span class="maya-nav-label">${esc(label)}</span></button>`;};
     return {
-      rail: `<aside class="maya-rail"><div class="maya-brand" aria-label="Maya AI"><img src="${brand}" alt="Maya AI"></div><nav aria-label="Ana menü">${desktopRoutes.map(id=>nav(id,desktop)).join('')}</nav><div class="maya-rail-bottom"><button type="button" data-maya-route="profile" aria-label="Profilim" title="Profilim">${icon('profile')}</button>${menu(icon)}</div></aside>`,
+      rail: `<aside class="maya-rail"><div class="maya-brand" aria-label="Maya AI"><img src="${brand}" alt="Maya AI"><strong>Maya</strong></div><nav aria-label="Ana menü">${desktopRoutes.map(id=>nav(id,desktop)).join('')}</nav><div class="maya-rail-bottom"><button type="button" data-maya-route="profile" aria-label="Profilim" title="Profilim">${icon('profile')}</button>${menu(icon)}</div></aside>`,
       dock: `<nav class="maya-dock" aria-label="Mobil ana menü">${[shortcuts[0],shortcuts[1],'maya',shortcuts[2],shortcuts[3]].map(id=>nav(id,mobile)).join('')}</nav>`
     };
   }
@@ -31,7 +31,7 @@
           <div class="maya-spotlight-copy">
             <p class="maya-spotlight-name">${icon('ai')} Maya AI</p>
             <h2 id="maya-spotlight-title">${greeting}</h2>
-            <p>Almanca bir cümle yaz, bir konu sor ya da birlikte konuşalım.</p>
+            <p>Bir cümle yaz veya sesli pratik yap.</p>
           </div>
           <div class="maya-spotlight-art"><button type="button" class="maya-spotlight-voice" data-maya-route="live" aria-label="Maya AI ile sesli konuş">${voiceMark}<span data-maya-voice-label>Sesli konuş</span></button></div>
           <div class="maya-spotlight-controls">
@@ -61,8 +61,8 @@
     return `<div class="maya-overview">
       ${rail}
       <header class="maya-topbar">
-        <div class="maya-phone-greeting"><span>Merhaba,</span><strong>${firstName ? esc(firstName) : 'Maya’ya hoş geldin'}</strong></div>
-        <h1>Genel bakış</h1>
+        <div class="maya-phone-greeting"><span>${firstName?'Merhaba,':'Maya AI'}</span><strong>${firstName ? esc(firstName) : 'Hoş geldin'}</strong></div>
+        <h1>${firstName?`Merhaba, ${esc(firstName)}`:`Bugünkü dersin`}</h1>
         <form class="hl-search maya-search" id="hl-dashboard-search" role="search">
           <label for="hl-search-input" class="hl-visually-hidden">Ders, konu veya kelime ara</label>
           ${icon('search')}<input id="hl-search-input" type="search" placeholder="Ders veya kelime ara" autocomplete="off" aria-controls="hl-search-results" aria-expanded="false" role="combobox" aria-autocomplete="list">
@@ -73,7 +73,7 @@
       <div class="maya-desktop">
         ${chatPanel({esc,icon,firstName})}
         <section class="maya-panel maya-calendar"><header><h2>Bu hafta</h2>${route('program', icon('program'), 'maya-icon-button', 'Ders programını aç')}</header><div class="maya-calendar-caption">${weekLabel}</div><div class="maya-days">${dayButtons}</div><div class="maya-agenda" aria-live="polite"></div>${route('program','Haftalık program','maya-outline')}</section>
-        <section class="maya-panel maya-recent"><header><h2>Öğrenmeye devam et</h2>${route('lessons', 'Tüm dersler', 'maya-text-button')}</header>${lessonCard(lesson)}${lessonCard(secondary)}</section>
+        <section class="maya-panel maya-recent"><header><h2>Hazır dersler</h2>${route('lessons', 'Tüm dersler', 'maya-text-button')}</header>${lessonCard(lesson)}${lessonCard(secondary)}</section>
         <div class="maya-column">
           <section class="maya-panel maya-metrics" aria-label="Çalışma özeti"><div><strong>${number.format(stats.xp)}</strong><span>Toplam XP</span></div><div><strong>${number.format(stats.today)} / ${number.format(goal)}</strong><span>Bugün · dakika</span></div></section>
           <section class="maya-panel maya-level"><div><strong>${completed}/${total}</strong><span>${esc(level)} dersleri</span></div>${ring(pct, `${level} ders ilerlemesi yüzde ${pct}`)}</section>
@@ -82,8 +82,8 @@
       </div>
       <div class="maya-mobile">
         <div class="maya-mobile-ai"><div><strong>Maya ile çalış</strong><span>Yaz veya Almanca konuş.</span></div>${route('maya','Maya AI','maya-pill')}</div>
-        <section class="maya-panel maya-mobile-resume" aria-label="Sıradaki çalışman"><header><h2>Öğrenmeye devam et</h2><span class="maya-resume-level">${esc(level)}</span></header>${lessonCard(lesson)}<div class="maya-mobile-metrics"><span><b>${number.format(stats.today)} / ${number.format(goal)} dk</b>Bugünkü süre</span><span><b>${ number.format(completed) } / ${ number.format(total) }</b>Seviye dersleri</span></div><progress max="${Math.max(1,goal)}" value="${Math.min(goal,stats.today)}" aria-label="Bugünkü süre hedefi"></progress></section>
-        <p class="maya-mobile-heading">Bugün ne çalışmak istersin?</p>
+        <section class="maya-panel maya-mobile-resume" aria-label="Sıradaki çalışman"><header><h2>Hazır dersler</h2><span class="maya-resume-level">${esc(level)}</span></header>${lessonCard(lesson)}<div class="maya-mobile-metrics"><span><b>${number.format(stats.today)} / ${number.format(goal)} dk</b>Bugünkü süre</span><span><b>${ number.format(completed) } / ${ number.format(total) }</b>Seviye dersleri</span></div><progress max="${Math.max(1,goal)}" value="${Math.min(goal,stats.today)}" aria-label="Bugünkü süre hedefi"></progress></section>
+        <p class="maya-mobile-heading">Çalışma alanları</p>
         <div class="maya-filters" aria-label="Öğrenme kartlarını filtrele">${[['all','Tümü'],['live','Konuşma'],['grammar','Gramer'],['words','Kelime'],['writing','Yazma']].map(([id, label]) => `<button type="button" data-maya-filter="${id}" aria-pressed="${id === 'all'}">${label}</button>`).join('')}</div>
         <section class="maya-learning-cards" aria-label="Öğrenme alanları">${mobileCards.map(([id,title,description]) => `<button type="button" class="maya-learning-card" data-maya-route="${id}" data-maya-card="${id}">${skills[id] == null ? '' : `<span class="maya-skill-score" style="--maya-percent:${skills[id]}%" aria-label="Yüzde ${skills[id]}">${skills[id]}%</span>`}<svg viewBox="0 0 54 54" aria-hidden="true">${cardArt[id]}</svg><strong>${title}</strong><span>${description}</span></button>`).join('')}</section>
         <section class="maya-panel maya-week-mobile"><header><div><h2>Bu hafta</h2><p class="maya-calendar-caption">${weekLabel}</p></div>${route('program', icon('program'), 'maya-icon-button', 'Haftalık programı aç')}</header><div class="maya-days maya-week-preview">${week.map(({date,tasks},i)=>`<button type="button" data-maya-route="program" aria-label="${esc(fullDate.format(date))}, ${tasks.length} çalışma" ${i===today?'aria-current="date"':''}><span>${weekday.format(date)}</span><strong>${date.getDate()}</strong><small>${tasks.length ? tasks.length+' ders' : '—'}</small></button>`).join('')}</div>${route('program','Haftalık programı aç','maya-outline')}</section>
