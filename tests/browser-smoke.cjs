@@ -292,6 +292,7 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await account.locator('#da-ob-next').click();
    await account.locator('#da-ob-flip').click();assert.equal(await account.locator('#da-ob-meaning').textContent(),'Merhaba!');
    await account.locator('#da-ob-next').click();await account.locator('#da-auth-screen').waitFor({state:'hidden'});
+   await account.goto(base+'/#home');
    await account.setViewportSize({width:1536,height:720});
    await account.locator('#maya-smart-panel').waitFor({timeout:5000});
    await account.mouse.move(790,390);
