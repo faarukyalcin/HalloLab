@@ -356,8 +356,10 @@ function shell(title,body,eyebrow='Maya · Almanca'){
 }
 function baseTheme(name=state.theme){return name==='dark'?'light':name.replace(/-dark$/,'')}
 function isDarkTheme(name=state.theme){return name==='dark'||name.endsWith('-dark')}
-function setTheme(name){if(!['light','dark','ocean','ocean-dark','violet','violet-dark','rose','rose-dark','sunset','sunset-dark'].includes(name))return;const dark=isDarkTheme(),base=baseTheme(name);state.theme=dark?(base==='light'?'dark':base+'-dark'):base;save();render()}
+function setTheme(name){if(!['light','dark','ocean','ocean-dark','violet','violet-dark','rose','rose-dark','sunset','sunset-dark'].includes(name))return;const dark=isDarkTheme(),base=baseTheme(name);state.theme=dark?(base==='light'?'dark':base+'-dark'):base;save();if(page==='placement')applyTheme();else render()}
 function applyTheme(){
+  document.querySelectorAll('.study-swatch[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===baseTheme())));
+  document.querySelectorAll('.study-mode[data-theme=mode]').forEach(b=>b.textContent=isDarkTheme()?'☀ Açık tema':'☾ Koyu tema');
   const names=['dark','ocean','ocean-dark','violet','violet-dark','rose','rose-dark','sunset','sunset-dark'];
   const voice=document.querySelector('#da-felcan-runtime iframe')?.contentDocument?.body;
   for(const surface of [document.body,voice]){
@@ -367,7 +369,7 @@ function applyTheme(){
   }
 }
 window.deutschaiApplyTheme=applyTheme;
-function toggleTheme(){state.theme=isDarkTheme()?baseTheme():(state.theme==='light'?'dark':state.theme+'-dark');save();render()}
+function toggleTheme(){state.theme=isDarkTheme()?baseTheme():(state.theme==='light'?'dark':state.theme+'-dark');save();if(page==='placement')applyTheme();else render()}
 function planSteps(){const d=Number(state.daily)||20;return d<=10?['3 dk kelime tekrarı','4 dk ders','3 dk alıştırma']:d<=20?['5 dk kelime tekrarı','10 dk ders','5 dk alıştırma']:['7 dk kelime tekrarı','15 dk ders','8 dk alıştırma']}
 function dailyWords(){const ids=vocabIds(), due=ids.filter(cardDue);return (due.length?due:ids).slice(0,3).map(i=>({i,w:DATA.vocabulary[i]}));}
 function reviewBox(label='Günün kelime tekrarı'){const ws=dailyWords();return `<section class="card"><div class="section-title"><div><h2>${label}</h2><small class="muted">Ders başında ve sonunda kısa tekrar.</small></div><button class="btn ghost" onclick="setPage('words')">Tüm kelimeler →</button></div><div class="tiles">${ws.map(x=>`<button class="tile" onclick="this.querySelector('small').textContent='${escapeHtml(x.w.tr)}'+' · '+('${escapeHtml(x.w.example_de||'')}')"><span>${escapeHtml(x.w.article||'Aa')}</span><b>${escapeHtml(x.w.de)}</b><small>${escapeHtml(x.w.category||'')}</small></button>`).join('')}</div></section>`}
@@ -439,7 +441,7 @@ function progress() {
     '<small> dk</small></strong></div></div><section class="card lg-progress-settings"><h2>Kişisel program</h2><p class="muted">Süre hedefi değişince günlük program otomatik yeniden düzenlenir.</p><div class="lg-settings"><label class="lg-field">Seviye<select onchange="chooseStudyLevel(this.value)">' +
     levelOptions + '</select></label><label class="lg-field">Günlük çalışma süresi<select onchange="state.daily=+this.value;save();progress()">' + timeOptions +
     '</select></label></div><div class="lg-settings-note"><b>Bugünkü plan</b><p>' + planSteps().join(" · ") + '</p><p>Günlük tekrar: kelime → ders → alıştırma → kelime pekiştirme ve gramer tekrarı.</p></div><div class="lg-settings-actions"><button class="btn ghost" onclick="toggleTheme()">Tema: ' +
-    (state.theme === "dark" ? "Koyu · değiştir" : "Açık · değiştir") + '</button><button class="btn ghost" onclick="setPage(&quot;program&quot;)">Ders programını aç →</button></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h2>Deneme sonuçları</h2>' +
+    (isDarkTheme() ? "Koyu · değiştir" : "Açık · değiştir") + '</button><button class="btn ghost" onclick="setPage(&quot;program&quot;)">Ders programını aç →</button></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h2>Deneme sonuçları</h2>' +
     results + '<button class="btn ghost lg-danger" onclick="if(confirm(\'Bu cihazdaki tüm ilerlemen silinsin mi?\')){window.deutschaiStore.removeItem(KEY);location.reload()}">İlerlemeyi sıfırla</button></section>');
 }
 function render() {

@@ -34,6 +34,10 @@ function act(action='open',n){
  const fail=error=>{msg.textContent=error;return {success:false,error}};
  msg.textContent='';
  if(action==='close'){window.MayaSpeech?.stop();window.speechSynthesis?.cancel();box.hidden=true;box.replaceChildren();current=null;return {success:true,closed:true}}
+ if(action==='reveal'&&(n!=null||current?.shell!==shell)){
+  const result=act('open',n);
+  if(!result.success)return result;
+ }
  if(action==='open'){
   if(n!=null&&(!Number.isInteger(n)||n<1))return fail('Soru numarasını kontrol et.');
   const q=lookup(d,n??undefined);
@@ -41,7 +45,8 @@ function act(action='open',n){
   q.assist();
   current={shell,q,step:0};
  }else if(current?.shell!==shell)return fail('Önce bir soru aç.');
- else if(action==='next'||action==='back')current.step=Math.min(2,Math.max(0,current.step+(action==='next'?1:-1)));
+ else if(action==='next'||action==='back')current.step=action==='back'?Math.max(0,current.step-1):Math.min(1,current.step+1);
+ else if(action==='reveal')current.step=2;
  else if(action!=='read')return fail('Tahtada ileri veya geri gidebilirsin.');
  const {q,step}=current;
  const answer=String(q.answer??'');
@@ -49,7 +54,16 @@ function act(action='open',n){
  const example=String(q.passage||prompt);
  const source=example.includes('___')?example:prompt.includes('___')?prompt:example;
  const completed=source.replace(/_{2,}/,()=>answer);
- const line=step===0?'Önce soruyu oku. Hangi kelimeyi veya yapıyı arıyoruz?':step===1?(q.explanation||'Örnekteki kelimelerin görevlerine ve sırasına bak.'):('Yanıt: '+answer);
+ const clues={
+  ich:['Konuşan kişi kendisinden mi bahsediyor?','Tek bir kişi kendini anlatıyor. “___ wohne in Berlin.” cümlesindeki özneyi düşün.'],
+  wir:['Konuşan kişi kendisini de gruba katıyor mu?','Birden fazla kişi birlikte konuşuyor. “___ lernen Deutsch.” cümlesinde hangi özne gerekir?'],
+  du:['Tek bir arkadaşına mı sesleniyorsun?','Samimi hitabı düşün. “___ bist hier.” cümlesinde fiilin sonuna bak.'],
+  sie:['Muhatabınla arandaki resmiyet derecesini düşün.','Resmî hitapta zamirin ilk harfi büyük yazılır. “Wie heißen ___?”'],
+  er:['Bahsedilen kişiyi kim anlatıyor?','Üçüncü tekil şahsı düşün. “Ali kommt. ___ lernt Deutsch.”'],
+  lerne:['Cümledeki özneyi bul.','Birinci tekil şahısta düzenli fiilin köküne -e eklenir. Örnek: Ich spiele.']
+ };
+ const hints=(Object.hasOwn(clues,answer)?clues[answer]:null)||(/_{2,}/.test(source)?['Boşluğun iki yanındaki kelimelere bak.','Boşluğa her seçeneği sırayla yerleştir. Özne ve fiil birbiriyle uyumlu mu?']:['Soruda hangi bilgi isteniyor?','Metinde soruyla aynı anlamı veren ifadeyi bul. Hangi seçeneği eleyebilirsin?']);
+ const line=step===2?'Yanıt: '+answer+'. '+(q.explanation||'Şimdi benzer bir cümle kur.'):hints[step];
  const drawing=source.split(/_{2,}/).map(esc).join('<mark>'+esc(step===2?answer:'?')+'</mark>');
  const say=step===2&&completed!==source?completed:line;
  box.hidden=false;
@@ -57,7 +71,7 @@ function act(action='open',n){
  <div aria-live="polite">${source!==prompt?'<p>'+esc(prompt)+'</p>':''}<strong>${drawing}</strong>
  <svg viewBox="0 0 220 35" aria-hidden="true"><path d="M9 6 Q100 1 206 6 M100 10 Q101 22 120 29 L110 30 M120 29 L116 19"/></svg>
  <p class="mb-note">${esc(line)}</p></div>
- <nav><button data-mb="back" ${step===0?'disabled':''}>Geri</button><button data-mb="read">Dinle</button><button data-mb="${step===2?'close':'next'}">${step===2?'Soruya dön':'Devam →'}</button></nav>`;
+ <nav><button data-mb="back" ${step===0?'disabled':''}>Geri</button><button data-mb="read">Dinle</button><button data-mb="${step===2?'close':step===1?'reveal':'next'}">${step===2?'Soruya dön':step===1?'Cevabı göster':'Devam →'}</button></nav>`;
  if(action==='read'){
   if(step===2&&completed!==source)window.MayaSpeech?.speak(say)?.catch(()=>msg.textContent='Ses açılamadı.');
   else if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(say);u.lang='tr-TR';speechSynthesis.speak(u);}
@@ -98,13 +112,17 @@ function command(input){
  const route=routes.get(normalize(input));
  if(route)return navigate(route);
  const text=input.toLocaleLowerCase('tr-TR').trim();
+ if(/söyleme|gösterme|verme|açma|ipucu/.test(text)&&!/[0-9]|birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı/.test(text))return act('open',current?.shell===context()?.shell?current?.q.number:undefined);
  if(/kapat|soruya dön/.test(text))return act('close');
  if(/geri|önceki/.test(text))return act('back');
  if(/devam|ileri|sonraki/.test(text))return act('next');
  if(/dinle|seslendir/.test(text))return act('read');
  const num=text.match(/\d+/);
  const ordinal=['birinci','ikinci','üçüncü','dördüncü','beşinci','altıncı','yedinci','sekizinci','dokuzuncu','onuncu'].findIndex(x=>text.includes(x));
- return act('open',num?Number(num[0]):ordinal>=0?ordinal+1:undefined);
+ const n=num?Number(num[0]):ordinal>=0?ordinal+1:undefined;
+ const hide=/(söyleme|gösterme|verme|açma|ipucu)/.test(text);
+ if(!hide&&/(cevab[ıi]|yanıtı|çözümü) (göster|söyle|ver|aç)/.test(text))return act('reveal',n);
+ return act('open',n??(hide&&current?.shell===context()?.shell?current?.q.number:undefined));
 }
 document.addEventListener('submit',e=>{
  if(!e.target.matches('.mb-form'))return;
