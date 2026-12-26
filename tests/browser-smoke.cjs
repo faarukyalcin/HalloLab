@@ -120,6 +120,17 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
      });
      console.log('Home geometry',JSON.stringify(layout));
      assert.ok(Math.abs(layout.x-layout.expected)<2&&Math.abs(layout.w-layout.grid)<2&&layout.below&&layout.fits&&layout.search&&layout.columns===(width>=1000?4:2),JSON.stringify(layout));
+     await studio.evaluate(()=>window.scrollTo(0,0));
+     assert.ok(await studio.evaluate(()=>getComputedStyle(document.scrollingElement).scrollbarWidth!=='none'&&getComputedStyle(document.scrollingElement,'::-webkit-scrollbar').display!=='none'),'hidden scrollbar');
+     await studio.mouse.move(width/2,400);
+     await studio.mouse.wheel(0,5000);
+     await studio.waitForFunction(()=>scrollY>0&&scrollY+innerHeight>=document.scrollingElement.scrollHeight-2,null,{timeout:3000});
+     assert.ok(await studio.locator('#maya-smart-panel .maya-session-step button').last().evaluate(btn=>{
+       const r=btn.getBoundingClientRect();
+       return r.top>=0&&r.bottom<=innerHeight&&btn.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+     }),'wheel: final action covered '+width);
+     await studio.keyboard.press('Home');
+     await studio.waitForFunction(()=>scrollY===0,null,{timeout:3000});
      const report=await studio.evaluate(()=>({width:document.documentElement.scrollWidth,chip:document.querySelector('.mc-entry button.mc-primary').innerText}));
      assert.ok(report.chip.trim());
      if(width<1000){
@@ -281,6 +292,14 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await account.locator('#da-ob-next').click();
    await account.locator('#da-ob-flip').click();assert.equal(await account.locator('#da-ob-meaning').textContent(),'Merhaba!');
    await account.locator('#da-ob-next').click();await account.locator('#da-auth-screen').waitFor({state:'hidden'});
+   await account.goto(base+'/#home');
+   await account.setViewportSize({width:1536,height:720});
+   await account.locator('#maya-smart-panel').waitFor({timeout:5000});
+   await account.mouse.move(790,390);
+   await account.mouse.wheel(0,5000);
+   await account.waitForFunction(()=>scrollY>0&&scrollY+innerHeight>=document.scrollingElement.scrollHeight-2,null,{timeout:3000});
+   await account.setViewportSize({width:390,height:844});
+   await account.evaluate(()=>scrollTo(0,0));
    const goal=await account.evaluate(()=>window.deutschaiGetLearningGoal());
    assert.equal(goal.type,'goethe');assert.equal(goal.targetLevel,'B1');assert.equal(goal.dailyMinutes,15);
    await account.goto(base+'/#program');await account.locator('#da-study-program').waitFor();

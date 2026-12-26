@@ -23,6 +23,12 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
        const p=panel.getBoundingClientRect(),main=document.querySelector('.maya-mobile').getBoundingClientRect();
        return Math.abs(p.width-main.width)<2&&p.top>=main.bottom-1&&panel.scrollWidth<=panel.clientWidth+1;
      }));
+     await page.evaluate(()=>window.scrollTo(0,document.scrollingElement.scrollHeight));
+     assert.ok(await smart.locator('.maya-session-step button').last().evaluate(btn=>{
+       const r=btn.getBoundingClientRect();
+       return r.top>=0&&r.bottom<=innerHeight&&btn.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+     }),deviceName+' final action covered');
+     await page.evaluate(()=>window.scrollTo(0,0));
      await page.locator('.maya-mobile .mc-entry [data-mc=resume]').click();
      await page.locator('.mc [data-mc=board]').click();
      await page.locator('.mc-board button').first().click();
