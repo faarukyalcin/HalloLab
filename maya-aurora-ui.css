@@ -232,3 +232,7 @@ html body #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden])>*{gr
 html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit]{position:static;box-shadow:none!important}
 html body #da-auth-screen .da-profile-aurora #da-profile-form .da-photo-actions{display:flex!important;flex-wrap:wrap}
 html body #da-auth-screen .da-profile-aurora .da-photo-actions button{flex:1 1 86px;min-width:0;min-height:44px;white-space:normal}
+
+html body .app.study-app #view.main .adaptive-question .adaptive-feedback{color:var(--maya-text)}
+html body .maya-overview .maya-search>svg,html body .maya-overview .maya-search>svg path{stroke:var(--maya-muted)}
+html body .maya-overview .maya-pill,html body .maya-chat-form button[type=submit],html body .mc button.mc-primary,html body .maya-overview .mc-entry button.mc-primary{background:var(--maya-action);color:var(--maya-on-accent)}

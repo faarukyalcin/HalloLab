@@ -62,7 +62,7 @@ function act(action='open',n){
   er:['Bahsedilen kişiyi kim anlatıyor?','Üçüncü tekil şahsı düşün. “Ali kommt. ___ lernt Deutsch.”'],
   lerne:['Cümledeki özneyi bul.','Birinci tekil şahısta düzenli fiilin köküne -e eklenir. Örnek: Ich spiele.']
  };
- const hints=clues[answer]||(/_{2,}/.test(source)?['Boşluğun iki yanındaki kelimelere bak.','Boşluğa her seçeneği sırayla yerleştir. Özne ve fiil birbiriyle uyumlu mu?']:['Soruda hangi bilgi isteniyor?','Metinde soruyla aynı anlamı veren ifadeyi bul. Hangi seçeneği eleyebilirsin?']);
+ const hints=(Object.hasOwn(clues,answer)?clues[answer]:null)||(/_{2,}/.test(source)?['Boşluğun iki yanındaki kelimelere bak.','Boşluğa her seçeneği sırayla yerleştir. Özne ve fiil birbiriyle uyumlu mu?']:['Soruda hangi bilgi isteniyor?','Metinde soruyla aynı anlamı veren ifadeyi bul. Hangi seçeneği eleyebilirsin?']);
  const line=step===2?'Yanıt: '+answer+'. '+(q.explanation||'Şimdi benzer bir cümle kur.'):hints[step];
  const drawing=source.split(/_{2,}/).map(esc).join('<mark>'+esc(step===2?answer:'?')+'</mark>');
  const say=step===2&&completed!==source?completed:line;
@@ -112,6 +112,7 @@ function command(input){
  const route=routes.get(normalize(input));
  if(route)return navigate(route);
  const text=input.toLocaleLowerCase('tr-TR').trim();
+ if(/söyleme|gösterme|verme|açma|ipucu/.test(text)&&!/[0-9]|birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı/.test(text))return act('open',current?.shell===context()?.shell?current?.q.number:undefined);
  if(/kapat|soruya dön/.test(text))return act('close');
  if(/geri|önceki/.test(text))return act('back');
  if(/devam|ileri|sonraki/.test(text))return act('next');

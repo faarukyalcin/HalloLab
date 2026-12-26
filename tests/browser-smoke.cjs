@@ -211,11 +211,11 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    assert.ok(!(await fresh.locator('.mc .mb-note').innerText()).includes('Yanıt:'));
    await fresh.locator('.mc [data-mb=reveal]').click();
    assert.match(await fresh.locator('.mc .mb-note').innerText(),/Yanıt:/);
-   await fresh.locator('.mc [data-mb=close]').click();
+   await fresh.locator('.mc .mb-panel header [data-mb=close]').click();
    assert.equal(await fresh.locator('.mc .mb-assisted').count(),0);
    await fresh.locator('.mc .mb-form button[type=submit]').click();
    assert.match(await fresh.locator('.mc .mb-panel header').innerText(),/2\. soru/);
-   await fresh.locator('.mc [data-mb=close]').click();
+   await fresh.locator('.mc .mb-panel header [data-mb=close]').click();
    assert.equal(await fresh.locator('.mc .mb-assisted').count(),1);
    await mc('notes');await fresh.locator('.mc summary').first().click();await mc('resume');
    await answerQuestion();await mc('next');await mc('close');
@@ -230,7 +230,17 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await fresh.getByText(/2 destekli cevap · 1 yanlış/).first().waitFor();
    await mc('notes');await fresh.locator('.mc summary').first().click();
    await fresh.getByText('B1 notum',{exact:true}).waitFor();
-   await mc('close');await fresh.locator('.maya-mobile .mg-coach [data-guide=list]').click();
+   await mc('close');
+   await enterClass();await mc('board');await mc('write');await mc('quiz');
+   await fresh.locator('.mc .mb-form button[type=submit]').click();
+   await fresh.locator('.mc .mb-panel header [data-mb=close]').click();
+   for(let i=0;i<6;i++){await answerQuestion();await mc('next');}
+   assert.equal(await fresh.locator('dialog.mc main h3').innerText(),'5 / 6 bağımsız doğru');
+   const nextTopic=(await fresh.locator('.mc main button[data-mc^="unit:"]').innerText({timeout:4000})).split(' · ').slice(1).join(' · ');
+   assert.ok(nextTopic);
+   await mc('close');await fresh.reload();
+   assert.equal(await fresh.locator('.maya-mobile .mc-entry h2').innerText(),nextTopic);
+   await fresh.locator('.maya-mobile .mg-coach [data-guide=list]').click();
    await fresh.locator('.mg-dialog [data-guide=s12]').click();await fresh.locator('.mg-dialog [data-guide=roleplay]').click();
    await fresh.waitForURL(/#maya$/);assert.match(await fresh.locator('#maya-chat-input').inputValue(),/Bankada/);
    await fresh.close();

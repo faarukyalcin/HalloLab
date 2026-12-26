@@ -22,8 +22,8 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
  const weak=items.find(n=>!db.results[n.id]?.passed&&db.results[n.id]?.wrong?.length);
  const available=n=>n.requires.every(id=>!find(id)||db.results[id]?.passed);
  const fresh=items.filter(n=>!db.results[n.id]?.passed&&available(n));
- const next=active||weak||fresh.find(n=>n.id===db.following?.[level])||fresh.find(n=>n.id===suggestion?.nodeId)||fresh[0]||items.find(n=>due.has(n.id)&&db.results[n.id])||items.find(n=>!db.results[n.id]?.passed)||items[0];
- const message=active?'Kaldığın yerden devam edelim':weak?'Zorlandığın soruları tekrar edelim':goal?.label||'Bugünkü dersin';
+ const next=active||fresh.find(n=>n.id===db.following?.[level])||weak||fresh.find(n=>n.id===suggestion?.nodeId)||fresh[0]||items.find(n=>due.has(n.id)&&db.results[n.id])||items.find(n=>!db.results[n.id]?.passed)||items[0];
+ const message=active?'Kaldığın yerden devam edelim':next===weak?'Zorlandığın soruları tekrar edelim':goal?.label||'Bugünkü dersin';
  for(const card of root.querySelectorAll('.mg-coach')){
   const list=card.querySelector('[data-guide=list]'),scene=card.querySelector('[data-guide=start]');
   card.classList.add('mc-entry');
@@ -170,7 +170,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
   }
   function finish(){
    const a=session.answers,correct=a.filter(x=>x.ok&&!x.assisted).length,wrong=session.order.filter((i,j)=>!a[j].ok||a[j].assisted),passed=correct/a.length>=.8;
-   db.results[node.id]={correct,total:a.length,wrong,passed,at:Date.now()};delete db.sessions[node.id];save();
+   db.results[node.id]={correct,total:a.length,wrong,passed,at:Date.now()};delete db.sessions[node.id];
    const following=items.find(n=>n.id!==node.id&&!db.results[n.id]?.passed&&available(n));
    db.following??={};db.following[level]=passed&&following?following.id:null;save();
    frame(passed?'Dersi tamamladın':'Biraz daha pratik yapalım','<h3>'+correct+' / '+a.length+' bağımsız doğru</h3><p>'+a.filter(x=>x.assisted).length+' destekli cevap · '+a.filter(x=>!x.ok).length+' yanlış</p>'+(!passed?action('retry','Zorlandıklarımdan başla'):following?action('unit:'+following.id,'Devam et · '+following.topic):action('map','Yolumu gör'))+btn('notes','Defterimi aç'),node.topic,passed?'happy':'think');
