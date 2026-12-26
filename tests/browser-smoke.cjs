@@ -134,6 +134,21 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    assert.equal(pref.level,'B1');assert.equal(pref.dailyMinutes,30);assert.equal(pref.guide.history[0].title,'İş görüşmesinde');
    await fresh.locator('.maya-mobile .mg-coach [data-guide=list]').click();
    await fresh.locator('.mg-dialog [data-guide=s8]').click();await fresh.getByText('Was brauchen Sie?',{exact:true}).waitFor();
+   await fresh.locator('.mg-dialog [data-guide=exit]').click();await fresh.locator('.mg-dialog [data-guide=close]').click();
+   const enterClass=()=>fresh.locator('.maya-mobile .mc-entry [data-mc=resume]').click();
+   const mc=k=>fresh.locator('dialog.mc [data-mc="'+k+'"]').first().click();
+   await enterClass();await mc('board');
+   await fresh.locator('.mc textarea').fill('B1 notum');
+   await mc('close');await fresh.reload();await enterClass();await fresh.locator('.mc textarea').waitFor();
+   assert.equal(await fresh.locator('.mc textarea').inputValue(),'B1 notum');
+   await mc('write');await mc('quiz');
+   for(let i=0;i<6;i++){await mc('answer:0');await mc('next');}
+   await fresh.getByText(/6 bağımsız doğru/).first().waitFor();
+   await mc('notes');await fresh.locator('.mc summary').first().click();
+   await fresh.getByText('B1 notum',{exact:true}).waitFor();
+   await mc('close');await fresh.locator('.maya-mobile .mg-coach [data-guide=list]').click();
+   await fresh.locator('.mg-dialog [data-guide=s12]').click();await fresh.locator('.mg-dialog [data-guide=roleplay]').click();
+   await fresh.waitForURL(/#maya$/);assert.match(await fresh.locator('#maya-chat-input').inputValue(),/Bankada/);
    await fresh.close();
    await account.addInitScript(f=>sessionStorage.setItem('deutschai:auth:v2',JSON.stringify({token:'isolated-fixture',user:f,expiresAt:Date.now()+600000})),fixture);
    await account.goto(base+'/#home');await account.locator('.da-onboard').waitFor();
