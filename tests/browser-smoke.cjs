@@ -146,7 +146,10 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await fresh.getByText(/6 bağımsız doğru/).first().waitFor();
    await mc('notes');await fresh.locator('.mc summary').first().click();
    await fresh.getByText('B1 notum',{exact:true}).waitFor();
-   await mc('close');await fresh.close();
+   await mc('close');await fresh.locator('.maya-mobile .mg-coach [data-guide=list]').click();
+   await fresh.locator('.mg-dialog [data-guide=s12]').click();await fresh.locator('.mg-dialog [data-guide=roleplay]').click();
+   await fresh.waitForURL(/#maya$/);assert.match(await fresh.locator('#maya-chat-input').inputValue(),/Bankada/);
+   await fresh.close();
    await account.addInitScript(f=>sessionStorage.setItem('deutschai:auth:v2',JSON.stringify({token:'isolated-fixture',user:f,expiresAt:Date.now()+600000})),fixture);
    await account.goto(base+'/#home');await account.locator('.da-onboard').waitFor();
    await account.waitForFunction(()=>document.getElementById('maya-onboarding-style')?.media==='all'&&getComputedStyle(document.querySelector('.da-onboard')).borderRadius==='0px');

@@ -30,7 +30,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
   card.querySelector('h2').textContent=next.topic;
   card.querySelector('small').textContent=level+' · '+message;
   scene.textContent='Diyalog çalış';list.textContent='Senaryolar';
-  card.insertAdjacentHTML('beforeend',btn('resume',active?'Derse devam et':'Derse başla','mc-primary')+'<nav aria-label="Sınıf araçları">'+btn('map','Ders yolum')+btn('notes','Defterim')+'</nav>');
+  card.insertAdjacentHTML('beforeend',btn('resume',active?'Derse devam et':'Derse başla','mc-primary')+'<nav aria-label="Sınıf araçları">'+btn('map','Ders yolum')+btn('notes','Defterim')+btn('duo','İki kişilik oyun')+'</nav>');
   card.querySelector('nav').append(scene,list);
   card.addEventListener('click',e=>{const k=e.target.closest('[data-mc]')?.dataset.mc;if(k)open(k);});
  }
@@ -58,6 +58,21 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
     if(turn===token){status('');after?.();}
    }catch{if(turn===token)status('Ses oynatılamadı. Metinle ilerleyebilir veya tekrar deneyebilirsin.');}
    finally{if(turn===token)face.classList.remove('talk');}
+  }
+  let game;
+  function duo(){
+   const pool=items.flatMap(n=>pack(n.id).questions).filter(q=>!q.audioText&&core.answerIndex(q)>=0);
+   if(!game){
+    for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+    game={pool:pool.slice(0,6),turn:0,score:[0,0],locked:false};
+   }
+   const player=game.turn%2,q=game.pool[game.turn];
+   if(!q){
+    const [a,b]=game.score;
+    frame(a===b?'Berabere!':(a>b?'Birinci':'İkinci')+' oyuncu kazandı','<h3>'+a+' – '+b+'</h3><p>Oyun puanı kişisel ilerlemeye eklenmedi.</p>'+action('again','Yeniden oyna'));return;
+   }
+   frame('Oyuncu '+(player+1)+' · '+(game.turn+1)+' / '+game.pool.length,'<p>Aynı cihazda sırayla oynayın. Her doğru yanıt bir puan.</p><h3>'+esc(q.question)+'</h3>'+(q.passage?'<p lang="de">'+esc(q.passage)+'</p>':'')+
+    (game.locked?'<p>'+esc(game.feedback)+'</p>'+action('pass',game.turn===game.pool.length-1?'Sonuç':'Sırayı ver'):'<div class="mc-words">'+q.options.map((o,i)=>btn('game:'+i,o)).join('')+'</div>'),level+' · '+game.score.join(' – '));
   }
   function map(){
    const count=items.filter(n=>db.results[n.id]?.passed).length;
@@ -89,10 +104,10 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    const note=db.notes[node.id],ex=example(),s=session;
    let body='',title=node.topic,mood='';
    if(s.step===0){
-    body='<p>Önce bu kelimeleri tanıyalım. Almancasını dinlemek için kelimeye dokun.</p><div class="mc-words">'+unit.vocabulary.map((w,i)=>btn('word:'+i,w.de+' · '+w.tr)).join('')+'</div>'+action('board','Tahtaya geç');
+    body=(db.results[node.id]?.wrong.length?'<p>Önceki derste zorlandığın soruları başa aldım. Örnekleri bir kez daha inceleyelim.</p>':'')+'<p>Önce bu kelimeleri tanıyalım. Almancasını dinlemek için kelimeye dokun.</p><div class="mc-words">'+unit.vocabulary.map((w,i)=>btn('word:'+i,w.de+' · '+w.tr)).join('')+'</div>'+action('board','Tahtaya geç');
    }else if(s.step===1){
     const words=ex.de.split(/\s+/);
-    body='<p>'+esc(rule())+'</p>'+btn('explain','Maya anlatsın')+'<section class="mc-board"><div lang="de">'+words.map((w,i)=>btn('highlight:'+i,w)).join(' ')+'</div><p>'+esc(ex.tr)+'</p></section>'+btn('listen','Örneği dinle')+btn('another','Başka örnek')+btn('help','Anlamadım')+(expanded?'<p>'+esc(unit.questions[0].explanation||rule())+'</p>'+btn('chat','Maya’ya sor'):'')+'<label>Kendi notun<textarea maxlength="450" placeholder="Hatırlamak istediğin kural">'+esc(note.text||'')+'</textarea></label>'+action('write','Sıra sende');
+    body=(db.support?.[node.skill]>=2?'<p>Bu alanda son çalışmalarda zorlandın. Tahtada ikinci örneği de inceleyelim.</p>':'')+'<p>'+esc(rule())+'</p>'+btn('explain','Maya anlatsın')+'<section class="mc-board"><div lang="de">'+words.map((w,i)=>btn('highlight:'+i,w)).join(' ')+'</div><p>'+esc(ex.tr)+'</p></section>'+btn('listen','Örneği dinle')+btn('another','Başka örnek')+btn('help','Anlamadım')+(expanded?'<p>'+esc(unit.questions[0].explanation||rule())+'</p>'+btn('chat','Maya’ya sor'):'')+'<label>Kendi notun<textarea maxlength="450" placeholder="Hatırlamak istediğin kural">'+esc(note.text||'')+'</textarea></label>'+action('write','Sıra sende');
    }else if(s.step===2){
     body='<p>Almancasını hatırlayıp yaz. Bu bölüm destekli alıştırma.</p><h3>'+esc(ex.tr)+'</h3><input lang="de" autocomplete="off" maxlength="300" aria-label="Almanca yanıt" value="'+esc(s.draft||'')+'">'+btn('hint','İpucu')+action('check','Kontrol et')+btn('quiz','Yazmayı atla');
    }else if(s.step===3){
@@ -115,8 +130,15 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    const b=e.target.closest('button[data-mc]');if(!b)return;
    const k=b.dataset.mc,j=Number(k.split(':')[1]);
    if(k==='close')return close();
+   if(k==='again'){game=null;return duo();}
+   if(k==='pass'&&game?.locked){game.turn++;game.locked=false;return duo();}
+   if(k.startsWith('game:')&&game&&!game.locked){
+    const q=game.pool[game.turn],right=core.answerIndex(q);
+    if(j===right)game.score[game.turn%2]++;
+    game.feedback=(j===right?'Doğru! ':'Doğru cevap “'+q.options[right]+'”. ')+(q.explanation||'');game.locked=true;return duo();
+   }
    if(k==='map')return map();
-   if(k==='notes')return notes();
+   if(k==='notes'){if(session?.step===3&&db.sessions[node.id]&&!session.answers[session.index]){session.assisted=true;save();}return notes();}
    if(k==='resume')return begin(node);
    if(k.startsWith('unit:'))return begin(find(k.slice(5)));
    if(k==='retry')return begin(node,true);
@@ -135,7 +157,10 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    if(k==='another'){const examples=unit.examples?.length?unit.examples:unit.vocabulary;a.example=((a.example||0)+1)%examples.length;a.draft='';}
    if(k==='help')expanded=true;
    if(k==='board')a.step=1;
-   if(k==='write')a.step=2;
+   if(k==='write'){
+    if((db.support?.[node.skill]||0)>=2&&!a.extraExample&&unit.examples?.length>1){a.example=((a.example||0)+1)%unit.examples.length;a.extraExample=true;save();draw();status('Bir örnek daha gördün. Hazırsan “Sıra sende” ile devam et.');return;}
+    a.step=2;
+   }
    if(k==='hint')return status('Örnek · '+ex.de);
    if(k==='check'){
     if(norm(a.draft||'')!==norm(ex.de))return status('Örnekle eşleşmedi. Şu ifadeyi dene · '+ex.de);
@@ -148,6 +173,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    if(k.startsWith('answer:')){
     if(a.answers[a.index]||q.audioText&&!played&&!a.assisted)return;
     const ok=j===core.answerIndex(q),assisted=!!a.assisted;
+    db.support??={};db.support[node.skill]=!ok||assisted?Math.min(5,(db.support[node.skill]||0)+1):Math.max(0,(db.support[node.skill]||0)-1);
     a.answers.push({choice:j,ok,assisted});if(!ok)note.mistakes[i]=j;
     save();onAnswer({id:'class:'+node.id+':'+a.id+':'+i,questionKey:'class:'+node.id+':'+i,level:node.level,nodeId:node.id,skill:node.skill,topic:node.topic,correct:ok,assisted});
    }
@@ -157,7 +183,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    }
    save();draw();
   };
-  if(mode==='notes')notes();else if(mode==='map')map();else begin(next);
+  if(mode==='duo')duo();else if(mode==='notes')notes();else if(mode==='map')map();else begin(next);
  }
 }
 window.MayaClassroom={mount};

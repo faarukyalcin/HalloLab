@@ -328,8 +328,12 @@
     shell('Ana sayfa',window.MayaOverview.create({esc,icon:navIcon,navItems,shortcuts:mobileShortcuts(),stats,goal,firstName,level,
       completed,total:levelLessons.length,lesson,secondary,skills,today,week,chart}));
     const overview=document.querySelector('.maya-overview');
-    window.MayaGuide?.coach(overview,profile,window.deutschaiGetLearningGoal?.(),()=>saveProfile(),route=>{
-      if(route==='home')render();
+    window.MayaGuide?.coach(overview,profile,window.deutschaiGetLearningGoal?.(),()=>saveProfile(),(route,scene)=>{
+      if(route==='roleplay'){
+        if(!mayaChat.pending&&!mayaChat.draft)mayaChat.draft='“'+scene[0]+'” konulu bir Almanca rol oyunu yapalım. Ben öğrenci olarak cevap vereceğim. Sen karşıdaki kişiyi canlandır. Seviyeme göre tek tek soru sor. İlk sorun “'+scene[1]+'” olsun. Her cevabımdan sonra gerekirse kısa bir Türkçe düzeltme yap ve diyaloğu sürdür.';
+        setPage('maya');document.querySelector('#maya-chat-input')?.focus();
+      }
+      else if(route==='home')render();
       else if(route==='listening')window.deutschaiStartPlannedStudy({route:'practice',skill:'listening',activity:'Dinleme'});
       else setPage(route);
     });

@@ -36,7 +36,7 @@ function hear(text,host){
  u.onstart=()=>head?.classList.add('talk');u.onend=()=>head?.classList.remove('talk');
  u.onerror=e=>{head?.classList.remove('talk');if(!['interrupted','canceled'].includes(e.error))status.textContent='Ses açılamadı. Metinle devam edebilirsin.';};speechSynthesis.speak(u);
 }
-function lesson(host,row,path,finish,exit){
+function lesson(host,row,path,finish,exit,roleplay){
  const [title,ask,tr,reply,meaning,word,other,why]=row;
  let stage=0,missed=false,attempts=0,finished=false;
  const blank=reply.replace(word,'____');
@@ -44,7 +44,7 @@ function lesson(host,row,path,finish,exit){
  function draw(){
   silence();
   const prompt=stage===0?(path==='quiet'?'Önce yanıtı dinle, sonra yüksek sesle tekrar et.':'Önce şu kısa konuşmaya bakalım.'):stage===1?'Şimdi boşluğu sen tamamla.':stage===2?'Bu kez örneğe bakmadan Almanca yaz.':'Bir cümle kurdun!';
-  const content=stage===0?'<div class="mg-board"><span lang="de">'+ask+'</span><small>'+tr+'</small><strong lang="de">'+reply+'</strong><small>'+meaning+'</small></div>'+button('hear','Dinle')+button('why','Kuralı anlat')+button('go','Şimdi ben deneyeyim'):
+  const content=stage===0?'<div class="mg-board"><span lang="de">'+ask+'</span><small>'+tr+'</small><strong lang="de">'+reply+'</strong><small>'+meaning+'</small></div>'+button('hear','Dinle')+button('why','Kuralı anlat')+(roleplay?button('roleplay','Serbest diyalog'):'')+button('go','Şimdi ben deneyeyim'):
   stage===1?'<div class="mg-board"><small>'+meaning+'</small><strong lang="de">'+blank+'</strong></div><div class="mg-grid">'+opts.map((x,i)=>button('opt'+i,x)).join('')+'</div>':
   stage===2?'<label>'+meaning+'<input autocomplete="off" spellcheck="false" lang="de" placeholder="Almanca yanıtın"></label>'+button('hint','İpucu')+button('test','Kontrol et'):
   '<div class="mg-board"><strong lang="de">'+reply+'</strong><small>'+meaning+'</small></div>'+button('done','Devam et');
@@ -55,6 +55,7 @@ function lesson(host,row,path,finish,exit){
   host.onclick=e=>{
    const k=e.target.closest('button')?.dataset.guide;if(!k||finished)return;
    if(k==='exit'){silence();host.onclick=null;exit();return;}
+   if(k==='roleplay'&&roleplay){silence();roleplay();return;}
    if(k==='hear')return hear(ask+' '+reply,host);
    if(k==='why'){status.textContent=why;return;}
    if(k==='hint'){missed=true;status.textContent=blank+' — '+why;return;}
@@ -116,7 +117,7 @@ function coach(overview,profile,goal,save,navigate){
   function run(s){lesson(h,s,profile.entryPath,result=>{
    const entries=[...history.filter(x=>x.title!==result.title),result];
    profile.guide={history:entries};save();d.close();navigate('home');
-  },menu);}
+  },menu,()=>{d.close();navigate('roleplay',s);});}
   function menu(){
    const routes=goal?.type==='ydt'?{exam:'YDT denemesi',grammar:'Dil bilgisi',words:'Kelime'}:goal?.type==='goethe'?{exam:'Deneme',listening:'Dinleme',writing:'Yazma',live:'Konuşma',lessons:'Okuma ve dersler'}:{live:'Sesli pratik',writing:'Yazma',placement:'Seviye tespiti'};
    h.innerHTML='<header>'+face+'<strong>Birlikte çalışalım</strong>'+button('close','Kapat')+'</header><h2>'+escape(goal?.label||'Pratik')+'</h2>'+choices(routes)+'<h2>Günlük hayat</h2><div class="mg-grid">'+scenes.map((s,i)=>button('s'+i,s[0]+(history.find(x=>x.title===s[0])?.missed?' · Tekrar':history.some(x=>x.title===s[0])?' ✓':''))).join('')+'</div>';

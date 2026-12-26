@@ -23,6 +23,9 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
      assert.ok(await page.locator('.mc-board .chosen').isVisible());
      assert.ok(await page.locator('.mc').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
      await page.locator('.mc [data-mc=close]').click();
+     await page.locator('.maya-mobile .mc-entry [data-mc=duo]').click();
+     for(let j=0;j<6;j++){await page.locator('.mc [data-mc="game:0"]').click();await page.locator('.mc [data-mc=pass]').click();}
+     await page.locator('.mc [data-mc=again]').waitFor();await page.locator('.mc [data-mc=close]').click();
      for(const route of ['home','learn','words','grammar','practice','program','progress','maya']){
        await page.goto(base+'/#'+route);await page.locator('#view').waitFor();
        await page.waitForFunction(()=>document.querySelector('#view').children.length>0);
