@@ -134,3 +134,31 @@ test('closed translation question persists, rejects false praise and allows expl
   assert.equal(core.normalizeQuizQuestion(q,5).answerIndex,4);assert.equal(core.normalizeQuizQuestion(q,4),null);assert.equal(core.normalizeQuizQuestion({...q,answer:'F'},5),null);assert.equal(core.normalizeQuizQuestion({...q,options:['eins','EINS','drei','vier','fünf']},5),null);
  });
  test('answer totals exclude aggregate and exam rows',()=>{assert.deepEqual(core.attemptSummary([{ok:true},{ok:false},{ok:true,total:10},{ok:true,exam:true},{ok:true,planTask:true}]),{total:2,correct:1});});
+
+import cafe from '../maya-cafe.js';
+test('German variants keep the intended greeting, drink and case',()=>{
+ for(const [expected,input,ok] of [['Guten Morgen, Papa!','Guten Morgen Papa',true],['Guten Morgen, Papa!','Guten Abend, Papa!',false],['Ein Wasser, bitte','Ein Glas Wasser, bitte.',true],['Einen Kaffee, bitte','Eine Kaffee, bitte.',false],['Du wohnst hier.','Hier wohnst du.',true]]){
+  assert.equal(core.checkTranslation({answers:[expected]},input),ok?'correct':'unmatched');
+ }
+});
+test('cafe distinguishes prompted, corrected and transferred responses and schedules unseen recall',()=>{
+ const store=memory();let now=new Date(2026,11,26,15).getTime();
+ const send=msg=>cafe.turn(store,core,msg,null,now++);
+ send('Kafe dersi');
+ assert.equal(send('Ein Glas Wasser, bitte.').event.assisted,true);
+ assert.equal(send('Eine Kaffee, bitte.').event.error,'article');
+ assert.equal(send('Einen Kaffee, bitte.').event.assisted,true);
+ assert.equal(send('Einen Tee, bitte.').event.assisted,false);
+ assert.equal(cafe.summary(store,now).length,3);
+ assert.equal(cafe.summary(memory(),now).length,0);
+ assert.match(send('Kafe tekrarı').reply,/zamanı gelen/);
+ now+=86400000;
+ assert.match(send('Dün hangi konuda zorlandım?').reply,/Kaffee/);
+ const task=send('Kafe tekrarı').reply;
+ assert.match(task,/su iste/);assert.doesNotMatch(task,/Wasser/);
+ for(const str of ['Ein Wasser, bitte','Einen Kaffee, bitte','Einen Tee, bitte']){
+  const {event}=send(str);assert.equal(event.correct,true);assert.equal(event.assisted,false);
+  assert.ok(event.dueAt>now+2*86400000);
+ }
+ assert.equal(send('anladım'),null);
+});

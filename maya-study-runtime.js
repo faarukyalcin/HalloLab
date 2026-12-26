@@ -200,6 +200,12 @@
     log.replaceChildren(...messages.flatMap(({question,reply})=>[
       makeEntry('Sen',question),...(reply?[makeEntry('Maya',reply)]:[])
     ]));
+    const summary=window.MayaCafe.summary(window.deutschaiStore);
+    const panel=form.closest('.maya-ai-page')?.querySelector('.cafe-progress');
+    if(panel){
+      panel.textContent=summary.map(x=>x.word+' · '+x.status+' · '+(x.ready?'Tekrar zamanı':new Date(x.due).toLocaleDateString('tr-TR'))).join('\n');
+      panel.hidden=!summary.length;
+    }
     log.hidden=!messages.length;
     log.scrollTop=log.scrollHeight;
     const busy=Boolean(mayaChat.pending);
@@ -237,7 +243,16 @@
         const core=window.MayaCore,last=mayaChat.turns.at(-1),pending=last?.pendingQuestion||null;
         const verdict=core.checkTranslation(pending,question);
         let reply,nextQuestion=null;
-        if(verdict==='correct')reply='Doğru! '+pending.answers[0]+'. ';
+        const cafe=window.MayaCafe.turn(window.deutschaiStore,core,question,pending);
+        if(cafe){
+          reply=cafe.reply;
+          const event=cafe.event;
+          if(event&&learningEngine?.record(event)!==false){
+            state.attempts.push({id:event.id,skill:event.skill,level:event.level,ok:event.correct,assisted:event.assisted,at:event.at});
+            if(event.correct&&!event.assisted)awardStudy(event.questionKey,5);
+            save();
+          }
+        }else if(verdict==='correct')reply='Doğru! '+pending.answers[0]+'. ';
         else if(verdict==='unmatched'){
           // A closed translation with an explicit answer key never receives false praise.
           reply='Bu alıştırmada beklenen ifade: '+pending.answers[0]+'. Tekrar deneyelim: '+pending.prompt;
@@ -279,7 +294,15 @@
   function renderMayaHub(){
     const firstName=window.DeutschAI?.user?.firstName||'';
     shell('Maya AI','<div class="maya-ai-page">'+window.MayaOverview.chatPanel({esc,icon:navIcon,firstName})+'</div>');
-    const root=document.querySelector('.maya-ai-page');bindMayaChat(root);
+    const root=document.querySelector('.maya-ai-page');
+    root.insertAdjacentHTML('afterbegin','<div class="card" style="margin-bottom:12px"><strong>A1 · Kafede sipariş</strong><p class="cafe-progress" style="white-space:pre-line" hidden></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn" data-cafe="Kafe dersi">Kafe dersi</button><button type="button" class="btn ghost" data-cafe="Kafe tekrarı">Kafe tekrarı</button></div></div>');
+    bindMayaChat(root);
+    root.querySelectorAll('[data-cafe]').forEach(b=>b.onclick=()=>{
+      if(mayaChat.pending)return;
+      const form=root.querySelector('.maya-chat-form');
+      if(form.elements.message.value.trim()){form.elements.message.focus();hlNotice('Önce taslağını gönder veya temizle.');return;}
+      form.elements.message.value=b.dataset.cafe;form.requestSubmit();
+    });
     root.querySelector('[data-maya-route="live"]').onclick=()=>setPage('live');window.DeutschAI?.refreshVoiceControls?.();
   }
   function renderMayaOverview(){
