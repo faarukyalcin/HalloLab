@@ -166,7 +166,7 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await mc('answer:0');await mc('next');
    await mc('notes');await mc('resume');
    for(let i=0;i<3;i++){await mc('answer:0');await mc('next');}
-   await fresh.getByText(/3 bağımsız doğru/).first().waitFor();
+   assert.equal(await fresh.locator('dialog.mc main h3').innerText(),'3 / 6 bağımsız doğru');
    await fresh.getByText(/2 destekli cevap · 1 yanlış/).first().waitFor();
    await mc('notes');await fresh.locator('.mc summary').first().click();
    await fresh.getByText('B1 notum',{exact:true}).waitFor();
