@@ -101,3 +101,18 @@ test('account-scoped sync outbox survives failures and protects unsent local pro
   qa=boot();assert.equal(qa.hydrate({buckets:{[key]:{data:{raw:'old'}}}}),false);assert.equal(qa.store.getItem(key),'new');
   failing=false;qa.resumePending();await qa.savePending(key);assert.equal(qa.dirtyKeys().has(key),false);assert.equal(requests,2);
 });
+
+test('placement starts on its current route and resumes without replacing an active attempt',async()=>{
+  const src=await readFile(new URL('../maya-study-runtime.js',import.meta.url),'utf8');
+  const start=src.indexOf('  function beginPlacementExam()'),end=src.indexOf('  function ensurePlacementSpeaking()',start);
+  assert.ok(start>=0&&end>start);
+  const calls={save:0,render:0,navigate:0,scroll:0};
+  const ctx=vm.createContext({window:{},page:'placement',placementExam:null,profile:{},savePlacementExam(){calls.save++;},renderPlacementExam(){calls.render++;},resetStudyScroll(){calls.scroll++;},setPage(){calls.navigate++;}});
+  vm.runInContext(src.slice(start,end),ctx);
+  ctx.window.deutschaiBeginPlacementExam();
+  assert.equal(calls.render,1);assert.equal(calls.navigate,0);assert.equal(calls.save,1);
+  const first=ctx.placementExam;first.currentSection='writing';first.draftWriting='Ich lerne Deutsch.';
+  ctx.window.deutschaiBeginPlacementExam();assert.equal(ctx.placementExam,first);assert.equal(calls.save,1);assert.equal(calls.render,2);
+  ctx.page='home';ctx.window.deutschaiBeginPlacementExam();assert.equal(calls.navigate,1);assert.equal(ctx.placementExam,first);
+  ctx.page='placement';first.status='completed';ctx.window.deutschaiBeginPlacementExam();assert.notEqual(ctx.placementExam,first);assert.equal(ctx.placementExam.status,'in_progress');assert.equal(ctx.placementExam.currentSection,'speaking');assert.equal(calls.save,2);
+});

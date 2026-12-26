@@ -31,6 +31,18 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    assert.ok(choice,'expected at least one multiple-choice exercise');
    await page.locator('#'+choice.id+' button.option').nth(choice.index).click();
    await page.waitForFunction(()=>{const cards=[...document.querySelectorAll('#questions .question')],done=cards.filter(c=>c.dataset.done==='1'),correct=done.filter(c=>c.dataset.correct==='true');return document.querySelector('#maya-practice-bar')?.textContent.includes(`${correct.length} doğru`)&&done.some(c=>c.dataset.correct==='false');});
+   // P0-01: click within the placement route, not a navigation workaround.
+   await page.goto(base+'/#placement');
+   await page.getByRole('button',{name:'Sınava başla',exact:true}).click();
+   await page.getByRole('heading',{name:'Konuşma sınavı'}).waitFor();
+   await page.getByRole('button',{name:'Konuşmayı atla'}).click();
+   await page.locator('#placement-writing').fill('Ich heiße QA und lerne Deutsch.');
+   const examId=await page.evaluate(()=>JSON.parse(localStorage.getItem('deutschai-ai-placement-exam-v1')).id);
+   await page.reload();await page.locator('#placement-writing').waitFor();
+   assert.equal(await page.locator('#placement-writing').inputValue(),'Ich heiße QA und lerne Deutsch.');
+   await page.evaluate(()=>window.deutschaiBeginPlacementExam());
+   assert.equal(await page.locator('#placement-writing').inputValue(),'Ich heiße QA und lerne Deutsch.');
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('deutschai-ai-placement-exam-v1')).id),examId);
    await page.setViewportSize({width:390,height:844});await page.goto(base+'/#learn');await page.locator('.maya-learn-hub').waitFor();
    const dock=page.locator('body > .maya-persistent-dock .maya-dock');assert.deepEqual(await dock.locator('[data-maya-route]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mayaRoute)),['home','learn','maya','program','progress']);
    await dock.locator('button[data-maya-route="maya"]').click();await page.waitForURL(/#maya$/);await page.locator('.maya-ai-page .maya-chat-form').waitFor();
