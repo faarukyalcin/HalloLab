@@ -75,7 +75,15 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await page.close();
    const visitor=await browser.newPage();
    await visitor.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="'+base+'";'}));
-   await visitor.goto(base+'/');await visitor.locator('#da-auth-screen .da-login-modern').waitFor();
+   await visitor.goto(base+'/');
+   const guide=k=>visitor.locator('#da-auth-screen .mg-panel [data-guide="'+k+'"]').click();
+   await guide('goethe');await guide('zero');await guide('next');await guide('m15');
+   await visitor.locator('#mg-target').selectOption('B1');await guide('begin');await guide('go');
+   await visitor.getByRole('button',{name:'wohne',exact:true}).click();
+   assert.match(await visitor.locator('.mg-panel [role=status]').textContent(),/heißen/);
+   await visitor.getByRole('button',{name:'heiße',exact:true}).click();
+   await visitor.locator('.mg-panel input').fill('Ich heiße Eda.');await guide('test');await guide('done');
+   await guide('register');await visitor.locator('#da-switch-mode').click();await visitor.locator('#da-auth-screen .da-login-modern').waitFor();
    assert.equal(await visitor.locator('.da-login-modern').evaluate(e=>getComputedStyle(e).display),'grid');
    await visitor.locator('.da-login-privacy summary').click();
    await visitor.locator('#da-privacy-open').click();

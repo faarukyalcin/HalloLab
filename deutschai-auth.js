@@ -159,6 +159,11 @@
     });
   }
   
+  let guidedDraft=null;
+  function firstVisit(){
+    const screen=overlay();guidedDraft=null;
+    window.MayaGuide.start(screen,()=>show('login'),draft=>{guidedDraft=draft;show('register');});
+  }
   function show(mode='login',message='') {
     const screen=overlay();
     if (!origin) {
@@ -178,6 +183,7 @@
       +'<p class="da-error" role="alert">'+safe(message)+'</p><button class="da-login-submit" type="submit">'+(mode==='register'?'Hesap oluştur':'Giriş yap')+' <span aria-hidden="true">→</span></button></form>'
       +'<div class="da-login-demo-row"><button type="button" class="da-login-demo-btn" id="da-guest-demo-btn">✦ Kayıtsız dene (30 sn mini demo)</button>'+(mode==='login'?'<button type="button" id="da-forgot-btn" class="da-forgot-link">Şifremi unuttum</button>':'')+'</div><p class="da-login-switch">'+(mode==='register'?'Zaten hesabın var mı? <button type="button" id="da-switch-mode">Giriş yap</button>':'<button type="button" id="da-switch-mode">Yeni hesap oluştur</button>')+'</p><details class="da-login-discover"><summary>Maya&#39;ni keşfet</summary><div class="da-discover-list"><div><b>Maya ile öğren</b><small>Yapay zekâ destekli Almanca konuşma pratiği.</small></div><div><b>Kendi seviyende ilerle</b><small>Seviye tespiti, dersler, kelime ve gramer çalışmaları.</small></div><div><b>Gelişimini takip et</b><small>Kişisel program, rozetler ve öğrenci topluluğu.</small></div></div></details><details class="da-login-privacy"><summary>Hesap ve gizlilik</summary><p>Öğrenme ilerlemen hesabında saklanır. Görünen adın, fotoğrafın, seviyen ve rozetlerin giriş yapmış topluluk üyelerine görünür. Yöneticiler giriş günlerini ve yaklaşık aktif çalışma sürelerini görebilir. API anahtarı gerekmez.</p><button type="button" id="da-privacy-open" class="da-forgot-link">KVKK aydınlatma metni</button></details></section></div>';
     const form=screen.querySelector('#da-auth-form');
+    const back=document.createElement('button');back.type='button';back.className='mg-return';back.textContent='← Hedefini seç ve ilk dersi dene';back.onclick=firstVisit;form.before(back);
     screen.querySelector('#da-privacy-open').onclick=()=>mayaPrivacyNotice(false);
     screen.querySelector('#da-switch-mode').onclick=()=>show(mode==='login'?'register':'login');screen.querySelector('#da-guest-demo-btn')?.addEventListener('click',()=>window.MayaLaunchUI?.openGuestDemo?.());screen.querySelector('#da-forgot-btn')?.addEventListener('click',()=>window.MayaLaunchUI?.openPasswordHelp?.());
     const reveal=screen.querySelector('#da-password-toggle');
@@ -201,7 +207,7 @@
         auth=await request('/auth/'+(mode==='login'?'login':'register'),{method:'POST',body:JSON.stringify(fields)});
         if(mode==='login'&&form.querySelector('#da-remember-login')?.checked){put(rememberKey,'1');rememberUsername(auth?.user?.username);}else{del(rememberKey);del(usernameKey);}
         auth.expiresAt=Date.now()+Math.min(7*86400,Number(auth.expiresIn)||7*86400)*1000;
-        saveSession();sessionStorage.removeItem('da-hydrated');if(mode==='register')sessionStorage.setItem('maya-new-account',auth.user.id);
+        saveSession();sessionStorage.removeItem('da-hydrated');if(mode==='register'){sessionStorage.setItem('maya-new-account',auth.user.id);if(guidedDraft)sessionStorage.setItem('maya-entry:'+auth.user.id,JSON.stringify(guidedDraft));}
         location.reload();
       } catch(e) {screen.querySelector('.da-error').textContent=e.message;submit.disabled=false;submit.innerHTML=original;form.removeAttribute('aria-busy');}
     };
@@ -466,20 +472,31 @@
     let path=['zero','experienced'].includes(saved.path)?saved.path:'zero';
     let goal='conversation';
     let dailyMinutes=20,targetLevel='',deadline='';
+    const entryKey='maya-entry:'+auth.user.id;
+    let draft=null;
+    if(!replay&&sessionStorage.getItem('maya-new-account')===String(auth.user.id)){
+      try{draft=JSON.parse(sessionStorage.getItem(entryKey));}catch{}
+      if(!draft||!Object.hasOwn(MayaGuide.goals,draft.goal)||!Object.hasOwn(MayaGuide.paths,draft.path)||![10,15,20,30,45].includes(draft.minutes))draft=null;
+    }
     const dialog=overlay();
     enableAccountSkin('maya-onboarding-style');
-    const goalLabels={conversation:'Günlük konuşma',work:'İş ve kariyer',travel:'Seyahat',goethe:'Goethe sınavı',ydt:'YKS Almanca / YDT',general:'Genel Almanca'};
+    const goalLabels=MayaGuide.goals;
     const applyChoices=()=>{
       try{
         const prof=JSON.parse(store.getItem('deutschai-ai-profile-v1')||'{}');
+        if(draft){
+          prof.entryPath=draft.path;
+          if(draft.path==='known'&&MayaGuide.levels.includes(draft.level))prof.level=draft.level;
+          prof.guide={history:[{title:MayaGuide.sceneFor(goal)[0],missed:!!draft.review}]};
+        }
         prof.dailyMinutes=dailyMinutes;prof.learningPath=path;prof.onboardingComplete=true;
         store.setItem('deutschai-ai-profile-v1',JSON.stringify(prof));
         const app=JSON.parse(store.getItem('deutschai-online-v1')||'{}');
         app.daily=dailyMinutes;
         store.setItem('deutschai-online-v1',JSON.stringify(app));
-        const learningGoal={type:goal,label:goalLabels[goal]||goalLabels.general,dailyMinutes,targetLevel:goal==='goethe'&&targetLevel?targetLevel:null,deadline:['goethe','ydt'].includes(goal)&&deadline?deadline:null,updatedAt:new Date().toISOString()};
+        const learningGoal={type:goal,details:draft?MayaGuide.paths[draft.path]+(draft.path==='unsure'?' · kısa kontrol '+draft.score+'/5, kesin seviye değil':''):'',label:goalLabels[goal]||goalLabels.general,dailyMinutes,targetLevel:goal==='goethe'&&targetLevel?targetLevel:null,deadline:['goethe','ydt'].includes(goal)&&deadline?deadline:null,updatedAt:new Date().toISOString()};
         store.setItem('deutschai-learning-goal-v1',JSON.stringify(learningGoal));
-        store.setItem('deutschai-felcan-settings-v1',JSON.stringify({minutes:dailyMinutes,goal,focus:'balanced'}));
+        store.setItem('deutschai-felcan-settings-v1',JSON.stringify({minutes:dailyMinutes,goal,focus:draft?.path==='quiet'?'speaking':goal==='ydt'?'vocabulary':'balanced'}));
         window.deutschaiApplyLearningGoal?.(learningGoal);
         if(typeof window.deutschaiChooseLearningPath==='function')window.deutschaiChooseLearningPath(path,{navigate:false});
       }catch{}
@@ -495,8 +512,14 @@
       }
       dialog.hidden=true;dialog.innerHTML='';
       if(replay||status==='skipped')return;
-      window.setPage?.(path==='zero'?'lessons':'placement');
+      if(draft){sessionStorage.removeItem(entryKey);window.setPage?.(draft.path==='quiet'?'maya':path==='zero'?'lessons':draft.path==='known'?'home':'placement');}
+      else window.setPage?.(path==='zero'?'lessons':'placement');
     };
+    if(draft){
+      goal=draft.goal;dailyMinutes=draft.minutes;targetLevel=MayaGuide.levels.includes(draft.target)?draft.target:'';deadline=draft.deadline||'';
+      path=['zero','few'].includes(draft.path)||(draft.path==='unsure'&&draft.score<=2)?'zero':'experienced';
+      void finish('done');return true;
+    }
     const render=()=>{
       let body='';
       if(step===0)body='<span class="da-ob-caption">1 / 3 · HEDEFİN</span><h1>Merhaba, '+safe(auth.user.firstName||'')+'! Almancayı ne için öğreniyorsun?</h1><p>Maya derslerini doğrudan bu hedefe göre şekillendirecek.</p><div class="da-ob-choices">'+Object.entries(goalLabels).map(([id,label])=>'<button type="button" class="da-ob-choice" data-ob-goal="'+id+'" aria-pressed="'+(goal===id)+'"><strong>'+label+'</strong></button>').join('')+'</div>';
@@ -894,7 +917,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
   });
   document.addEventListener('DOMContentLoaded',async()=>{
     if(!origin)return; // Avoid locking the existing GitHub Pages site before backend activation.
-    if(!auth){show();return;}
+    if(!auth){if(window.MayaGuide&&get(rememberKey)!=='1')firstVisit();else show();return;}
     try{
       const hydratingReload=sessionStorage.getItem('da-hydrated')==='1';
       sessionStorage.removeItem('da-hydrated');

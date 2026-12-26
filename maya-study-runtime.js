@@ -328,6 +328,11 @@
     shell('Ana sayfa',window.MayaOverview.create({esc,icon:navIcon,navItems,shortcuts:mobileShortcuts(),stats,goal,firstName,level,
       completed,total:levelLessons.length,lesson,secondary,skills,today,week,chart}));
     const overview=document.querySelector('.maya-overview');
+    window.MayaGuide?.coach(overview,profile,window.deutschaiGetLearningGoal?.(),()=>saveProfile(),route=>{
+      if(route==='home')render();
+      else if(route==='listening')window.deutschaiStartPlannedStudy({route:'practice',skill:'listening',activity:'Dinleme'});
+      else setPage(route);
+    });
     overview.querySelector('.maya-tools-slot').replaceWith(studyTools);
     const agenda=overview.querySelector('.maya-agenda');
     let selectedDay=today;
@@ -567,11 +572,13 @@
   window.deutschaiMaybeLearningPath=()=>learningPathChosen()?false:showLearningPath();
   function starterWords(){
     const list=[['Hallo','Merhaba','Hallo!','Merhaba!','👋'],['Danke','Teşekkürler','Danke schön!','Çok teşekkürler!','🙏'],['Ja','Evet','Ja, bitte.','Evet, lütfen.',''],['Nein','Hayır','Nein, danke.','Hayır, teşekkürler.',''],['ich','ben','Ich bin hier.','Ben buradayım.',''],['du','sen','Du bist hier.','Sen buradasın.',''],['das Wasser','su','Ich trinke Wasser.','Su içiyorum.','💧'],['das Brot','ekmek','Ich esse Brot.','Ekmek yiyorum.','🍞']];
+    const scene=window.MayaGuide?.sceneFor(profile.learningGoal?.type);
+    if(scene)list.unshift([scene[1],scene[2],scene[3],scene[4],'']);
     return list.map(([de,tr,exampleDe,exampleTr,emoji])=>({de,tr,exampleDe,exampleTr,emoji}));
   }
   window.deutschaiChooseLearningPath=(path,options={})=>{
     if(!['zero','experienced'].includes(path))return;
-    profile={...profile,learningPath:path,skipVocabulary:path==='experienced'};
+    profile={...profile,learningPath:path,skipVocabulary:path==='experienced'&&profile.entryPath!=='quiet'};if(profile.entryPath==='known'&&!placement&&window.MayaGuide.levels.includes(profile.level)){state.level=profile.level;save();}
     if(path==='zero'&&!placement&&(!profile.level||profile.level==='A1')){profile.level='A1';state.level='A1';profile.onboardingComplete=true;save();const data=adaptiveData();data.latest=data.latest||{};const old=data.latest.lessons;if(old&&old.content?.source!=='starter')data.previousLearningPathLesson=old;data.latest.lessons={date:localDate(),at:new Date().toISOString(),content:{source:'starter',title:'İlk Almanca kelimelerim',vocabulary:starterWords()},goalRevision:window.deutschaiGetLearningGoal?.()?.updatedAt||null,selected:{}};window.deutschaiStore.setItem(adaptiveKey,JSON.stringify(data));}
     saveProfile();dailyPack=null;adaptiveAutoRequested.clear();
     if(options.navigate!==false){if(path==='zero')setPage('lessons');else setPage(placement?'home':'placement');}

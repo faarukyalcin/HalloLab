@@ -31,6 +31,14 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
      assert.equal(await page.locator('.app.study-app').getAttribute('inert'),'');
      assert.equal(errors.length,0,errors.join('; '));
      await page.close();
+     const guest=await browser.newPage({...devices[deviceName]});
+     await guest.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="'+base+'";'}));
+     await guest.goto(base+'/');const tap=k=>guest.locator('.mg-panel [data-guide="'+k+'"]').click();
+     await tap('travel');await tap('unsure');await tap('next');await tap('begin');
+     for(let i=0;i<5;i++)await tap('skip');
+     await guest.getByText('Wohin fahren Sie?',{exact:true}).waitFor();
+     assert.ok(await guest.evaluate(()=>document.querySelector('.mg-panel').getBoundingClientRect().right<=innerWidth+1));
+     await guest.close();
    }
    console.log('PASS: WebKit iPhone SE and iPhone 13 viewport navigation and card review');
  }finally{await browser.close();server.close();}

@@ -16,14 +16,14 @@ document.head.append(style);
 
 const SETTINGS='deutschai-felcan-settings-v1', PLAN='deutschai-felcan-week-v1';
 const weekdays=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
-const goals={conversation:'Günlük konuşma',general:'Genel Almanca',goethe:'Goethe sınavı',ydt:'YKS Almanca / YDT',work:'İş ve kariyer',travel:'Seyahat'};
+const goals={relocation:'Almanya’da yaşam',family:'Aile birleşimi',conversation:'Günlük konuşma',general:'Genel Almanca',goethe:'Goethe sınavı',ydt:'YKS Almanca / YDT',work:'İş ve kariyer',travel:'Seyahat'};
 const weekdaysIndex=()=> (new Date().getDay()+6)%7;
 const weekStart=()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-weekdaysIndex());return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const preferences=()=>{const old=read(SETTINGS),goal=read('deutschai-learning-goal-v1');if(!goal)return old;return {minutes:Number(goal.dailyMinutes)||old?.minutes||20,goal:Object.hasOwn(goals,goal.type)?goal.type:'general',focus:old?.focus||'balanced'};};
 const existingPlan=()=>read(PLAN);
 const GOAL='deutschai-learning-goal-v1';
 const levelCodes=['A1','A2','B1','B2','C1','C2'];
-const goalLabels={goethe:'Goethe-Zertifikat',ydt:'YKS Almanca / YDT',general:'Genel Almanca',conversation:'Günlük konuşma',work:'İş ve kariyer',travel:'Seyahat',relocation:'Almanya’da yaşam',telc:'telc',osd:'ÖSD',testdaf:'TestDaF',other:'Diğer'};
+const goalLabels={family:'Aile birleşimi',goethe:'Goethe-Zertifikat',ydt:'YKS Almanca / YDT',general:'Genel Almanca',conversation:'Günlük konuşma',work:'İş ve kariyer',travel:'Seyahat',relocation:'Almanya’da yaşam',telc:'telc',osd:'ÖSD',testdaf:'TestDaF',other:'Diğer'};
 window.deutschaiGetLearningGoal=()=>read(GOAL);
 window.deutschaiSaveLearningGoal=async input=>{
  if(!active()?.ready)return {success:false,error:'Önce hesabına giriş yap.'};
@@ -43,7 +43,7 @@ window.deutschaiSaveLearningGoal=async input=>{
  // Persist through the existing authenticated state endpoint before reporting success.
  try{await active().api('/state',{method:'PUT',body:JSON.stringify({bucket:GOAL,data:{raw:JSON.stringify(goal)}})});}catch(e){return {success:false,error:'Hedef sunucuya kaydedilemedi: '+String(e.message||e)}}
  store().setItem(GOAL,JSON.stringify(goal));
- const pref={...(preferences()||{}),minutes,goal: ['goethe','ydt','general','conversation','work','travel'].includes(type)?type:'general',focus:['balanced','speaking','grammar','vocabulary','listening','writing'].includes(input?.focus)?input.focus:preferences()?.focus||'balanced'};
+ const pref={...(preferences()||{}),minutes,goal: Object.hasOwn(goals,type)?type:'general',focus:['balanced','speaking','grammar','vocabulary','listening','writing'].includes(input?.focus)?input.focus:preferences()?.focus||'balanced'};
  store().setItem(SETTINGS,JSON.stringify(pref));
  window.deutschaiApplyLearningGoal?.(goal);
  window.dispatchEvent(new CustomEvent('deutschai:learning-goal-changed',{detail:goal}));
