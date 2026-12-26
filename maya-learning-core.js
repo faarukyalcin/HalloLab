@@ -88,6 +88,19 @@
     let index=Number.isInteger(value)?value:/^\d+$/.test(normalized)?Number(normalized):/^[A-E]$/i.test(normalized)?normalized.toUpperCase().charCodeAt(0)-65:options.findIndex(x=>String(x).normalize('NFC').trim().toLocaleLowerCase('de')===normalized.normalize('NFC').toLocaleLowerCase('de'));
     return Number.isInteger(index)&&index>=0&&index<options.length?index:-1;
   }
+  function examOptionCount(goal, kind='exam') { return kind==='exam'&&goal?.type==='ydt'?5:4; }
+  function normalizeQuizQuestion(item, count=4) {
+    if(!item||typeof item!=='object')return null;
+    const options=Array.isArray(item.options)?item.options.map(x=>String(x?.text??x?.label??x).trim()):[];
+    const question=String(item.question||item.prompt||'').trim();
+    const answer=answerIndex({options,answer:item.answerIndex??item.answer??item.correct_index??item.correctIndex??item.correctAnswer});
+    const key=x=>String(x).normalize('NFKC').trim().toLocaleLowerCase('de').replace(/\s+/g,' ');
+    return question&&options.length===count&&options.every(Boolean)&&new Set(options.map(key)).size===count&&answer>=0?{...item,question,options,answer,answerIndex:answer}:null;
+  }
+  function attemptSummary(attempts) {
+    const answers=(attempts||[]).filter(x=>!x.exam&&!x.planTask&&typeof x.ok==='boolean'&&x.total===undefined);
+    return {total:answers.length,correct:answers.filter(x=>x.ok).length};
+  }
   function adaptiveStats(questions, selected={}) {
     return practiceStats((questions||[]).map((q,i)=>({done:selected[i]===undefined?'0':'1',correct:String(answerIndex(q)>=0&&Number(selected[i])===answerIndex(q))})));
   }
@@ -137,7 +150,7 @@
     return result;
   }
 
-  const core = { createWordReview, practiceStats, answerIndex, adaptiveStats, routeFor, parseRoute, loadChat, saveChat, chatContext, closedQuestion, checkTranslation, CHAT_KEY, PRIMARY, DEFAULT_SHORTCUTS, shortcuts, selectedRoute };
+  const core = { createWordReview, practiceStats, answerIndex, examOptionCount, normalizeQuizQuestion, attemptSummary, adaptiveStats, routeFor, parseRoute, loadChat, saveChat, chatContext, closedQuestion, checkTranslation, CHAT_KEY, PRIMARY, DEFAULT_SHORTCUTS, shortcuts, selectedRoute };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   root.MayaCore = Object.freeze(core);
 })(typeof window !== 'undefined' ? window : globalThis);

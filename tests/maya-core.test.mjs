@@ -127,3 +127,10 @@ test('closed translation question persists, rejects false praise and allows expl
  assert.equal(core.closedQuestion(pending,'Başka bir soru'),null);
  assert.equal(core.answerIndex({options:['a','b','c','d','e'],answer:'E'}),4);
 });
+
+ test('YDT uses five distinct choices, economy mode remains four, invalid answers are rejected',()=>{
+  const q={question:'Was passt?',options:['eins','zwei','drei','vier','fünf'],answer:'E'};
+  assert.equal(core.examOptionCount({type:'ydt'}),5);assert.equal(core.examOptionCount({type:'goethe'}),4);assert.equal(core.examOptionCount({type:'ydt'},'practice'),4);
+  assert.equal(core.normalizeQuizQuestion(q,5).answerIndex,4);assert.equal(core.normalizeQuizQuestion(q,4),null);assert.equal(core.normalizeQuizQuestion({...q,answer:'F'},5),null);assert.equal(core.normalizeQuizQuestion({...q,options:['eins','EINS','drei','vier','fünf']},5),null);
+ });
+ test('answer totals exclude aggregate and exam rows',()=>{assert.deepEqual(core.attemptSummary([{ok:true},{ok:false},{ok:true,total:10},{ok:true,exam:true},{ok:true,planTask:true}]),{total:2,correct:1});});

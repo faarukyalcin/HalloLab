@@ -423,7 +423,7 @@ function writing() {
     task[3] + '\')">Almanca yönergeyi dinle</button><button class="btn ghost" onclick="startTalkTimer()">60 sn konuşma turu</button></div><p id="talk-timer" class="muted"></p><p class="muted">Almanca ses seçimi cihazda yüklü seslere bağlıdır. Maya ile konuşmak için yapay zekâ öğretmenini aç.</p></section>');
 }
 function progress() {
-  var n = state.attempts.filter(function (x) { return !x.exam; }).length, good = state.attempts.filter(function (x) { return x.ok; }).length;
+  var answerStats=window.MayaCore.attemptSummary(state.attempts),n=answerStats.total,good=answerStats.correct;
   var exams = state.attempts.filter(function (x) { return x.exam; });
   var levelOptions = LEVELS.map(function (x) { return '<option ' + (state.level === x ? "selected" : "") + ">" + x + "</option>"; }).join("");
   var timeOptions = [...new Set([5,10,15,20,30,45,60,90,120,180,state.daily])].sort((a,b)=>a-b).map(function (x) { return '<option value="' + x + '" ' +
@@ -433,7 +433,7 @@ function progress() {
       new Date(e.at).toLocaleString("tr-TR") + '</small></span><span class="badge">%' + Math.round(e.correct / e.total * 100) + "</span></div>";
   }).join("") : '<p class="muted">Henüz deneme sınavı tamamlanmadı.</p>';
   shell("İlerleme & ayarlar", '<div class="grid"><div class="stat"><label>Tamamlanan ders</label><strong>' + state.completed.length +
-    '</strong></div><div class="stat"><label>Kelime hazinesi</label><strong>' + Object.keys(state.learned).length +
+    '</strong></div><div class="stat"><label>Hatırlanan hazır kartlar</label><strong>' + DATA.vocabulary.filter((w,i)=>state.learned[i]).length +
     '</strong><small>' + DATA.vocabulary.length + ' kelimeden</small></div><div class="stat"><label>Alıştırmalar</label><strong>' +
     n + '</strong><small>' + good + ' doğru</small></div><div class="stat"><label>Çalışma süresi</label><strong>' + (Number(state.minutes || 0) + Math.floor((state.studySeconds || 0)/60)) +
     '<small> dk</small></strong></div></div><section class="card lg-progress-settings"><h2>Kişisel program</h2><p class="muted">Süre hedefi değişince günlük program otomatik yeniden düzenlenir.</p><div class="lg-settings"><label class="lg-field">Seviye<select onchange="chooseStudyLevel(this.value)">' +
@@ -641,7 +641,7 @@ function home() {
       </div>
     </section>
     <div class="grid study-metrics">
-      <div class="stat"><span class="glass-icon">${toolbarIcon("M10 5C7 3 5 3 2 4v11c3-1 5-1 8 1 3-2 5-2 8-1V4c-3-1-5-1-8 1zm0 0v11")}</span><label>Öğrenilen kelimeler</label><strong>${Object.keys(state.learned).length}</strong></div>
+      <div class="stat"><span class="glass-icon">${toolbarIcon("M10 5C7 3 5 3 2 4v11c3-1 5-1 8 1 3-2 5-2 8-1V4c-3-1-5-1-8 1zm0 0v11")}</span><label>Hatırlanan hazır kartlar</label><strong>${DATA.vocabulary.filter((w,i)=>state.learned[i]).length}</strong></div>
       <div class="stat"><span class="glass-icon">${toolbarIcon("M16 7a6 6 0 0 0-10-2L3 8m0-4v4h4m-3 5a6 6 0 0 0 10 2l3-3m0 4v-4h-4")}</span><label>Tekrar bekleyen · ${state.level}</label><strong>${due}</strong><button class="study-text" onclick="openWordReview()">Kartları aç →</button></div>
       <div class="stat"><span class="glass-icon">${toolbarIcon("M10 2c1 4-3 5-3 8-1-1-2-2-2-3-4 5-2 10 3 11 6 1 10-5 6-10 0 2-1 3-2 4 1-4 0-7-2-10z")}</span><label>Öğrenme serisi</label><strong>${stats.streak} <small>gün</small></strong></div>
       <div class="stat"><span class="glass-icon">${toolbarIcon("M2 7l8-4 8 4-8 4zm0 4 8 4 8-4M2 15l8 4 8-4")}</span><label>Kazanılan XP</label><strong>${stats.xp}</strong></div>
@@ -699,7 +699,7 @@ function moveCard(delta,size){if(!size)return;wordIndex=(wordIndex+delta+size)%s
 function rateWord(index,rating){
   const w=DATA.vocabulary[index];if(!w||!wordBack)return;
   let row;try{row=wordReview.record(w,rating);}catch{hlNotice('Kelime değerlendirmesi kaydedilemedi.');return;}
-  if(rating==='again'){if(!state.wrongWords.includes(index))state.wrongWords.push(index);}
+  if(rating==='again'){delete state.learned[index];if(!state.wrongWords.includes(index))state.wrongWords.push(index);}
   else {state.learned[index]=Date.now();state.wrongWords=state.wrongWords.filter(i=>i!==index);awardStudy('word:'+index,3);}
   save();
   if(!['Tekrar','Yanlışlar'].includes(wordFilter))wordIndex++;
@@ -724,7 +724,7 @@ function wordAnswer(index,button,value){
   const w=DATA.vocabulary[index], correct=[w.article,w.de].filter(Boolean).join(' '), ok=value===correct;
   showAnswer(box,button,correct,ok);
   if(ok){state.learned[index]=Date.now();state.wrongWords=state.wrongWords.filter(i=>i!==index);awardStudy('word:'+index,3);}
-  else { if(!state.wrongWords.includes(index))state.wrongWords.push(index); awardStudy('word-attempt:'+index,0); }
+  else { delete state.learned[index];if(!state.wrongWords.includes(index))state.wrongWords.push(index); awardStudy('word-attempt:'+index,0); }
   wordReview.record(w,ok?'good':'again');
   window.DilLearningEngine?.create(window.deutschaiStore).record({id:'vocab-quiz-'+index+'-'+Date.now(),questionKey:'vocab-'+index+'-'+studyKey(),nodeId:'de:'+w.level.toLowerCase()+'-vocab',topic:'Kelime bilgisi',level:w.level,skill:'vocabulary',correct:ok});
   state.attempts.push({ok,word:true,at:Date.now()});
@@ -804,6 +804,7 @@ function checkQuestion(button){
   const value=tokens?tokens.map(node=>node.textContent).join(' '):button.textContent;
   const ok=value===String(q.answer);
   box.dataset.done='1';box.dataset.correct=String(ok);
+  if(box.closest('#examqs')){button.classList.add('selected');for(const option of box.querySelectorAll('button'))option.disabled=true;box.querySelector('.feedback').textContent='Cevap kaydedildi.';return;}
   showAnswer(box,button,String(q.answer),ok);
   box.querySelector('.feedback').textContent=(ok?'Doğru. ':'Doğru cevap: '+q.answer+'. ')+(q.explanation||'');
   if(ok){state.reviewQuestions=state.reviewQuestions.filter(id=>id!==q.id);awardStudy('question:'+q.id,5);}
@@ -822,7 +823,7 @@ function exam(){  const candidates=DATA.exercises.filter(q=>q.level===state.leve
 function finishExam(button){
   if(button.disabled)return;
   const questions=[...document.querySelectorAll('#examqs .question')];
-  if(!questions.length)return;
+  if(!questions.length||questions.some(q=>q.dataset.done!=='1')){document.querySelector('#exam-result').textContent='Önce tüm soruları cevapla.';return;}
   const correct=questions.filter(q=>q.dataset.correct==='true').length;
   button.disabled=true;
   const total=questions.length;
