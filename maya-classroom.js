@@ -19,10 +19,10 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
  const active=items.find(n=>db.sessions[n.id]);
  const suggestion=window.deutschaiNextEducation?.();
  const due=new Set((window.deutschaiMasterySummary?.()?.topics||[]).filter(t=>t.due).map(t=>t.nodeId));
- const weak=items.find(n=>db.results[n.id]?.wrong?.length);
+ const weak=items.find(n=>!db.results[n.id]?.passed&&db.results[n.id]?.wrong?.length);
  const available=n=>n.requires.every(id=>!find(id)||db.results[id]?.passed);
  const fresh=items.filter(n=>!db.results[n.id]?.passed&&available(n));
- const next=active||weak||items.find(n=>due.has(n.id)&&db.results[n.id])||fresh.find(n=>n.id===suggestion?.nodeId)||fresh[0]||items.find(n=>!db.results[n.id]?.passed)||items[0];
+ const next=active||weak||fresh.find(n=>n.id===db.following?.[level])||fresh.find(n=>n.id===suggestion?.nodeId)||fresh[0]||items.find(n=>due.has(n.id)&&db.results[n.id])||items.find(n=>!db.results[n.id]?.passed)||items[0];
  const message=active?'Kaldığın yerden devam edelim':weak?'Zorlandığın soruları tekrar edelim':goal?.label||'Bugünkü dersin';
  for(const card of root.querySelectorAll('.mg-coach')){
   const list=card.querySelector('[data-guide=list]'),scene=card.querySelector('[data-guide=start]');
@@ -172,6 +172,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    const a=session.answers,correct=a.filter(x=>x.ok&&!x.assisted).length,wrong=session.order.filter((i,j)=>!a[j].ok||a[j].assisted),passed=correct/a.length>=.8;
    db.results[node.id]={correct,total:a.length,wrong,passed,at:Date.now()};delete db.sessions[node.id];save();
    const following=items.find(n=>n.id!==node.id&&!db.results[n.id]?.passed&&available(n));
+   db.following??={};db.following[level]=passed&&following?following.id:null;save();
    frame(passed?'Dersi tamamladın':'Biraz daha pratik yapalım','<h3>'+correct+' / '+a.length+' bağımsız doğru</h3><p>'+a.filter(x=>x.assisted).length+' destekli cevap · '+a.filter(x=>!x.ok).length+' yanlış</p>'+(!passed?action('retry','Zorlandıklarımdan başla'):following?action('unit:'+following.id,'Devam et · '+following.topic):action('map','Yolumu gör'))+btn('notes','Defterimi aç'),node.topic,passed?'happy':'think');
   }
   d.onclick=e=>{
@@ -200,7 +201,8 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    if(k.startsWith('highlight:')){
     for(const el of d.querySelectorAll('.mc-board button'))el.classList.toggle('chosen',el===b);
     const w=unit.vocabulary.find(x=>norm(x.de)===norm(b.textContent));
-    status(w?w.de+' · '+w.tr:'Cümledeki konumu · '+(j+1));return;
+    const tips={lerne:'lerne · öğreniyorum. Lernen fiili ich ile -e alır. Ich lerne Deutsch. → Almanca öğreniyorum.',lernen:'lernen · öğrenmek. Wir ile fiil -en ile biter.',bist:'bist · sein fiilinin du ile kullanılan biçimi.',hier:'hier · burada. Yer bildirir.',deutsch:'Deutsch · Almanca. Bu cümlede öğrenilen dili belirtir.'};
+    status(tips[norm(b.textContent)]||(w?w.de+' · '+w.tr:ex.de+' → '+ex.tr));return;
    }
    if(k==='another'){const examples=unit.examples?.length?unit.examples:unit.vocabulary;a.example=((a.example||0)+1)%examples.length;a.draft='';}
    if(k==='help')expanded=true;

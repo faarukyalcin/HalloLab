@@ -8,7 +8,7 @@ html body:is(:has(.study-app),.maya-voice-page):not(.theme-dark,.theme-violet-da
 body:is(.theme-dark,:not([class*="theme-"])):has(.study-app){--maya-accent:#9d88fc}
 html body:is(:has(.study-app),.maya-voice-page){
  --maya-panel:var(--maya-surface);--maya-highlight:color-mix(in srgb,var(--maya-accent) 9%,var(--maya-surface));--maya-canvas:radial-gradient(ellipse at 72% 0%,color-mix(in srgb,var(--maya-accent) 9%,transparent),transparent 58%),var(--maya-base);
- --studio-primary:color-mix(in srgb,var(--maya-accent) 52%,#302073);
+ --studio-primary:var(--maya-action);
  --studio-rim:color-mix(in srgb,var(--maya-accent) 32%,var(--maya-line));
  --studio-shadow:0 6px 24px #08092008;--studio-font:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
  font-family:var(--studio-font);-webkit-font-smoothing:antialiased
@@ -27,7 +27,7 @@ html body .maya-overview,html body .maya-study-frame,body .mc,body .mg-panel,bod
 .maya-overview .maya-days button{border-radius:12px}
 .maya-overview .maya-lesson progress::-webkit-progress-bar{background:var(--maya-line)}
 .maya-overview .maya-lesson progress::-webkit-progress-value{background:var(--maya-accent)}
-.maya-overview .maya-pill,.maya-overview .maya-chat-form button,.maya-ai-page .maya-chat-form button{border-radius:12px;background:var(--studio-primary);color:white;min-height:42px}
+.maya-overview .maya-pill,.maya-overview .maya-chat-form button,.maya-ai-page .maya-chat-form button{border-radius:12px;background:var(--studio-primary);color:var(--maya-on-accent);min-height:42px}
 .maya-overview .maya-agenda-icon{background:var(--maya-highlight);color:var(--maya-accent-text)}
 .maya-overview .maya-spotlight .maya-spotlight-copy h2{font-size:clamp(21px,1.75vw,26px);letter-spacing:-.036em}
 .maya-overview .maya-spotlight .maya-spotlight-art{min-height:100px}
@@ -35,7 +35,7 @@ html body .maya-overview,html body .maya-study-frame,body .mc,body .mg-panel,bod
 .maya-overview .maya-spotlight{grid-template-columns:minmax(0,1fr) 116px;padding:22px;gap:16px;grid-template-areas:'copy orb' 'controls controls'}
 .maya-overview .maya-chat-form input{color:var(--maya-text)}
 /* Today's primary lesson */
-.maya-overview .mc-entry{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 33%;grid-template-areas:'copy robot' 'start robot' 'tools tools';gap:14px 4px;padding:26px 28px 16px;border-radius:24px;border:1px solid #c5c0ff3b;background:radial-gradient(ellipse at 82% 40%,#b49dff52,transparent 42%),linear-gradient(115deg,#292452 0%,color-mix(in srgb,var(--studio-primary) 76%,#1c1940) 72%,#354f82);color:#fff}
+.maya-overview .mc-entry{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 33%;grid-template-areas:'copy robot' 'start robot' 'tools tools';gap:14px 4px;padding:26px 28px 16px;border-radius:24px;border:1px solid #c5c0ff3b;background:radial-gradient(ellipse at 82% 40%,#b49dff52,transparent 42%),linear-gradient(115deg,#292452 0%,color-mix(in srgb,var(--maya-accent) 22%,#1c1940) 72%,#354f82);color:#fff}
 .mc-entry>div:not(.mc-orbit){grid-area:copy;z-index:1}
 .mc-entry>div small{color:#e0dafd;font-size:14px;line-height:1.4}
 .maya-overview .mc-entry h2{font-size:clamp(25px,2.25vw,37px);font-weight:680;letter-spacing:-.045em;line-height:1.14;margin-top:7px;overflow-wrap:anywhere}
@@ -133,7 +133,7 @@ body .mc footer button{color:var(--maya-accent-text)}
 body .mc .mc-board{background-color:#0d2330;border-color:#477287;border-radius:20px}
 body .mc .mc-board button:not(.chosen){color:#f7fcff}
 body .mc .mc-board p{color:#b5dce1}
-body .mc button.mc-primary{background:var(--studio-primary);color:white;border-color:transparent}
+body .mc button.mc-primary{background:var(--studio-primary);color:var(--maya-on-accent);border-color:transparent}
 body .mc .mc-words :is(.mc-good,.mc-bad){color:var(--maya-text)}
 body .mc .mc-words .mc-bad{background:#f2758c24}
 body .mc header h2{font-size:clamp(19px,3vw,26px)}
@@ -160,7 +160,7 @@ html body .maya-overview .mc-entry nav button{overflow-wrap:normal!important;wor
 .mc-orbit img{width:100%;max-width:174px;display:block;position:relative}
 .mc-entry .mc-orbit:is(.mc-orbit):before,.mc-entry .mc-orbit:is(.mc-orbit):after{display:none}
 .compact-lead{display:block;font-size:14px;color:#e2dafb;margin-top:7px;line-height:1.4}
-.maya-overview .mc-entry button.mc-primary,body .mc button.mc-primary{background:linear-gradient(120deg,#d2beff,#b69afb);color:#1d1339;font-weight:750}
+.maya-overview .mc-entry button.mc-primary,body .mc button.mc-primary{background:var(--maya-action);color:var(--maya-on-accent);font-weight:750}
 @media(max-width:999px){
  .maya-overview .maya-mobile{max-width:600px;margin:auto;gap:14px}
  .maya-overview .maya-mobile .compact-intro{display:grid;order:-2;gap:12px;padding:0;background:none;border:0;box-shadow:none;color:var(--maya-text)}
@@ -215,3 +215,20 @@ body .mc.quiz-mode button:disabled{opacity:.55;cursor:default}
 .maya-mobile .compact-practice button.quick-link svg{width:25px;height:25px}
 .mc.quiz-mode .quiz-read{display:inline-flex;align-items:center;gap:7px;padding:9px 14px}
 .mc.quiz-mode .quiz-read svg{width:19px;height:19px}
+
+html body .app.study-app #view.main .adaptive-question>b,
+html body .app.study-app #view.main .adaptive-question :is(.adaptive-option,.muted,code):not(.correct,.wrong),
+html body .app.study-app #view.main .placement-header{color:var(--maya-text)}
+html body .maya-overview .maya-search>svg{color:var(--maya-muted);stroke:currentColor}
+html body dialog.mc .mc-board button.chosen{background:var(--maya-action);color:var(--maya-on-accent);border:2px solid #fff}
+html body .app.study-app .study-appearance .study-swatches{display:flex;gap:2px;flex-wrap:wrap}
+html body .app.study-app .study-appearance button.study-swatch{width:42px;height:44px;min-height:44px;flex:0 0 42px;padding:0;border:2px solid transparent;border-radius:14px;background:radial-gradient(circle,var(--swatch) 10px,transparent 11px);box-shadow:none}
+html body .app.study-app .study-appearance button.study-swatch[aria-pressed=true]{border-color:var(--maya-text)}
+html body #da-auth-screen .da-profile-c1 .da-profile-top{top:-20px;z-index:5;margin:-20px -20px 10px;padding:20px 20px 12px;background:var(--maya-surface)}
+html body #da-auth-screen .da-profile-aurora .da-profile-icon{color:var(--maya-accent-text)!important;background:var(--maya-highlight)!important}
+html body #da-auth-screen .da-profile-aurora .da-profile-icon svg{stroke:currentColor!important}
+html body #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden]){grid-template-columns:minmax(0,1fr)!important;max-width:100%!important}
+html body #da-auth-screen .da-profile-aurora #da-profile-form:not([hidden])>*{grid-column:1/-1!important;min-width:0;max-width:100%}
+html body #da-auth-screen .da-profile-aurora #da-profile-form>button[type=submit]{position:static;box-shadow:none!important}
+html body #da-auth-screen .da-profile-aurora #da-profile-form .da-photo-actions{display:flex!important;flex-wrap:wrap}
+html body #da-auth-screen .da-profile-aurora .da-photo-actions button{flex:1 1 86px;min-width:0;min-height:44px;white-space:normal}

@@ -43,6 +43,9 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await page.getByRole('heading',{name:'Konuşma sınavı'}).waitFor();
    await page.getByRole('button',{name:'Konuşmayı atla'}).click();
    await page.locator('#placement-writing').fill('Ich heiße QA und lerne Deutsch.');
+   await page.evaluate(()=>{setTheme('sunset');toggleTheme();});
+   assert.equal(await page.locator('#placement-writing').inputValue(),'Ich heiße QA und lerne Deutsch.');
+   assert.equal(await page.locator('.study-swatch[data-theme=sunset]').first().getAttribute('aria-pressed'),'true');
    const examId=await page.evaluate(()=>JSON.parse(localStorage.getItem('deutschai-ai-placement-exam-v1')).id);
    await page.reload();await page.locator('#placement-writing').waitFor();
    assert.equal(await page.locator('#placement-writing').inputValue(),'Ich heiße QA und lerne Deutsch.');
@@ -83,6 +86,21 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await studio.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="";'}));
    await studio.addInitScript(()=>sessionStorage.setItem('maya-launch-v1','1'));
    await studio.goto(base+'/#home');
+   const ratios=await studio.evaluate(()=>{
+     const card=document.createElement('div');
+     card.className='adaptive-question';card.innerHTML='<b>Übung</b>';
+     document.querySelector('#view').append(card);
+     const lum=color=>color.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+     const before=state.theme,values=[];
+     for(const theme of ['light','dark','ocean','ocean-dark','violet','violet-dark','rose','rose-dark','sunset','sunset-dark']){
+       state.theme=theme;applyTheme();
+       const fg=lum(getComputedStyle(card.firstElementChild).color),bg=lum(getComputedStyle(card).backgroundColor);
+       values.push((Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05));
+     }
+     state.theme=before;applyTheme();card.remove();return values;
+   });
+   console.log('question contrast',JSON.stringify(ratios));
+   assert.ok(ratios.every(x=>x>=4.5),JSON.stringify(ratios));
    for(const [width,light] of [[1366,false],[390,false],[390,true],[1024,true],[320,false]]){
      await studio.setViewportSize({width,height:850});
      await studio.evaluate(light=>{state.theme=light?'light':'dark';render()},light);
@@ -189,6 +207,10 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await fresh.locator('.mc .mb-form button[type=submit]').click();
    assert.match(await fresh.locator('.mc .mb-panel header').innerText(),/1\. soru/);
    assert.equal(await fresh.evaluate(()=>window.MayaBoard.act('open',5).success),false);
+   await fresh.evaluate(()=>{window.MayaBoard.command('Birinci sorunun cevabını söyleme');window.MayaBoard.act('next');window.MayaBoard.act('next')});
+   assert.ok(!(await fresh.locator('.mc .mb-note').innerText()).includes('Yanıt:'));
+   await fresh.locator('.mc [data-mb=reveal]').click();
+   assert.match(await fresh.locator('.mc .mb-note').innerText(),/Yanıt:/);
    await fresh.locator('.mc [data-mb=close]').click();
    assert.equal(await fresh.locator('.mc .mb-assisted').count(),0);
    await fresh.locator('.mc .mb-form button[type=submit]').click();
