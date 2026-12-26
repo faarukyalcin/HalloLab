@@ -96,6 +96,7 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
      assert.ok(await studio.locator('.mc-entry:visible nav button').evaluateAll(buttons=>buttons.length===5&&buttons.every(b=>b.scrollWidth<=b.clientWidth+1)),'shortcut overflow '+width);
      assert.ok(report.width<=width+3,'dashboard overflow '+width+' '+report.width);
    }
+   await studio.setViewportSize({width:1366,height:850});
    await studio.locator('.maya-chat-form [name=message]:visible').fill('Maya, defterimi aç');
    await studio.locator('.maya-chat-form [name=message]:visible').press('Enter');
    await studio.locator('dialog.mc[open] [data-mc=resume]').waitFor({timeout:5000});
