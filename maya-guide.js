@@ -17,6 +17,10 @@ const scenes=[
  ['Doktorda','Was fehlt Ihnen?','Neyiniz var?','Mein Kopf tut weh.','Başım ağrıyor.','tut','tun','Kopf tekil olduğu için tut weh deriz. Çoğulda tun weh kullanılır.'],
  ['Ev ararken','Wie ist die Wohnung?','Ev nasıl?','Die Wohnung ist hell.','Ev aydınlık.','ist','sind','Die Wohnung tekil bir isimdir. Tekil özneyle ist kullanılır.']
 ];
+scenes.push(
+ ['Havalimanında','Haben Sie Gepäck?','Bagajınız var mı?','Ich habe einen Koffer.','Bir valizim var.','einen','ein','Koffer eril bir isimdir. Haben ile nesne olduğunda ein yerine einen gelir.'],
+ ['Bankada','Was möchten Sie machen?','Ne yapmak istiyorsunuz?','Ich möchte ein Konto eröffnen.','Bir hesap açmak istiyorum.','eröffnen','eröffnet','Möchte ile asıl fiili cümlenin sonunda mastar biçiminde kullanırız.']
+);
 const face='<span class="mg-face" aria-hidden="true"><i></i><b></b><em></em></span>';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sceneFor=goal=>scenes[Math.max(0,Object.keys(goals).indexOf(goal))];

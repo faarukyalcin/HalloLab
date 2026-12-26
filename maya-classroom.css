@@ -1,0 +1,48 @@
+.maya-overview .mc-entry{background:radial-gradient(ellipse at 5% 0%,#584a874a,transparent 68%),linear-gradient(125deg,#222039,#131e32);padding:clamp(16px,2vw,30px);gap:16px}
+.mc-entry nav{display:flex;flex-wrap:wrap;gap:8px;width:100%;border-top:1px solid #c7baff26;padding-top:14px}
+.maya-overview .mc-entry nav button{flex:auto;border-radius:13px;background:#ffffff08;color:#ebe8ff;font-size:14px;min-height:44px}
+.maya-overview .mc-entry .mc-primary,.mc button.mc-primary{background:#d2c3ff;color:#231740;font-weight:700;border:1px solid #d2c3ff}
+.mc{--ink:#f4f2ff;--dim:#bebbd8;--line:#ffffff24;--card:#ffffff08;color:var(--ink);background:linear-gradient(145deg,#26233f,#101425 60%);border:1px solid var(--line);border-radius:28px;box-sizing:border-box;width:min(760px,95vw);max-height:92dvh;overscroll-behavior:contain;padding:clamp(16px,3vw,32px);font:400 16px/1.55 system-ui,sans-serif;box-shadow:0 30px 90px #02031480;overflow:auto;overflow-wrap:anywhere}
+.mc::backdrop{background:#060818cf;backdrop-filter:blur(9px)}
+.mc *{box-sizing:border-box}
+.mc header,.mc footer{display:flex;align-items:center;gap:12px}
+.mc header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.mc header div{flex:1;min-width:0}
+.mc h2,.mc h3{line-height:1.25;letter-spacing:-.025em;margin:5px 0 12px;color:inherit}
+.mc h2{font-size:clamp(20px,3vw,28px);margin:3px 0;outline:0}
+.mc small,.mc label,.mc p{color:var(--dim)}
+.mc main{padding:16px 0}
+.mc p{margin:0 0 15px}
+.mc [role=status]:empty{display:none}
+.mc button,.mc summary,.mc-words span{border:1px solid var(--line);border-radius:13px;min-height:45px;font:600 15px/1.35 system-ui;color:inherit;background:var(--card);padding:12px 16px;cursor:pointer;margin:4px 5px 4px 0;white-space:normal;overflow-wrap:anywhere}
+.mc button:hover,.mc summary:hover{border-color:#bbaaff}
+.mc button:focus-visible,.mc summary:focus-visible{outline:3px solid #91e8fc;outline-offset:2px}
+.mc .mc-words{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0 20px}
+.mc-words :is(button,span){text-align:left;padding:18px;margin:0}
+.mc-words .mc-good{color:#9af2cf;border-color:#6fdbb7;background:#2d805032}
+.mc-words .mc-bad{color:#ffb5c6;border-color:#f099b2}
+.mc article,.mc-board{padding:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;margin:14px 0}
+.mc-board{background:linear-gradient(#9de8ff08 1px,transparent 1px),linear-gradient(90deg,#9de8ff08 1px,transparent 1px),#0a1926;background-size:24px 24px;text-align:center;padding:28px 16px}
+.mc-board button{font-size:clamp(18px,3vw,26px);padding:6px 10px;background:none;border:0;border-bottom:2px solid #81ddff;border-radius:5px}
+.mc-board button:nth-child(even){border-color:#c2a6ff}
+.mc-board button.chosen{background:#b0ecfa;color:#132739}
+.mc-board p{margin:12px 0 0;color:#d1ebf9}
+.mc input,.mc textarea{display:block;width:100%;background:#0e1325;color:#fff;border:1px solid #777097;border-radius:12px;font-size:16px;min-height:48px;margin:7px 0 14px;padding:12px}
+.mc label{display:block;margin-top:16px}
+.mc progress{width:100%;height:7px;accent-color:#a895ff;margin:0 0 16px}
+.mc footer{border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap;gap:4px}
+.mc footer button{font-size:13px;border:0;color:#d6ccff}
+.mc[data-mood=happy] .mg-face i,.mc[data-mood=happy] .mg-face b{border-top:3px solid #93f3ff;background:transparent;box-shadow:none}
+.mc[data-mood=think] .mg-face em{border-radius:0;width:9px}
+@media(max-width:560px){
+.maya-overview .mc-entry .mc-primary{width:100%}
+.mc-entry nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.maya-overview .mc-entry nav button{padding:9px;font-size:13px}
+.mc{width:100%;max-width:100%;border-radius:22px 22px 0 0;margin:auto 0 0;max-height:96dvh;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.mc header .mg-face{zoom:.72}
+.mc header button{padding:8px;font-size:13px}
+.mc .mc-words{grid-template-columns:1fr;gap:7px}
+.mc-words :is(span,button){padding:13px}
+.mc footer{display:grid;grid-template-columns:1fr 1fr}
+.mc button.mc-primary{width:100%}
+}

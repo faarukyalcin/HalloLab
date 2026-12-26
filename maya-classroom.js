@@ -1,0 +1,164 @@
+/* Self-contained classroom. Only explicit playback can request a speech clip. */
+(function(){
+'use strict';
+const esc=window.MayaGuide.escape;
+const btn=(key,t,cls='')=>'<button type="button" data-mc="'+esc(key)+'" class="'+cls+'">'+esc(t)+'</button>';
+const core=window.MayaCore;
+const key='deutschai-classroom-v1';
+const load=()=>{try{return JSON.parse(window.deutschaiStore.getItem(key))||{};}catch{return {};}};
+const pack=id=>window.MayaFoundations.get(id);
+const norm=s=>String(s).trim().normalize('NFC').toLocaleLowerCase('de').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+const tags={grammar:'Gramer',vocabulary:'Kelime',reading:'Okuma',listening:'Dinleme'};
+const library=()=>window.DilCurriculum.packs.de.filter(n=>pack(n.id)?.questions?.length);
+function mount(root,{level,goal,onAnswer,refresh,ask}){
+ const nodes=library(),items=nodes.filter(n=>n.level===level);
+ if(!items.length)return;
+ const db=load();db.notes??={};db.results??={};db.sessions??={};
+ const save=()=>window.deutschaiStore.setItem(key,JSON.stringify(db));
+ const find=id=>items.find(n=>n.id===id);
+ const active=items.find(n=>db.sessions[n.id]);
+ const suggestion=window.deutschaiNextEducation?.();
+ const due=new Set((window.deutschaiMasterySummary?.()?.topics||[]).filter(t=>t.due).map(t=>t.nodeId));
+ const weak=items.find(n=>db.results[n.id]?.wrong?.length);
+ const available=n=>n.requires.every(id=>!find(id)||db.results[id]?.passed);
+ const fresh=items.filter(n=>!db.results[n.id]?.passed&&available(n));
+ const next=active||weak||items.find(n=>due.has(n.id)&&db.results[n.id])||fresh.find(n=>n.id===suggestion?.nodeId)||fresh[0]||items.find(n=>!db.results[n.id]?.passed)||items[0];
+ const message=active?'Kaldığın yerden devam edelim':weak?'Zorlandığın soruları tekrar edelim':goal?.label||'Bugünkü dersin';
+ for(const card of root.querySelectorAll('.mg-coach')){
+  const list=card.querySelector('[data-guide=list]'),scene=card.querySelector('[data-guide=start]');
+  card.classList.add('mc-entry');
+  card.querySelector('h2').textContent=next.topic;
+  card.querySelector('small').textContent=level+' · '+message;
+  scene.textContent='Diyalog çalış';list.textContent='Senaryolar';
+  card.insertAdjacentHTML('beforeend',btn('resume',active?'Derse devam et':'Derse başla','mc-primary')+'<nav aria-label="Sınıf araçları">'+btn('map','Ders yolum')+btn('notes','Defterim')+'</nav>');
+  card.querySelector('nav').append(scene,list);
+  card.addEventListener('click',e=>{const k=e.target.closest('[data-mc]')?.dataset.mc;if(k)open(k);});
+ }
+ function open(mode){
+  const d=document.createElement('dialog');d.className='mc';d.setAttribute('aria-label','Maya ile Almanca sınıfı');document.body.append(d);d.showModal();
+  let node=next,unit,session,token=0,slow=!!db.slow,utterance,played=false,expanded=false;
+  const stop=()=>{token++;window.MayaSpeech?.stop();if(utterance)window.speechSynthesis?.cancel();utterance=null;d.querySelector('.mg-face')?.classList.remove('talk');};
+  const close=()=>d.close();
+  const onRoute=()=>{if(d.open)d.close();};
+  window.addEventListener('hashchange',onRoute);
+  d.onclose=()=>{stop();window.removeEventListener('hashchange',onRoute);d.remove();if(root.isConnected)refresh();};
+  function frame(title,body,subtitle='',mood=''){
+   stop();
+   d.innerHTML='<header>'+window.MayaGuide.face+'<div><small>'+esc(subtitle||level+' · Maya ile sınıf')+'</small><h2 tabindex="-1">'+esc(title)+'</h2></div>'+btn('close','Kapat')+'</header><main>'+body+'</main><p role="status"></p><footer>'+btn('map','Ders yolum')+btn('notes','Defterim')+btn('speed',slow?'Hız · Yavaş':'Hız · Normal')+btn('stop','Sesi durdur')+'</footer>';
+   d.dataset.mood=mood;d.scrollTop=0;d.querySelector('h2').focus({preventScroll:true});
+  }
+  const status=msg=>{const p=d.querySelector('[role=status]');if(p)p.textContent=msg;};
+  async function speak(text,teacher=false,after){
+   stop();const turn=token;const face=d.querySelector('.mg-face');face.classList.add('talk');status('Ses hazırlanıyor…');
+   try{
+    if(teacher){
+     if(!window.speechSynthesis)throw Error();
+     await new Promise((resolve,reject)=>{utterance=new SpeechSynthesisUtterance(text);utterance.lang='tr-TR';utterance.rate=slow?.73:.95;utterance.onend=resolve;utterance.onerror=reject;speechSynthesis.speak(utterance);});
+    }else await window.MayaSpeech.speak(text,{pace:slow?'slow':'normal',status:m=>{if(turn===token)status(m);}});
+    if(turn===token){status('');after?.();}
+   }catch{if(turn===token)status('Ses oynatılamadı. Metinle ilerleyebilir veya tekrar deneyebilirsin.');}
+   finally{if(turn===token)face.classList.remove('talk');}
+  }
+  function map(){
+   const count=items.filter(n=>db.results[n.id]?.passed).length;
+   frame('Ders yolum','<p>'+count+' / '+items.length+' hazır konuyu tamamladın. Geçiş hedefi en az %80 bağımsız doğru.</p><progress max="'+items.length+'" value="'+count+'"></progress>'+items.map(n=>{
+    const r=db.results[n.id],s=db.sessions[n.id];
+    const label=s?'Devam et':r?.passed?'Tamamlandı':r?'Tekrar':n===next?'Sıradaki':'Başla';
+    const req=n.requires.filter(id=>find(id)&&!db.results[id]?.passed).map(id=>find(id).topic);
+    return '<article><small>'+tags[n.skill]+(r?' · '+r.correct+'/'+r.total+' bağımsız doğru':'')+'</small><h3>'+esc(n.topic)+'</h3>'+(req.length?'<p>Önce önerilen konu · '+esc(req.join(', '))+'</p>':'')+btn('unit:'+n.id,label)+'</article>';
+   }).join(''));
+  }
+  function notes(){
+   const ids=nodes.filter(n=>db.notes[n.id]||db.results[n.id]||db.sessions[n.id]);
+   frame('Kişisel defterim',(ids.length?'':'<p>İlk derste çalıştığın kelimeler ve düzelttiğin hatalar burada görünecek.</p>')+ids.map(n=>{
+    const p=pack(n.id),note=db.notes[n.id]||{},r=db.results[n.id],mistakes=note.mistakes||{};
+    return '<details><summary>'+esc(n.level+' · '+n.topic)+'</summary><p>'+esc(p.explanation||'')+'</p>'+p.vocabulary.map(w=>'<div lang="de">'+esc(w.de)+' · '+esc(w.tr)+'</div>').join('')+(note.sentence?'<p>Yazdığın cümle · '+esc(note.sentence)+'</p>':'')+Object.entries(mistakes).map(([i,choice])=>{const q=p.questions[i];return q?'<article><b>'+esc(q.question)+'</b><p>Seçimin · '+esc(q.options[choice])+'</p><strong>Doğru · '+esc(q.options[core.answerIndex(q)])+'</strong><p>'+esc(q.explanation)+'</p></article>':'';}).join('')+'<p>'+esc(note.text||'')+'</p>'+(find(n.id)?btn('unit:'+n.id,r?'Tekrar çalış':'Derse dön'):'')+'</details>';
+   }).join('')+btn('resume','Dersime dön','mc-primary'));
+  }
+  function begin(n,restart=false){
+   node=n;unit=pack(n.id);played=false;expanded=false;
+   if(restart)delete db.sessions[n.id];
+   const mistakes=db.results[n.id]?.wrong||[];
+   session=db.sessions[n.id]??={id:Date.now(),step:0,index:0,answers:[],order:unit.questions.map((_,i)=>i).sort((a,b)=>Number(mistakes.includes(b))-Number(mistakes.includes(a)))};
+   db.notes[n.id]??={mistakes:{}};save();draw();
+  }
+  const example=()=>unit.examples?.[session.example||0]||unit.vocabulary[session.example||0];
+  const rule=()=>unit.explanation||({listening:'Önce konuşmayı dinle. Saat, yer ve kişi gibi ayrıntılara dikkat et.',reading:'Önce soruyu oku. Sonra metinde cevabı destekleyen ifadeyi bul.'}[node.skill]||'Kelimelerin anlamına ve cümledeki yerine bakalım.');
+  const action=(k,t)=>btn(k,t,'mc-primary');
+  function draw(){
+   const note=db.notes[node.id],ex=example(),s=session;
+   let body='',title=node.topic,mood='';
+   if(s.step===0){
+    body='<p>Önce bu kelimeleri tanıyalım. Almancasını dinlemek için kelimeye dokun.</p><div class="mc-words">'+unit.vocabulary.map((w,i)=>btn('word:'+i,w.de+' · '+w.tr)).join('')+'</div>'+action('board','Tahtaya geç');
+   }else if(s.step===1){
+    const words=ex.de.split(/\s+/);
+    body='<p>'+esc(rule())+'</p>'+btn('explain','Maya anlatsın')+'<section class="mc-board"><div lang="de">'+words.map((w,i)=>btn('highlight:'+i,w)).join(' ')+'</div><p>'+esc(ex.tr)+'</p></section>'+btn('listen','Örneği dinle')+btn('another','Başka örnek')+btn('help','Anlamadım')+(expanded?'<p>'+esc(unit.questions[0].explanation||rule())+'</p>'+btn('chat','Maya’ya sor'):'')+'<label>Kendi notun<textarea maxlength="450" placeholder="Hatırlamak istediğin kural">'+esc(note.text||'')+'</textarea></label>'+action('write','Sıra sende');
+   }else if(s.step===2){
+    body='<p>Almancasını hatırlayıp yaz. Bu bölüm destekli alıştırma.</p><h3>'+esc(ex.tr)+'</h3><input lang="de" autocomplete="off" maxlength="300" aria-label="Almanca yanıt" value="'+esc(s.draft||'')+'">'+btn('hint','İpucu')+action('check','Kontrol et')+btn('quiz','Yazmayı atla');
+   }else if(s.step===3){
+    const i=s.order[s.index],q=unit.questions[i],a=s.answers[s.index],locked=a!==undefined;
+    title='Soru '+(s.index+1)+' / '+s.order.length;
+    body='<progress max="'+s.order.length+'" value="'+s.answers.length+'"></progress><h3>'+esc(q.question)+'</h3>'+(q.passage?'<p lang="de">'+esc(q.passage)+'</p>':'')+(q.audioText?btn('audio','Kaydı dinle')+btn('transcript','Metinle çalış'):'')+(s.assisted||locked&&a.assisted?'<p>Destekli çalışma · '+esc(q.audioText||rule())+'</p>':'');
+    if(!q.audioText||played||locked||s.assisted)body+='<div class="mc-words">'+q.options.map((o,j)=>locked?'<span class="'+(j===core.answerIndex(q)?'mc-good':j===a.choice?'mc-bad':'')+'">'+esc(o)+'</span>':btn('answer:'+j,o)).join('')+'</div>';
+    if(locked){mood=a.ok?'happy':'think';body+='<p><b>'+(a.ok?'Doğru. ':'Birlikte düzeltelim. Doğru yanıt “'+esc(q.options[core.answerIndex(q)])+'”. ')+'</b>'+esc(q.explanation)+'</p>'+action('next',s.index+1===s.order.length?'Sonucumu gör':'Sonraki soru');}
+   }
+   frame(title,body,node.level+' · '+['Kelimeler','Ders tahtası','Yazma','Bağımsız kontrol'][s.step],mood);
+   const input=d.querySelector('textarea,input');if(input)input.oninput=()=>{if(s.step===1)note.text=input.value;else s.draft=input.value;save();};
+  }
+  function finish(){
+   const a=session.answers,correct=a.filter(x=>x.ok&&!x.assisted).length,wrong=session.order.filter((i,j)=>!a[j].ok||a[j].assisted),passed=correct/a.length>=.8;
+   db.results[node.id]={correct,total:a.length,wrong,passed,at:Date.now()};delete db.sessions[node.id];save();
+   const following=items.find(n=>n.id!==node.id&&!db.results[n.id]?.passed&&available(n));
+   frame(passed?'Dersi tamamladın':'Biraz daha pratik yapalım','<h3>'+correct+' / '+a.length+' bağımsız doğru</h3><p>'+a.filter(x=>x.assisted).length+' destekli cevap · '+a.filter(x=>!x.ok).length+' yanlış</p>'+(!passed?action('retry','Zorlandıklarımdan başla'):following?action('unit:'+following.id,'Devam et · '+following.topic):action('map','Yolumu gör'))+btn('notes','Defterimi aç'),node.topic,passed?'happy':'think');
+  }
+  d.onclick=e=>{
+   const b=e.target.closest('button[data-mc]');if(!b)return;
+   const k=b.dataset.mc,j=Number(k.split(':')[1]);
+   if(k==='close')return close();
+   if(k==='map')return map();
+   if(k==='notes')return notes();
+   if(k==='resume')return begin(node);
+   if(k.startsWith('unit:'))return begin(find(k.slice(5)));
+   if(k==='retry')return begin(node,true);
+   if(k==='stop'){stop();status('Ses durduruldu.');return;}
+   if(k==='speed'){slow=!slow;db.slow=slow;save();b.textContent=slow?'Hız · Yavaş':'Hız · Normal';return;}
+   const a=session,note=db.notes[node.id],ex=example();
+   if(k.startsWith('word:'))return speak(unit.vocabulary[j].de);
+   if(k==='listen')return speak(ex.de);
+   if(k==='explain')return speak(rule(),true);
+   if(k==='chat'){close();ask(node.topic,ex.de);return;}
+   if(k.startsWith('highlight:')){
+    for(const el of d.querySelectorAll('.mc-board button'))el.classList.toggle('chosen',el===b);
+    const w=unit.vocabulary.find(x=>norm(x.de)===norm(b.textContent));
+    status(w?w.de+' · '+w.tr:'Cümledeki konumu · '+(j+1));return;
+   }
+   if(k==='another'){const examples=unit.examples?.length?unit.examples:unit.vocabulary;a.example=((a.example||0)+1)%examples.length;a.draft='';}
+   if(k==='help')expanded=true;
+   if(k==='board')a.step=1;
+   if(k==='write')a.step=2;
+   if(k==='hint')return status('Örnek · '+ex.de);
+   if(k==='check'){
+    if(norm(a.draft||'')!==norm(ex.de))return status('Örnekle eşleşmedi. Şu ifadeyi dene · '+ex.de);
+    note.sentence=a.draft;a.step=3;
+   }
+   if(k==='quiz')a.step=3;
+   const i=a.order[a.index],q=unit.questions[i];
+   if(k==='audio')return speak(q.audioText,false,()=>{played=true;draw();});
+   if(k==='transcript'&&!a.answers[a.index])a.assisted=true;
+   if(k.startsWith('answer:')){
+    if(a.answers[a.index]||q.audioText&&!played&&!a.assisted)return;
+    const ok=j===core.answerIndex(q),assisted=!!a.assisted;
+    a.answers.push({choice:j,ok,assisted});if(!ok)note.mistakes[i]=j;
+    save();onAnswer({id:'class:'+node.id+':'+a.id+':'+i,questionKey:'class:'+node.id+':'+i,level:node.level,nodeId:node.id,skill:node.skill,topic:node.topic,correct:ok,assisted});
+   }
+   if(k==='next'&&a.answers[a.index]){
+    if(a.index+1===a.order.length)return finish();
+    a.index++;a.assisted=false;played=false;
+   }
+   save();draw();
+  };
+  if(mode==='notes')notes();else if(mode==='map')map();else begin(next);
+ }
+}
+window.MayaClassroom={mount};
+})();

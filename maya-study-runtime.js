@@ -333,6 +333,17 @@
       else if(route==='listening')window.deutschaiStartPlannedStudy({route:'practice',skill:'listening',activity:'Dinleme'});
       else setPage(route);
     });
+    window.MayaClassroom?.mount(overview,{level,goal:window.deutschaiGetLearningGoal?.(),refresh:()=>{if(page==='home')render();},
+      onAnswer:event=>{
+        if(learningEngine?.record(event)===false)return;
+        state.attempts.push({id:event.id,ok:event.correct,skill:event.skill,level:event.level,assisted:event.assisted,at:Date.now()});
+        if(event.correct&&!event.assisted)awardStudy(event.questionKey,5);
+        save();
+      },
+      ask:(topic,sentence)=>{
+        if(!mayaChat.pending&&!mayaChat.draft)mayaChat.draft='“'+sentence+'” örneğinden yola çıkarak '+topic+' konusunu Türkçe, daha basit biçimde anlat. Ardından bana farklı bir örnek sor.';
+        setPage('maya');document.querySelector('#maya-chat-input')?.focus();
+      }});
     overview.querySelector('.maya-tools-slot').replaceWith(studyTools);
     const agenda=overview.querySelector('.maya-agenda');
     let selectedDay=today;

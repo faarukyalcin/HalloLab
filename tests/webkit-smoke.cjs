@@ -17,6 +17,12 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
      await page.addInitScript(()=>sessionStorage.setItem('maya-launch-v1','1'));
      await page.goto(base+'/#home');
      await page.locator('.maya-mobile-resume').waitFor();assert.ok(await page.locator('.maya-mobile-resume').isVisible());
+     await page.locator('.maya-mobile .mc-entry [data-mc=resume]').click();
+     await page.locator('.mc [data-mc=board]').click();
+     await page.locator('.mc-board button').first().click();
+     assert.ok(await page.locator('.mc-board .chosen').isVisible());
+     assert.ok(await page.locator('.mc').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+     await page.locator('.mc [data-mc=close]').click();
      for(const route of ['home','learn','words','grammar','practice','program','progress','maya']){
        await page.goto(base+'/#'+route);await page.locator('#view').waitFor();
        await page.waitForFunction(()=>document.querySelector('#view').children.length>0);
