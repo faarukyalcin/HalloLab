@@ -28,7 +28,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
   const list=card.querySelector('[data-guide=list]'),scene=card.querySelector('[data-guide=start]');
   card.classList.add('mc-entry');
   const robot=document.createElement('div');robot.className='mc-orbit';robot.setAttribute('aria-hidden','true');
-  card.querySelector('.mg-face').remove();robot.innerHTML='<img src="./maya-companion.svg" alt="">';card.append(robot);
+  card.querySelector('.mg-face').remove();robot.innerHTML='<img src="./maya-fox.webp" alt="">';card.append(robot);
   card.querySelector('h2').textContent=next.topic;
   const caption=card.querySelector('small');
   caption.textContent=level+'  ·  DERS '+String(items.indexOf(next)+1).padStart(2,'0');
@@ -153,7 +153,17 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    frame(title,body,node.level+' · '+['Kelimeler','Ders tahtası','Yazma','Bağımsız kontrol'][s.step],mood);
    if(s.step===3){
     d.classList.add('quiz-mode');
-    d.querySelector('header .mg-face')?.replaceWith(Object.assign(document.createElement('img'),{src:'./maya-companion.svg',alt:''}));
+    d.querySelector('main').insertAdjacentHTML('beforeend',window.MayaBoard.controls());
+    d.mayaQuestion=(number=s.index+1)=>{
+     if(!d.classList.contains('quiz-mode')||number<1||number>s.index+1)return null;
+     const q=unit.questions[s.order[number-1]];
+     return {number,prompt:q.question,passage:q.passage||q.audioText,options:q.options,answer:q.options[core.answerIndex(q)],explanation:q.explanation||rule(),assist(){
+      if(number===s.index+1&&!s.answers[s.index]){
+       s.assisted=true;save();
+       if(!d.querySelector('.mb-assisted'))d.querySelector('main').insertAdjacentHTML('afterbegin','<p class="mb-assisted">Destekli çalışma</p>');
+      }
+     }};
+    };
     d.querySelectorAll('[data-mc^="answer:"]').forEach(el=>el.setAttribute('aria-pressed','false'));
    }
    const input=d.querySelector('textarea,input');if(input)input.oninput=()=>{if(s.step===1)note.text=input.value;else s.draft=input.value;save();};

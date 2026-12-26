@@ -31,17 +31,17 @@
 .mg-coach div{flex:1 1 220px;min-width:0}
 .mg-coach h2{margin:4px 0 0;font-size:1.13rem;overflow-wrap:anywhere}
 .mg-coach button{font-size:14px}
-.mg-face{display:inline-block;position:relative;flex:none;width:72px;height:58px;background:linear-gradient(155deg,#fff,#c0b1ff 58%,#8064d6);border-radius:44% 44% 46% 46%;box-shadow:0 6px 20px #7058ff55,inset 0 -4px 7px #6851b96b;animation:mg-float 4s ease-in-out infinite}
-.mg-face:before{content:'';position:absolute;inset:9px 7px 7px;border-radius:42%;background:linear-gradient(#191933,#26264c);box-shadow:inset 0 2px 5px #070821}
-.mg-face i,.mg-face b{position:absolute;top:22px;left:21px;width:7px;height:12px;border-radius:50%;background:#93f3ff;box-shadow:0 0 8px #50dcff;animation:mg-blink 5s infinite}
-.mg-face b{left:44px}
-.mg-face em{position:absolute;top:33px;left:30px;width:12px;height:7px;border-bottom:2px solid #c1f7ff;border-radius:50%}
-.mg-face.talk em{background:#92e8ff;animation:mg-chat .32s infinite alternate}
+
+
+
+
+
+
 @keyframes mg-float{50%{transform:translateY(-4px) rotate(3deg)}}
-@keyframes mg-blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-@keyframes mg-chat{to{transform:scaleY(.2)}}
+
+
 @media(max-width:580px){.mg-panel header{gap:9px;margin-bottom:20px}.mg-grid{gap:8px}.mg-panel .mg-grid button{padding:10px;font-size:14px;overflow-wrap:anywhere}.mg-coach{gap:10px;padding:15px}.mg-coach div{flex-basis:55%}.mg-coach button{flex:1;padding:9px}.mg-coach h2{font-size:1rem}.mg-panel header button{padding:6px}.mg-panel header strong{font-size:1rem}}
-@media(prefers-reduced-motion:reduce){.mg-face,.mg-face i,.mg-face b,.mg-face.talk em{animation:none}}
+@media(prefers-reduced-motion:reduce){.mg-face{animation:none}}
 
 .mg-help{margin:10px 0 16px;padding:8px 16px;border:1px solid var(--maya-line,#49405e);background:var(--maya-panel,#1b1a32);border-radius:18px;grid-column:1/-1}
 .mg-help summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;min-height:46px}
@@ -53,3 +53,5 @@
 
 /* Programmatic reading targets keep focus without a control ring. */
 .mg-panel :is(h1,h2)[tabindex="-1"]:focus,#da-ob-title[tabindex="-1"]:focus,.mc h2[tabindex="-1"]:focus{outline:none}
+
+.mg-face{display:inline-block;flex:none;width:74px;height:74px;object-fit:contain;filter:drop-shadow(0 4px 10px #a982f649)}.mg-face.talk{filter:drop-shadow(0 0 12px #ae88ff)}

@@ -44,9 +44,9 @@ html body .maya-overview,html body .maya-study-frame,body .mc,body .mg-panel,bod
 .mc-entry .mc-orbit{grid-area:robot;position:relative;display:grid;place-items:center;align-self:stretch;min-height:142px;pointer-events:none}
 .mc-orbit:before,.mc-orbit:after{content:'';position:absolute;width:190px;aspect-ratio:1;border:1px solid #ebe8ff3a;border-radius:50%;transform:rotate(-23deg) scaleY(.45);box-shadow:0 0 30px #cbbfff15,inset 0 0 30px #b0c8ff22;z-index:-1}
 .mc-orbit:after{width:225px;transform:rotate(27deg) scaleY(.52)}
-.mc-orbit .mg-face{zoom:1.68;box-shadow:0 13px 28px #12123880,inset 0 -5px 8px #7062c994}
-.mg-face u,.mg-face s{position:absolute;width:12px;height:22px;left:-5px;top:22px;z-index:-1;border-radius:50%;background:linear-gradient(120deg,#d8dcff,#7563c9)}
-.mg-face s{left:auto;right:-5px}
+
+
+
 .maya-overview .mc-entry nav{grid-area:tools;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-top:12px;border-top:1px solid #ffffff2b;gap:5px}
 .maya-overview .mc-entry nav button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;color:#f0edff;font-size:13px;line-height:1.2;padding:7px 2px;min-width:0;overflow-wrap:anywhere}
 .maya-overview .mc-entry nav button:hover{background:#ffffff17}
@@ -86,7 +86,7 @@ html body .maya-overview,html body .maya-study-frame,body .mc,body .mg-panel,bod
  .mc-entry .mc-orbit{min-height:96px}
  .mc-entry .mc-orbit:before{width:126px}
  .mc-entry .mc-orbit:after{width:139px}
- .mc-orbit .mg-face{zoom:1.04}
+
  .maya-overview .mc-entry nav{margin:0 -8px;width:auto;gap:1px;padding-top:7px}
  .maya-overview .mc-entry nav button{flex-direction:column;justify-content:start;gap:6px;font-size:clamp(10px,2.85vw,12px);padding:7px 1px 3px;min-height:54px}
  .maya-overview .mc-entry button.mc-primary{font-size:14px;padding:11px 14px}
@@ -112,7 +112,7 @@ html body .maya-overview,html body .maya-study-frame,body .mc,body .mg-panel,bod
  body>.maya-persistent-dock .maya-dock button[aria-current=page]{background:var(--maya-highlight);color:var(--maya-accent-text)}
 }
 @media(max-width:360px){
- .mc-orbit .mg-face{zoom:.81}
+
  .maya-overview .mc-entry nav{grid-template-columns:repeat(3,1fr)}
  .maya-overview .mc-entry nav button{font-size:11px}
 }
