@@ -155,3 +155,63 @@ html body .maya-overview .mc-entry nav button{overflow-wrap:normal!important;wor
  html body .maya-overview .mc-entry nav button{grid-column:span 2;font-size:12px!important;min-height:46px;gap:4px;padding-block:6px!important}
  html body .maya-overview .mc-entry nav button:nth-child(n+4){grid-column:span 3;flex-direction:row;justify-content:center;gap:7px}
 }
+
+/* Compact learning surfaces */
+.mc-orbit img{width:100%;max-width:174px;display:block;position:relative}
+.mc-entry .mc-orbit:is(.mc-orbit):before,.mc-entry .mc-orbit:is(.mc-orbit):after{display:none}
+.compact-lead{display:block;font-size:14px;color:#e2dafb;margin-top:7px;line-height:1.4}
+.maya-overview .mc-entry button.mc-primary,body .mc button.mc-primary{background:linear-gradient(120deg,#d2beff,#b69afb);color:#1d1339;font-weight:750}
+@media(max-width:999px){
+ .maya-overview .maya-mobile{max-width:600px;margin:auto;gap:14px}
+ .maya-overview .maya-mobile .compact-intro{display:grid;order:-2;gap:12px;padding:0;background:none;border:0;box-shadow:none;color:var(--maya-text)}
+ .compact-intro>div,.compact-plan header,.compact-plan>div button{display:flex;align-items:center;justify-content:space-between;gap:10px}
+ .maya-mobile .compact-intro h2{font-size:clamp(20px,6vw,27px);letter-spacing:-.04em;margin:0;overflow-wrap:anywhere}
+ .compact-intro span{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;color:var(--maya-muted)}
+ .compact-intro i{width:15px;height:15px;border-radius:50%;background:linear-gradient(#111 33%,#e24848 33% 66%,#ffd45a 66%)}
+ .maya-mobile .daily-strip,.compact-plan>div,.compact-practice button.quick-link{background:var(--maya-surface);border:1px solid var(--maya-line);border-radius:16px;overflow:hidden}
+ .daily-strip{padding:12px;font-size:13px;white-space:nowrap}
+ .daily-strip progress{min-width:0;width:100%;height:8px;accent-color:#b695ff}
+ .maya-overview .maya-mobile .mc-entry{display:flex;flex-direction:column;align-items:stretch;padding:0;gap:18px;border:0;box-shadow:none;background:none;overflow:visible;color:var(--maya-text)}
+ .compact-hero{display:grid;grid-template-columns:minmax(0,1fr) 35%;grid-template-areas:'copy robot' 'start start';align-items:center;gap:8px;padding:14px 15px 16px;border:1px solid #7569a4;border-radius:23px;background:radial-gradient(ellipse at 88% 64%,#6444ac88,transparent 43%),linear-gradient(152deg,#493d7b,#211c3f 65%);color:white;overflow:hidden}
+ .compact-hero .mc-orbit{min-height:106px;max-height:136px;align-self:center}
+ .compact-hero .mc-orbit img{width:118%;max-width:148px}
+ .maya-mobile .compact-hero small{font-size:11px;color:#e5d7ff;letter-spacing:.06em}
+ .maya-overview .maya-mobile .compact-hero h2{color:white;margin:6px 0;font-size:clamp(20px,5.8vw,26px)}
+ .maya-overview .maya-mobile .compact-hero button.mc-primary{width:100%;margin:0;min-height:46px;font-size:16px}
+ .maya-mobile :is(.compact-plan,.compact-practice) h2{color:var(--maya-text);font-size:19px;margin:0 0 10px;letter-spacing:-.03em}
+ .compact-practice>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ .compact-practice button.quick-link{display:grid;place-items:center;gap:7px;padding:13px 0;min-width:0;font-size:clamp(11px,3.25vw,14px);color:var(--maya-text);font-weight:600}
+ .quick-link svg{width:26px;height:26px;fill:none;stroke:var(--maya-accent-text);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+ .quick-link:nth-child(2) svg{stroke:#d789c8}.quick-link:nth-child(3) svg{stroke:#49bc9c}.quick-link:nth-child(4) svg{stroke:#73a5ec}
+ .compact-plan button.plan-link{background:none;border:0;color:var(--maya-accent-text);padding:0 0 10px;font-size:13px}
+ .compact-plan>div button{width:100%;min-height:48px;padding:10px 13px;color:var(--maya-text);font-size:14px;border:0;background:none;border-radius:0}
+ .compact-plan>div button+button{border-top:1px solid var(--maya-line)}
+ .compact-plan button span{flex:1;text-align:left;overflow-wrap:anywhere}
+ .compact-plan button small{color:var(--maya-muted);font-size:12px}
+ .compact-plan button i{border:2px solid var(--maya-muted);width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-style:normal}
+ .compact-plan button i:not(:empty){background:#98eaca;border:none;color:#192938}
+ html body .maya-overview .maya-mobile .mc-entry nav{margin:0;gap:6px;border-color:var(--maya-line)}
+ html body .maya-overview .maya-mobile .mc-entry nav button{background:var(--maya-highlight);color:var(--maya-text)}
+ .maya-mobile .mc-entry nav button svg{stroke:var(--maya-accent-text)}
+ .maya-overview .maya-phone-greeting strong{font-size:21px;letter-spacing:-.04em;color:var(--maya-accent-text)}
+ body .maya-dock button[data-maya-route=maya] .maya-voice-mark{background:#c2a6ff;padding:5px;border-radius:12px}
+}
+body .mc.quiz-mode header img{width:clamp(60px,19vw,98px)}
+body .mc.quiz-mode main h3{font-size:clamp(20px,5vw,26px);margin:18px 0}
+body .mc.quiz-mode .mc-words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+body .mc.quiz-mode .mc-words>*{margin:0;min-height:65px;padding:12px 7px;display:grid;place-items:center;font-size:17px;text-align:center}
+body .mc.quiz-mode button[aria-pressed=true]{background:var(--maya-highlight);border-color:var(--maya-accent-text);box-shadow:inset 0 0 0 2px var(--maya-accent-text)}
+body .mc.quiz-mode .quiz-hint{display:block;margin:12px auto;color:var(--maya-accent-text);border-radius:25px}
+body .mc.quiz-mode .mc-primary{width:100%;margin:8px 0;min-height:50px}
+body .mc.quiz-mode button:disabled{opacity:.55;cursor:default}
+@media(max-width:700px){body dialog.mc[open]{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;padding:max(18px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}}
+
+.daily-strip progress{appearance:none;-webkit-appearance:none;border:0;border-radius:9px;background:var(--maya-highlight);overflow:hidden}
+.daily-strip progress::-webkit-progress-bar{background:var(--maya-highlight)}
+.daily-strip progress::-webkit-progress-value{background:#aa85f2;border-radius:9px}
+.daily-strip progress::-moz-progress-bar{background:#aa85f2;border-radius:9px}
+.maya-mobile .compact-plan header{display:flex;justify-content:space-between;width:100%}
+.maya-mobile .compact-plan button.plan-link{width:auto;flex:none}
+.maya-mobile .compact-practice button.quick-link svg{width:25px;height:25px}
+.mc.quiz-mode .quiz-read{display:inline-flex;align-items:center;gap:7px;padding:9px 14px}
+.mc.quiz-mode .quiz-read svg{width:19px;height:19px}

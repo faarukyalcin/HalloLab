@@ -83,6 +83,10 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
      await studio.locator('.mc-entry:visible').waitFor();
      const report=await studio.evaluate(()=>({width:document.documentElement.scrollWidth,chip:document.querySelector('.mc-entry button.mc-primary').innerText}));
      assert.ok(report.chip.trim());
+     if(width<1000){
+       assert.equal(await studio.locator('.compact-practice button:visible').count(),4);
+       await studio.waitForFunction(()=>document.querySelector('.maya-mobile .mc-orbit img')?.naturalWidth>0);
+     }
      assert.ok(await studio.locator('.mc-entry:visible nav button').evaluateAll(buttons=>buttons.length===5&&buttons.every(b=>b.scrollWidth<=b.clientWidth+1)),'shortcut overflow '+width);
      assert.ok(report.width<=width+3,'dashboard overflow '+width+' '+report.width);
    }
@@ -163,7 +167,11 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
        const q=window.MayaFoundations.get(id).questions[s.order[s.index]];
        return (q.answerIndex+Number(wrong))%q.options.length;
      },wrong);
+     assert.ok(await fresh.locator('.mc [data-mc=confirm]').isDisabled());
+     await mc('answer:'+(index===0?1:0));
      await mc('answer:'+index);
+     assert.equal(await fresh.locator('.mc [aria-pressed=true]').count(),1);
+     await mc('confirm');
    };
    await answerQuestion(true);await mc('next');
    await mc('notes');await fresh.locator('.mc summary').first().click();await mc('resume');
