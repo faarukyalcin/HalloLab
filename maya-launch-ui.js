@@ -216,7 +216,7 @@
     const panel = document.createElement('section');
     panel.id = 'maya-smart-panel';
     panel.className = 'maya-smart-panel';
-    panel.innerHTML = `<div class="maya-smart-head"><div><small>AKILLI ÖĞRENME MOTORU</small><h3>${esc(level)} hazırlığın ve bugünkü önerin</h3></div><span class="badge">${esc(session.totalMinutes)} dk plan</span></div>`
+    panel.innerHTML = `<div class="maya-smart-head"><div><small>AKILLI ÖĞRENME MOTORU</small><h3>${esc(level)} hazırlığın ve bugünkü önerin</h3></div><span class="badge">Önerilen oturum · ${esc(session.totalMinutes)} dk</span></div>`
       + `<div class="maya-smart-metrics">`
       + `<div class="maya-smart-metric"><strong>${r.readinessPercent}%</strong><span>${esc(level)}${r.nextLevel ? ' → ' + esc(r.nextLevel) : ''} hazırlık</span></div>`
       + `<div class="maya-smart-metric"><strong>${summary.retentionEstimate === null ? '—' : summary.retentionEstimate + '%'}</strong><span>Akılda kalma tahmini</span></div>`
@@ -232,9 +232,8 @@
     });
 
     if (page === 'home') {
-      const overview = view.querySelector('.maya-overview');
-      if (overview) overview.appendChild(panel);
-      else view.appendChild(panel);
+      const slot = view.querySelector('[data-home-extras]');
+      (slot || view).appendChild(panel);
     } else {
       view.appendChild(panel);
     }

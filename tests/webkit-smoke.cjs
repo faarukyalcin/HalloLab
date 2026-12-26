@@ -17,6 +17,12 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
      await page.addInitScript(()=>sessionStorage.setItem('maya-launch-v1','1'));
      await page.goto(base+'/#home');
      await page.locator('.maya-mobile-resume').waitFor();assert.ok(await page.locator('.maya-mobile-resume').isVisible());
+     const smart=page.locator('#maya-smart-panel');
+     await smart.waitFor();
+     assert.ok(await smart.evaluate(panel=>{
+       const p=panel.getBoundingClientRect(),main=document.querySelector('.maya-mobile').getBoundingClientRect();
+       return Math.abs(p.width-main.width)<2&&p.top>=main.bottom-1&&panel.scrollWidth<=panel.clientWidth+1;
+     }));
      await page.locator('.maya-mobile .mc-entry [data-mc=resume]').click();
      await page.locator('.mc [data-mc=board]').click();
      await page.locator('.mc-board button').first().click();

@@ -65,7 +65,7 @@
         <h1>${firstName?`Merhaba, ${esc(firstName)}`:`Bugünkü dersin`}</h1>
         <form class="hl-search maya-search" id="hl-dashboard-search" role="search">
           <label for="hl-search-input" class="hl-visually-hidden">Ders, konu veya kelime ara</label>
-          ${icon('search')}<input id="hl-search-input" type="search" placeholder="Ders veya kelime ara" autocomplete="off" aria-controls="hl-search-results" aria-expanded="false" role="combobox" aria-autocomplete="list">
+          ${icon('search')}<input id="hl-search-input" type="search" placeholder="Ders, kelime ara" autocomplete="off" aria-controls="hl-search-results" aria-expanded="false" role="combobox" aria-autocomplete="list">
           <div class="hl-search-results" hidden><div id="hl-search-results" role="listbox" aria-label="Arama sonuçları"></div><div class="hl-search-preview" hidden></div></div><span class="hl-visually-hidden" aria-live="polite" id="hl-search-status"></span>
         </form>
         <div class="maya-toolbar"><span class="maya-tools-slot"></span>${menuButton(icon)}</div>
@@ -75,7 +75,7 @@
         <section class="maya-panel maya-calendar"><header><h2>Bu hafta</h2>${route('program', icon('program'), 'maya-icon-button', 'Ders programını aç')}</header><div class="maya-calendar-caption">${weekLabel}</div><div class="maya-days">${dayButtons}</div><div class="maya-agenda" aria-live="polite"></div>${route('program','Haftalık program','maya-outline')}</section>
         <section class="maya-panel maya-recent"><header><h2>Hazır dersler</h2>${route('lessons', 'Tüm dersler', 'maya-text-button')}</header>${lessonCard(lesson)}${lessonCard(secondary)}</section>
         <div class="maya-column">
-          <section class="maya-panel maya-metrics" aria-label="Çalışma özeti"><div><strong>${number.format(stats.xp)}</strong><span>Toplam XP</span></div><div><strong>${number.format(stats.today)} / ${number.format(goal)}</strong><span>Bugün · dakika</span></div></section>
+          <section class="maya-panel maya-metrics" aria-label="Çalışma özeti"><div><strong>${number.format(stats.xp)}</strong><span>Toplam XP</span></div><div><strong>${number.format(stats.today)} / ${number.format(goal)}</strong><span>Günlük hedef · dk</span></div></section>
           <section class="maya-panel maya-level"><div><strong>${completed}/${total}</strong><span>${esc(level)} dersleri</span></div>${ring(pct, `${level} ders ilerlemesi yüzde ${pct}`)}</section>
           <div class="maya-panel">${activityChart}</div>
         </div>
@@ -92,6 +92,7 @@
           <div>${week[today].tasks.length?week[today].tasks.slice(0,3).map((task,i)=>`<button data-today-task="${i}"><i>${task.done?'✓':''}</i><span>${esc(task.activity||'Almanca çalışması')}</span><small>${task.done?'Tamamlandı':task.minutes?esc(task.minutes)+' dk':'Başla'}</small></button>`).join(''):route('words','<i></i><span>Kelime tekrarı</span><small>Öneri ›</small>')+route('practice','<i></i><span>Kısa alıştırma</span><small>Öneri ›</small>')}</div>
         </section>
       </div>
+      <div class="maya-home-extras" data-home-extras></div>
       ${dock}
     </div>`;
   }
