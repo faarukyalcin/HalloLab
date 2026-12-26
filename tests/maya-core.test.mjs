@@ -116,3 +116,14 @@ test('placement starts on its current route and resumes without replacing an act
   ctx.page='home';ctx.window.deutschaiBeginPlacementExam();assert.equal(calls.navigate,1);assert.equal(ctx.placementExam,first);
   ctx.page='placement';first.status='completed';ctx.window.deutschaiBeginPlacementExam();assert.notEqual(ctx.placementExam,first);assert.equal(ctx.placementExam.status,'in_progress');assert.equal(ctx.placementExam.currentSection,'speaking');assert.equal(calls.save,2);
 });
+
+test('closed translation question persists, rejects false praise and allows explanation',()=>{
+ const store=memory(),pending={kind:'translation',prompt:'Günaydın nasıl denir?',answers:['Guten Morgen']};
+ const turns=core.saveChat(store,[{question:'Bana sor',reply:'Günaydın nasıl denir?',pendingQuestion:pending}]);
+ assert.deepEqual(core.loadChat(store)[0].pendingQuestion,pending);
+ assert.equal(core.checkTranslation(pending,'Guten Abend'),'unmatched');
+ assert.equal(core.checkTranslation(pending,'guten morgen!'),'correct');
+ assert.equal(core.checkTranslation(pending,'İpucu verir misin?'),null);
+ assert.equal(core.closedQuestion(pending,'Başka bir soru'),null);
+ assert.equal(core.answerIndex({options:['a','b','c','d','e'],answer:'E'}),4);
+});

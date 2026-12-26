@@ -85,7 +85,7 @@
     const options=Array.isArray(question?.options)?question.options:[];
     const value=question?.answerIndex??question?.answer;
     const normalized=String(value??'').trim();
-    let index=Number.isInteger(value)?value:/^\d+$/.test(normalized)?Number(normalized):/^[A-D]$/i.test(normalized)?normalized.toUpperCase().charCodeAt(0)-65:options.findIndex(x=>String(x).normalize('NFC').trim().toLocaleLowerCase('de')===normalized.normalize('NFC').toLocaleLowerCase('de'));
+    let index=Number.isInteger(value)?value:/^\d+$/.test(normalized)?Number(normalized):/^[A-E]$/i.test(normalized)?normalized.toUpperCase().charCodeAt(0)-65:options.findIndex(x=>String(x).normalize('NFC').trim().toLocaleLowerCase('de')===normalized.normalize('NFC').toLocaleLowerCase('de'));
     return Number.isInteger(index)&&index>=0&&index<options.length?index:-1;
   }
   function adaptiveStats(questions, selected={}) {
@@ -104,10 +104,22 @@
     return match[2] ? { page: 'lesson', lessonId: match[2] } : { page: match[1] };
   }
 
+  function closedQuestion(value,reply='') {
+    if(value?.kind!=='translation'||typeof value.prompt!=='string'||!Array.isArray(value.answers))return null;
+    const prompt=bounded(value.prompt,240),answers=value.answers.filter(x=>typeof x==='string').map(x=>bounded(x,100)).filter(Boolean).slice(0,5);
+    return prompt&&answers.length&&reply.includes(prompt)?{kind:'translation',prompt,answers}:null;
+  }
+  const recallKey=v=>String(v||'').normalize('NFKC').toLocaleLowerCase('de').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+  function checkTranslation(pending,message){
+    if(!pending||!message||/\?|ipucu|anlamı|neden|açıkla|bilmiyorum|yardım/i.test(message)||message.length>100)return null;
+    const key=recallKey(message);
+    if(pending.answers.some(x=>recallKey(x)===key))return 'correct';
+    return 'unmatched';
+  }
   function cleanTurns(value) {
     if (!Array.isArray(value)) return [];
     return value.filter(x => typeof x?.question === 'string' && typeof x?.reply === 'string')
-      .map(x => ({ question: bounded(x.question, 600), reply: bounded(x.reply, 3000) }))
+      .map(x => ({ question: bounded(x.question, 600), reply: bounded(x.reply, 3000), ...(closedQuestion(x.pendingQuestion,x.reply)?{pendingQuestion:closedQuestion(x.pendingQuestion,x.reply)}:{}) }))
       .filter(x => x.question && x.reply).slice(-12);
   }
   function loadChat(store) { return cleanTurns(read(store, CHAT_KEY, [])); }
@@ -125,7 +137,7 @@
     return result;
   }
 
-  const core = { createWordReview, practiceStats, answerIndex, adaptiveStats, routeFor, parseRoute, loadChat, saveChat, chatContext, CHAT_KEY, PRIMARY, DEFAULT_SHORTCUTS, shortcuts, selectedRoute };
+  const core = { createWordReview, practiceStats, answerIndex, adaptiveStats, routeFor, parseRoute, loadChat, saveChat, chatContext, closedQuestion, checkTranslation, CHAT_KEY, PRIMARY, DEFAULT_SHORTCUTS, shortcuts, selectedRoute };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   root.MayaCore = Object.freeze(core);
 })(typeof window !== 'undefined' ? window : globalThis);

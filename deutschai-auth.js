@@ -465,10 +465,10 @@
     let step=0;
     let path=['zero','experienced'].includes(saved.path)?saved.path:'zero';
     let goal='conversation';
-    let dailyMinutes=20;
+    let dailyMinutes=20,targetLevel='',deadline='';
     const dialog=overlay();
     enableAccountSkin('maya-onboarding-style');
-    const goalLabels={conversation:'Günlük konuşma',work:'İş ve kariyer',travel:'Seyahat',goethe:'Sınav hazırlığı (Goethe/YDT)',general:'Genel Almanca'};
+    const goalLabels={conversation:'Günlük konuşma',work:'İş ve kariyer',travel:'Seyahat',goethe:'Goethe sınavı',ydt:'YKS Almanca / YDT',general:'Genel Almanca'};
     const applyChoices=()=>{
       try{
         const prof=JSON.parse(store.getItem('deutschai-ai-profile-v1')||'{}');
@@ -477,13 +477,16 @@
         const app=JSON.parse(store.getItem('deutschai-online-v1')||'{}');
         app.daily=dailyMinutes;
         store.setItem('deutschai-online-v1',JSON.stringify(app));
-        store.setItem('deutschai-learning-goal-v1',JSON.stringify({type:goal,label:goalLabels[goal]||goalLabels.general,dailyMinutes,updatedAt:new Date().toISOString()}));
+        const learningGoal={type:goal,label:goalLabels[goal]||goalLabels.general,dailyMinutes,targetLevel:goal==='goethe'&&targetLevel?targetLevel:null,deadline:['goethe','ydt'].includes(goal)&&deadline?deadline:null,updatedAt:new Date().toISOString()};
+        store.setItem('deutschai-learning-goal-v1',JSON.stringify(learningGoal));
+        store.setItem('deutschai-felcan-settings-v1',JSON.stringify({minutes:dailyMinutes,goal,focus:'balanced'}));
+        window.deutschaiApplyLearningGoal?.(learningGoal);
         if(typeof window.deutschaiChooseLearningPath==='function')window.deutschaiChooseLearningPath(path,{navigate:false});
       }catch{}
     };
     const finish=async(status='done')=>{
       if(!replay){
-        applyChoices();
+        if(status==='done')applyChoices();
         tourSave(2,status,path);
         sessionStorage.removeItem('maya-new-account');
         const owner=auth?.user?.id;
@@ -499,9 +502,12 @@
       if(step===0)body='<span class="da-ob-caption">1 / 3 · HEDEFİN</span><h1>Merhaba, '+safe(auth.user.firstName||'')+'! Almancayı ne için öğreniyorsun?</h1><p>Maya derslerini doğrudan bu hedefe göre şekillendirecek.</p><div class="da-ob-choices">'+Object.entries(goalLabels).map(([id,label])=>'<button type="button" class="da-ob-choice" data-ob-goal="'+id+'" aria-pressed="'+(goal===id)+'"><strong>'+label+'</strong></button>').join('')+'</div>';
       else if(step===1)body='<span class="da-ob-caption">2 / 3 · TEMPO & SEVİYE</span><h1>Günde kaç dakika ayırırsın?</h1><div class="da-ob-pills">'+[10,15,20,30,45].map(m=>'<button type="button" data-ob-min="'+m+'" aria-pressed="'+(dailyMinutes===m)+'">'+m+' dk</button>').join('')+'</div><p style="margin-top:10px">Şu anki Almanca durumun nedir?</p><div class="da-ob-choices"><button type="button" class="da-ob-choice" data-ob-path="zero" aria-pressed="'+(path==='zero')+'"><strong>Hiç bilmiyorum / yeniyim</strong><small>İlk kelimelerden sakin bir başlangıç yapalım.</small></button><button type="button" class="da-ob-choice" data-ob-path="experienced" aria-pressed="'+(path==='experienced')+'"><strong>Biraz veya iyi biliyorum</strong><small>Kısa seviye tespitiyle doğru yerden başlayalım.</small></button></div>';
       else body='<span class="da-ob-caption">3 / 3 · HAZIRSIN!</span><h1>İlk kelimeni hemen dene.</h1><p>Anlamını görmek için karta dokun, ardından ilk dersine geç.</p><button type="button" class="da-ob-word" id="da-ob-flip"><strong lang="de">Hallo!</strong><span id="da-ob-meaning">Anlamını görmek için dokun</span></button><p>Günlük '+dailyMinutes+' dk · '+safe(goalLabels[goal])+'</p>';
+      if(step===0&&['goethe','ydt'].includes(goal))body+='<div class="da-ob-exam">'+(goal==='goethe'?'<label>Hedef seviye (isteğe bağlı)<select id="da-ob-target"><option value="">Henüz bilmiyorum</option>'+['A1','A2','B1','B2','C1','C2'].map(l=>'<option '+(targetLevel===l?'selected':'')+'>'+l+'</option>').join('')+'</select></label>':'')+'<label>Sınav tarihi (isteğe bağlı)<input id="da-ob-deadline" type="date" value="'+safe(deadline)+'"></label></div>';
       dialog.innerHTML='<section class="da-card da-onboard" role="dialog" aria-modal="true" aria-labelledby="da-ob-title"><div class="da-ob-shell"><header class="da-ob-top"><div class="da-ob-brand"><img src="./favicon.svg?v=maya-2" alt="">Maya</div><button type="button" class="da-ob-skip" id="da-ob-skip">'+(replay?'Kapat':'Atla')+'</button></header><div class="da-ob-progress" aria-hidden="true">'+[0,1,2].map(n=>'<i class="'+(n<=step?'on':'')+'"></i>').join('')+'</div><div class="da-ob-content">'+body+'</div><footer class="da-ob-actions">'+(step?'<button type="button" id="da-ob-back">Geri</button>':'')+'<button type="button" class="da-ob-primary" id="da-ob-next">'+(step===2?(replay?'Bitir':'Başla →'):'Devam et →')+'</button></footer></div></section>';
       const q=s=>dialog.querySelector(s);
       const title=q('h1');title.id='da-ob-title';title.tabIndex=-1;title.focus({preventScroll:true});
+      if(q('#da-ob-target'))q('#da-ob-target').onchange=e=>{targetLevel=e.target.value;};
+      if(q('#da-ob-deadline'))q('#da-ob-deadline').onchange=e=>{deadline=e.target.value;};
       dialog.querySelectorAll('[data-ob-goal]').forEach(btn=>btn.onclick=()=>{goal=btn.dataset.obGoal;render()});
       dialog.querySelectorAll('[data-ob-min]').forEach(btn=>btn.onclick=()=>{dailyMinutes=Number(btn.dataset.obMin);render()});
       dialog.querySelectorAll('[data-ob-path]').forEach(btn=>btn.onclick=()=>{path=btn.dataset.obPath;render()});
