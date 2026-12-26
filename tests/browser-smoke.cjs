@@ -156,8 +156,27 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await mc('close');await fresh.reload();await enterClass();await fresh.locator('.mc textarea').waitFor();
    assert.equal(await fresh.locator('.mc textarea').inputValue(),'B1 notum');
    await mc('write');await mc('quiz');
-   for(let i=0;i<6;i++){await mc('answer:0');await mc('next');}
-   await fresh.getByText(/6 bağımsız doğru/).first().waitFor();
+   const answerQuestion=async (wrong=false)=>{
+     const index=await fresh.evaluate(wrong=>{
+       const sessions=JSON.parse(window.deutschaiStore.getItem('deutschai-classroom-v1')).sessions;
+       const [id,s]=Object.entries(sessions).find(([,v])=>v.step===3);
+       const q=window.MayaFoundations.get(id).questions[s.order[s.index]];
+       return (q.answerIndex+Number(wrong))%q.options.length;
+     },wrong);
+     await mc('answer:'+index);
+   };
+   await answerQuestion(true);await mc('next');
+   await mc('notes');await fresh.locator('.mc summary').first().click();await mc('resume');
+   await answerQuestion();await mc('next');await mc('close');
+   await fresh.locator('.maya-mobile .mc-entry [data-mc=notes]').click();
+   await fresh.locator('.mc summary').first().click();await mc('close');
+   await fresh.reload();await enterClass();
+   await fresh.getByText(/Destekli çalışma ·/).first().waitFor();
+   await answerQuestion();await mc('next');
+   await mc('notes');await mc('resume');
+   for(let i=0;i<3;i++){await answerQuestion();await mc('next');}
+   assert.equal(await fresh.locator('dialog.mc main h3').innerText(),'3 / 6 bağımsız doğru');
+   await fresh.getByText(/2 destekli cevap · 1 yanlış/).first().waitFor();
    await mc('notes');await fresh.locator('.mc summary').first().click();
    await fresh.getByText('B1 notum',{exact:true}).waitFor();
    await mc('close');await fresh.locator('.maya-mobile .mg-coach [data-guide=list]').click();

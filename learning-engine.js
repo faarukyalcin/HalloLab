@@ -152,6 +152,9 @@ function createEngine(store,clock=()=>Date.now(),language='de'){
       const date=new Date(now).toISOString().slice(0,10);
       t.days=[...new Set([...t.days,date])].slice(-18);
       scheduleReview(t,e.correct,now,responseMs);
+    }else if(repeated&&!e.assisted&&t.dueAt&&now>=t.dueAt){
+      // Mature recall changes scheduling, never the number of distinct items.
+      scheduleReview(t,e.correct,now,responseMs);
     }else if(e.assisted&&(!e.correct||!t.dueAt)){
       t.dueAt=now+DAY;
       t.reviewStage=0;

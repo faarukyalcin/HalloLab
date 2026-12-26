@@ -93,6 +93,18 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
     const p=pack(n.id),note=db.notes[n.id]||{},r=db.results[n.id],mistakes=note.mistakes||{};
     return '<details><summary>'+esc(n.level+' · '+n.topic)+'</summary><p>'+esc(p.explanation||'')+'</p>'+p.vocabulary.map(w=>'<div lang="de">'+esc(w.de)+' · '+esc(w.tr)+'</div>').join('')+(note.sentence?'<p>Yazdığın cümle · '+esc(note.sentence)+'</p>':'')+Object.entries(mistakes).map(([i,choice])=>{const q=p.questions[i];return q?'<article><b>'+esc(q.question)+'</b><p>Seçimin · '+esc(q.options[choice])+'</p><strong>Doğru · '+esc(q.options[core.answerIndex(q)])+'</strong><p>'+esc(q.explanation)+'</p></article>':'';}).join('')+'<p>'+esc(note.text||'')+'</p>'+(find(n.id)?btn('unit:'+n.id,r?'Tekrar çalış':'Derse dön'):'')+'</details>';
    }).join('')+btn('resume','Dersime dön','mc-primary'));
+   d.querySelectorAll('main details').forEach((entry,index)=>{
+    const pending=db.sessions[ids[index].id];
+    if(pending?.step!==3||pending.answers[pending.index])return;
+    const question=pending.index;
+    const mark=()=>{
+     if(pending.index!==question||pending.assisted||pending.answers[question])return;
+     pending.assisted=true;
+     save();
+    };
+    entry.querySelector('summary').addEventListener('click',()=>{if(!entry.open)mark();});
+    entry.addEventListener('toggle',()=>{if(entry.open)mark();});
+   });
   }
   function begin(n,restart=false){
    node=n;unit=pack(n.id);played=false;expanded=false;
@@ -142,7 +154,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
     game.feedback=(j===right?'Doğru! ':'Doğru cevap “'+q.options[right]+'”. ')+(q.explanation||'');game.locked=true;return duo();
    }
    if(k==='map')return map();
-   if(k==='notes'){if(session?.step===3&&db.sessions[node.id]&&!session.answers[session.index]){session.assisted=true;save();}return notes();}
+   if(k==='notes')return notes();
    if(k==='resume')return begin(node);
    if(k.startsWith('unit:'))return begin(find(k.slice(5)));
    if(k==='retry')return begin(node,true);
