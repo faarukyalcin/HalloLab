@@ -239,7 +239,7 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    const nextTopic=(await fresh.locator('.mc main button[data-mc^="unit:"]').innerText({timeout:4000})).split(' · ').slice(1).join(' · ');
    assert.ok(nextTopic);
    await mc('close');await fresh.reload();
-   assert.equal(await fresh.locator('.maya-mobile .mc-entry h2').innerText(),nextTopic);
+   assert.equal(await fresh.locator('.maya-mobile .mc-entry .compact-hero h2').innerText(),nextTopic);
    await fresh.locator('.maya-mobile .mg-coach [data-guide=list]').click();
    await fresh.locator('.mg-dialog [data-guide=s12]').click();await fresh.locator('.mg-dialog [data-guide=roleplay]').click();
    await fresh.waitForURL(/#maya$/);assert.match(await fresh.locator('#maya-chat-input').inputValue(),/Bankada/);
