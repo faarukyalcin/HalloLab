@@ -1024,6 +1024,27 @@
     else if (page === 'placement') { if (liveActive || liveConnecting) liveRelease(); placementExamPage(); }
     else if (page === 'ai') { document.body.classList.remove('welcome-mode'); if (liveActive || liveConnecting) liveRelease(); teacherPage(); }
     else { document.body.classList.remove('welcome-mode'); if (liveActive || liveConnecting) liveRelease(); if(adaptiveKinds.includes(page)){exclusiveStudy(page,{lessons:'Dersler',words:'Kelime kartları',grammar:'Gramer',practice:'Alıştırmalar',exam:'Deneme sınavı',writing:'Yazma & konuşma'}[page]);}else if(page==='progress'){progress();document.querySelector('#view')?.insertAdjacentHTML('beforeend',vocabFirstSetting()+vocabReviewPanel());}else baseRender(); }
+    const guidance={
+      words:['Kartı çevirmeden önce kelimeyi sesli hatırlamayı dene.','Bana zorlandığım kelimelerle kısa bir hikâye yaz. Sonunda bir soru sor.'],
+      grammar:['Önce bir örneği incele, sonra aynı kalıpla kendi cümleni yaz.','Bu gramer konusunu Türkçeyle karşılaştır. Önce tek bir örnek ver.'],
+      practice:['Yanlış yaptığında önce nedenini bul, sonra yardım almadan tekrar dene.','Son hatalarımdan birini Türkçe açıkla ve bana benzer bir soru sor.'],
+      writing:['Bugün yaptığın bir şeyi Almanca anlat. Bir cümle yeter.','Almanca günlüğümü düzelt. En önemli hatamı Türkçe açıkla. Bugünkü yazım: '],
+      lessons:['Örneği dinle, ardından metni kapatıp kendin söyle.','Bu konuyu kısa bir hikâye üzerinden anlat ve bana bir soru sor.'],
+      learn:['Kaldığın yerden devam edebilir veya benimle bir konuşma çalışabilirsin.','Seviyeme ve hedefime göre bugün neye çalışmalıyım?']
+    }[page];
+    const host=document.querySelector('#view .maya-learn-hub')||document.querySelector('#view');
+    if(guidance&&host&&!listeningRun&&!host.querySelector('.mg-help')){
+      const hint=document.createElement('details');hint.className='mg-help';
+      hint.innerHTML='<summary>'+window.MayaGuide.face+'Maya’dan ipucu</summary><p>'+esc(guidance[0])+'</p><button class="btn ghost" type="button">Maya’ya sor</button>';
+      hint.querySelector('button').onclick=()=>{
+        if(!mayaChat.draft&&!mayaChat.pending){
+          const topic=adaptiveData().latest?.[page]?.content?.title;
+          mayaChat.draft=(topic?'Konu: '+String(topic).slice(0,100)+'. ':'')+guidance[1];
+        }
+        setPage('maya');document.querySelector('#maya-chat-input')?.focus();
+      };
+      host.prepend(hint);
+    }
   };
   async function ensureDailyPlan(force = false) {
     if ((!placement && profile.learningPath!=='zero') || !profile.onboardingComplete || (!force && dailyPack?.date === localDate() && dailyPack?.content?.source !== 'local-fallback')) return;

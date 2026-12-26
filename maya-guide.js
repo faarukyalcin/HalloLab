@@ -100,7 +100,8 @@ function start(screen,login,register){
 }
 function coach(overview,profile,goal,save,navigate){
  const row=sceneFor(goal?.type),memory=profile.guide||{},history=memory.history||[];
- const last=history.at(-1),review=history.find(x=>x.missed),priority=scenes.find(s=>s[0]===review?.title)||[row,...scenes].find(s=>!history.some(x=>x.title===s[0]))||row;
+ const track={work:[5,0,6,1],travel:[6,1,8,0],family:[3,0,2,10],relocation:[2,10,9,8],goethe:[0,3,1,2],ydt:[4,7,5,3],conversation:[1,0,8,7],general:[7,0,3,1]};
+ const last=history.at(-1),review=history.find(x=>x.missed),priority=scenes.find(s=>s[0]===review?.title)||[row,...(track[goal?.type]||[]).map(i=>scenes[i]),...scenes].find(s=>!history.some(x=>x.title===s[0]))||row;
  const exam=['goethe','ydt'].includes(goal?.type);
  const intro=review?'Birlikte tekrar edelim':last?'Sıradaki konuşman':'İlk konuşman';
  const markup='<section class="mg-coach">'+face+'<div><small>'+escape(goal?.label||'Günlük Almanca')+(goal?.targetLevel?' · hedef '+escape(goal.targetLevel):'')+'</small><h2>'+intro+' · '+priority[0]+'</h2></div>'+button('start','Maya ile çalış')+button('list',exam?'Sınav ve pratik':'Tüm senaryolar')+'</section>';

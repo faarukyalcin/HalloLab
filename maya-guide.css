@@ -42,3 +42,11 @@
 @keyframes mg-chat{to{transform:scaleY(.2)}}
 @media(max-width:580px){.mg-panel header{gap:9px;margin-bottom:20px}.mg-grid{gap:8px}.mg-panel .mg-grid button{padding:10px;font-size:14px;overflow-wrap:anywhere}.mg-coach{gap:10px;padding:15px}.mg-coach div{flex-basis:55%}.mg-coach button{flex:1;padding:9px}.mg-coach h2{font-size:1rem}.mg-panel header button{padding:6px}.mg-panel header strong{font-size:1rem}}
 @media(prefers-reduced-motion:reduce){.mg-face,.mg-face i,.mg-face b,.mg-face.talk em{animation:none}}
+
+.mg-help{margin:10px 0 16px;padding:8px 16px;border:1px solid var(--maya-line,#49405e);background:var(--maya-panel,#1b1a32);border-radius:18px;grid-column:1/-1}
+.mg-help summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;min-height:46px}
+.mg-help summary::after{content:'+';margin-left:auto;font-size:1.2rem}
+.mg-help[open] summary::after{content:'−'}
+.mg-help .mg-face{zoom:.62}
+.mg-help p{margin:10px 0}
+.mg-help button{margin-bottom:8px}
