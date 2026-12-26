@@ -82,11 +82,8 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
      await studio.evaluate(light=>{state.theme=light?'light':'dark';render()},light);
      await studio.locator('.mc-entry:visible').waitFor();
      const report=await studio.evaluate(()=>({width:document.documentElement.scrollWidth,chip:document.querySelector('.mc-entry button.mc-primary').innerText}));
-     console.log('viewport',width,report);
-     if(width===1366||width===390){
-       const jpg=await studio.screenshot({type:'jpeg',quality:48,animations:'disabled'});
-       console.log('STUDIO'+width+String(light)+' '+jpg.toString('base64'));
-     }
+     assert.ok(report.chip.trim());
+     assert.ok(await studio.locator('.mc-entry:visible nav button').evaluateAll(buttons=>buttons.length===5&&buttons.every(b=>b.scrollWidth<=b.clientWidth+1)),'shortcut overflow '+width);
      assert.ok(report.width<=width+3,'dashboard overflow '+width+' '+report.width);
    }
    await studio.close();

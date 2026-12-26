@@ -61,7 +61,7 @@
     return `<div class="maya-overview">
       ${rail}
       <header class="maya-topbar">
-        <div class="maya-phone-greeting"><span>Merhaba,</span><strong>${firstName ? esc(firstName) : 'Maya’ya hoş geldin'}</strong></div>
+        <div class="maya-phone-greeting"><span>${firstName?'Merhaba,':'Maya AI'}</span><strong>${firstName ? esc(firstName) : 'Hoş geldin'}</strong></div>
         <h1>${firstName?`Merhaba, ${esc(firstName)}`:`Bugünkü dersin`}</h1>
         <form class="hl-search maya-search" id="hl-dashboard-search" role="search">
           <label for="hl-search-input" class="hl-visually-hidden">Ders, konu veya kelime ara</label>

@@ -146,3 +146,12 @@ body .maya-ai-page .maya-spotlight{border-radius:22px}
 body.maya-voice-page #settings .card,body.maya-voice-page #settings .panel{background:var(--maya-surface);border-color:var(--maya-line);color:var(--maya-text)}
 body.maya-voice-page #settings :is(input:not([type=checkbox]),select){background:var(--maya-inset);color:var(--maya-text);border-color:var(--maya-line)}
 body :is(.mc,.mg-panel,.maya-overview,.maya-study-frame) button:focus-visible{outline:3px solid var(--maya-accent);outline-offset:3px}
+
+html body .maya-overview button[data-maya-menu],html body .maya-study-frame button.maya-top-menu{background:var(--maya-surface)!important;color:var(--maya-text)!important;border:1px solid var(--maya-line)!important}
+html body button[data-maya-menu] svg{stroke:currentColor!important}
+html body .maya-overview .mc-entry nav button{overflow-wrap:normal!important;word-break:normal!important;font-weight:500!important;padding-inline:2px!important}
+@media(max-width:520px){
+ html body .maya-overview .mc-entry nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ html body .maya-overview .mc-entry nav button{grid-column:span 2;font-size:12px!important;min-height:46px;gap:4px;padding-block:6px!important}
+ html body .maya-overview .mc-entry nav button:nth-child(n+4){grid-column:span 3;flex-direction:row;justify-content:center;gap:7px}
+}
