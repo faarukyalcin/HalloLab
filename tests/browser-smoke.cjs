@@ -73,6 +73,23 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    assert.match(await page.locator('#maya-word-card').textContent(),/elma|Apfel/);
    assert.ok(await page.evaluate(()=>DATA.exercises.filter(x=>x.skill==='article').every(x=>!/^___ (der|die|das) /i.test(x.passage))));
    await page.close();
+   const studio=await browser.newPage();
+   await studio.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="";'}));
+   await studio.addInitScript(()=>sessionStorage.setItem('maya-launch-v1','1'));
+   await studio.goto(base+'/#home');
+   for(const [width,light] of [[1366,false],[390,false],[390,true],[1024,true],[320,false]]){
+     await studio.setViewportSize({width,height:850});
+     await studio.evaluate(light=>{state.theme=light?'light':'dark';render()},light);
+     await studio.locator('.mc-entry:visible').waitFor();
+     const report=await studio.evaluate(()=>({width:document.documentElement.scrollWidth,chip:document.querySelector('.mc-entry button.mc-primary').innerText}));
+     console.log('viewport',width,report);
+     if(width===1366||width===390){
+       const jpg=await studio.screenshot({type:'jpeg',quality:48,animations:'disabled'});
+       console.log('STUDIO'+width+String(light)+' '+jpg.toString('base64'));
+     }
+     assert.ok(report.width<=width+3,'dashboard overflow '+width+' '+report.width);
+   }
+   await studio.close();
    const visitor=await browser.newPage();
    await visitor.route('**/api-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.DEUTSCHAI_API_URL="'+base+'";'}));
    await visitor.goto(base+'/');
