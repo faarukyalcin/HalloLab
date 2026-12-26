@@ -221,3 +221,15 @@ html body #da-auth-screen .da-profile-aurora #da-profile-bottom .da-bottom-chevr
 html body #da-auth-screen .da-profile-aurora #da-logout .da-bottom-copy strong{color:#e9879c!important}
 html body #da-auth-screen .da-profile-aurora #da-logout .da-profile-icon{background:#e9879c17!important;color:#e9879c!important}
 html body #da-auth-screen .da-profile-aurora #da-profile-bottom>button:hover{border-color:#a990ff80!important}
+
+/* Admin: keep search, role and account actions readable on touch screens. */
+.da-admin-aurora :is(.da-admin-heading,.da-admin-toolbar,.da-admin-user-info,.da-admin-person-name){min-width:0}
+.da-admin-aurora :is(.da-admin-person-name,.da-admin-email){overflow-wrap:anywhere}
+.da-admin-aurora :is(input,select,button):focus-visible{outline:2px solid #ab8cf3;outline-offset:2px}
+@media(max-width:600px){
+  html body #da-auth-screen .da-admin-studio.da-admin-aurora{padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))!important;max-height:100dvh!important;overflow-y:auto}
+  html body #da-auth-screen .da-admin-aurora .da-admin-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  html body #da-auth-screen .da-admin-aurora .da-admin-toolbar select{grid-column:1/-1;min-height:44px}
+  html body #da-auth-screen .da-admin-aurora .da-admin-tabs button{min-height:44px}
+  .da-admin-aurora :is(input,select){font-size:16px}
+}

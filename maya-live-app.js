@@ -654,7 +654,7 @@ async function onMsg(ev,model){
     rememberMayaVoice(sc);
     if(sc.interrupted&&!S.paused&&!greetingClipPlaying){stopPlayback()}
     const parts=sc.modelTurn&&sc.modelTurn.parts||[];
-    if(!greetingFallback&&!greetingClipPlaying)for(const p of parts){const d=p.inlineData;if(d&&d.data){const mt=/rate=(\d+)/.exec(d.mimeType||'');playPCM(d.data,mt?+mt[1]:24000)}}
+    if(!S.ttsBusy&&!greetingFallback&&!greetingClipPlaying)for(const p of parts){const d=p.inlineData;if(d&&d.data){const mt=/rate=(\d+)/.exec(d.mimeType||'');playPCM(d.data,mt?+mt[1]:24000)}}
     if(sc.turnComplete||sc.interrupted){finishGreeting();if(activationQueued)flushActivation();}
     if(sc.inputTranscription&&sc.inputTranscription.text){S.capIn+=sc.inputTranscription.text;showCaption()}
     if(sc.outputTranscription&&sc.outputTranscription.text){S.capOut+=sc.outputTranscription.text;showCaption()}
@@ -1044,7 +1044,7 @@ function hideBanner(){const b=$('#stageBanner');if(!b.classList.contains('show')
 
 /* --- Almanca sesli okuma (tarayıcı sesi) --- */
 function ptTTS(text,done){
-  S.ttsBusy=true;window.MayaSpeech.speak(String(text),{pace:'slow',allowOffline:false}).then(()=>{S.ttsBusy=false;done(true)}).catch(e=>{S.ttsBusy=false;log(e.message||'Maya sesi üretilemedi');done(false)});return true;
+  stopPlayback();S.ttsBusy=true;window.MayaSpeech.speak(String(text),{pace:'slow',allowOffline:false}).then(()=>{S.ttsBusy=false;done(true)}).catch(e=>{S.ttsBusy=false;log(e.message||'Maya sesi üretilemedi');done(false)});return true;
 }
 function ptPlayerCard(it){
   const left=Math.max(0,2-PT.listen.plays);
@@ -1417,7 +1417,7 @@ function geHoeren(st){
   geQuiz(st,'center','Hören · Teil '+st.part+' ('+d.items.length+' soru)',d.items,()=>gePlayerCard(st));
   const t=GE.tok;setTimeout(()=>{if(GE.on&&GE.tok===t&&!GE.aud.started)geAudioStart(st)},2500)}
 async function geAudioStart(st){
-  const a=GE.aud;if(a.started||!GE.on)return;a.started=true;const tok=++a.tok;a.busy=true;S.ttsBusy=true;
+  const a=GE.aud;if(a.started||!GE.on)return;a.started=true;const tok=++a.tok;a.busy=true;stopPlayback();S.ttsBusy=true;
   const b=$('#geStart');if(b){b.disabled=true;b.textContent='Maya dinleme sesi hazırlanıyor…'}
   try{for(const it of geHearList(st.part)){if(!GE.on||GE.aud.tok!==tok)return;if(it.pause){await new Promise(r=>setTimeout(r,it.pause));continue;}if(it.lab)geAudLabel('Maya · '+it.lab);await window.MayaSpeech.speak(it.say||it.t,{pace:'normal',allowOffline:false});}
     if(GE.on&&GE.aud.tok===tok){a.busy=false;geAudLabel('Dinleme bitti. Cevaplarını kontrol edip "Bitir"e bas.');}

@@ -63,6 +63,7 @@ function editMobileShortcuts(){
 }
 function navIcon(id){const paths={book:'M12 6c-2.5-2-5.8-2.5-9-1v14c3-1 6.5-.8 9 1 2.5-1.8 6-2 9-1V5c-3.2-1.5-6.5-1-9 1zm0 0v14',crown:'m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z',checkSquare:'M20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9m-6 7 3 3 8-8',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4 4',mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zm-3 6a6 6 0 0 0 12 0m-6 6v4m-3 0h6',community:'M16 11a4 4 0 1 0-8 0m-5 9v-2a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v2M12 3a4 4 0 1 0 0 8',program:'M5 5h14v15H5zm0 4h14M8 3v4m8-4v4m-7 6h2m3 0h2m-7 3h2m3 0h2',menu:'M4 6h16M4 12h16M4 18h16',profile:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2',expand:'M14 5h5v5m0-5-5 5M10 19H5v-5m0 5 5-5',send:'m3 10 18-7-7 18-3-8-8-3zm8 3 10-10',placement:'M12 3 20 8v8l-8 5-8-5V8zm-3 9 2 2 4-5',home:'M3.5 10.5 12 3.5l8.5 7v9.2a1.3 1.3 0 0 1-1.3 1.3h-5v-6h-4.4v6h-5a1.3 1.3 0 0 1-1.3-1.3z',lessons:'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zm0 0V22m4-15h8m-8 4h8',words:'M8 4h12v15H8zm-3 3H4v14h12v-2m-5-11h6m-6 4h6',grammar:'M5 6h14M8 3v6m8-6v6M7 13h10m-8 4h6m-4 4h2',practice:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm-4 8.5 2.5 2.5 5-5',exam:'M7 3.5h8l4 4V21H5V3.5zm8 0V8h4m-9 5h6m-6 4h6',writing:'m14 5 5 5M4 20l4.2-.9L20 7.3 16.7 4 4.9 15.8z',live:'M4 10v4m4-7v10m4-13v16m4-11v6m4-8v10',ai:'m12 3 2.1 6.2L20 12l-5.9 2.1L12 21l-2.1-6.9L4 12l5.9-2.8z',progress:'M4 20V5m0 15h17M8 15l3-4 3 2 5-7'};return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]||paths.home}"/></svg>`}
 let page='home',filter='Tümü',wordIndex=0,wordBack=false,wordFilter='Tümü',wordMode='kart';
+let wordSearchId=null;
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 // New visits should start at the top, not at the scroll position of the previous page.
 if('scrollRestoration' in history)history.scrollRestoration='manual';
@@ -101,6 +102,8 @@ function toggleMobileMore(force) {
   const wasOpen=menu.classList.contains('open');
   const open = typeof force === 'boolean' ? force : !menu.classList.contains('open');
   menu.classList.toggle('open',open);
+  document.querySelector('.app.study-app')?.toggleAttribute('inert',open);
+  document.querySelector('body > .maya-persistent-dock')?.toggleAttribute('inert',open);
   triggers.forEach(trigger=>trigger.setAttribute('aria-expanded',String(open)));
   if(open&&!wasOpen)[...menu.querySelectorAll('.mobile-more-links button,[data-close-menu]')].find(button=>button.getClientRects().length)?.focus({preventScroll:true});
   if(!open&&wasOpen)setMobileMenuEditing(menu.querySelector('.mobile-more-sheet'),false);
@@ -243,7 +246,7 @@ function renderNav() {
     mobileMore.className = 'mobile-more-menu';
     document.body.appendChild(mobileMore);
   }
-  mobileMore.classList.remove('open');
+  if(mobileMore.classList.contains('open'))toggleMobileMore(false);
   const menuRoute=id=>{const item=navItems.find(([key])=>key===id);if(!item)return '';const visibleInDock=shortcuts.includes(id)||id==='maya',visibleInRail=window.MayaOverview.desktopRoutes.includes(id);return route(item).replace('<button ','<button '+(visibleInDock?'data-in-dock ':'')+(visibleInRail?'data-in-rail ':''));};
   const menuRoutes=navGroups.map(([label,ids])=>'<section class="maya-menu-group"><h3>'+escapeHtml(label)+'</h3><div class="maya-menu-group-links">'+ids.map(menuRoute).join('')+'</div></section>').join('');
   mobileMore.innerHTML='<button type="button" class="mobile-more-dismiss" onclick="toggleMobileMore(false)" tabindex="-1" aria-label="Menüyü kapat"></button>'+
@@ -420,7 +423,7 @@ function writing() {
     task[3] + '\')">Almanca yönergeyi dinle</button><button class="btn ghost" onclick="startTalkTimer()">60 sn konuşma turu</button></div><p id="talk-timer" class="muted"></p><p class="muted">Almanca ses seçimi cihazda yüklü seslere bağlıdır. Maya ile konuşmak için yapay zekâ öğretmenini aç.</p></section>');
 }
 function progress() {
-  var n = state.attempts.filter(function (x) { return !x.exam; }).length, good = state.attempts.filter(function (x) { return x.ok; }).length;
+  var answerStats=window.MayaCore.attemptSummary(state.attempts),n=answerStats.total,good=answerStats.correct;
   var exams = state.attempts.filter(function (x) { return x.exam; });
   var levelOptions = LEVELS.map(function (x) { return '<option ' + (state.level === x ? "selected" : "") + ">" + x + "</option>"; }).join("");
   var timeOptions = [...new Set([5,10,15,20,30,45,60,90,120,180,state.daily])].sort((a,b)=>a-b).map(function (x) { return '<option value="' + x + '" ' +
@@ -430,7 +433,7 @@ function progress() {
       new Date(e.at).toLocaleString("tr-TR") + '</small></span><span class="badge">%' + Math.round(e.correct / e.total * 100) + "</span></div>";
   }).join("") : '<p class="muted">Henüz deneme sınavı tamamlanmadı.</p>';
   shell("İlerleme & ayarlar", '<div class="grid"><div class="stat"><label>Tamamlanan ders</label><strong>' + state.completed.length +
-    '</strong></div><div class="stat"><label>Kelime hazinesi</label><strong>' + Object.keys(state.learned).length +
+    '</strong></div><div class="stat"><label>Hatırlanan hazır kartlar</label><strong>' + DATA.vocabulary.filter((w,i)=>state.learned[i]).length +
     '</strong><small>' + DATA.vocabulary.length + ' kelimeden</small></div><div class="stat"><label>Alıştırmalar</label><strong>' +
     n + '</strong><small>' + good + ' doğru</small></div><div class="stat"><label>Çalışma süresi</label><strong>' + (Number(state.minutes || 0) + Math.floor((state.studySeconds || 0)/60)) +
     '<small> dk</small></strong></div></div><section class="card lg-progress-settings"><h2>Kişisel program</h2><p class="muted">Süre hedefi değişince günlük program otomatik yeniden düzenlenir.</p><div class="lg-settings"><label class="lg-field">Seviye<select onchange="chooseStudyLevel(this.value)">' +
@@ -497,7 +500,8 @@ function addCurriculum() {
   }
   for (const [index,word] of DATA.vocabulary.entries()) {
     if (!['der','die','das'].includes(word.article)) continue;
-    DATA.exercises.push({id:'local-article-'+index,level:word.level,skill:'article',prompt:'Boşluğa uygun belirli artikeli seç.',passage:'___ '+word.de+' · '+word.tr,options:['der','die','das'],answer:word.article,explanation:word.article+' '+word.de});
+    const noun=String(word.de).replace(/^(der|die|das)\s+/i,'');
+    DATA.exercises.push({id:'local-article-'+index,level:word.level,skill:'article',prompt:'Boşluğa uygun belirli artikeli seç.',passage:'___ '+noun+' · '+word.tr,options:['der','die','das'],answer:word.article,explanation:word.article+' '+noun});
   }
 }
 
@@ -597,7 +601,7 @@ function levelControl(value,action) {
 }
 function chooseStudyLevel(level) {
   if(!LEVELS.includes(level))return;
-  state.level=level;wordIndex=0;wordBack=false;wordFilter='Tümü';practiceLevel='';
+  state.level=level;wordSearchId=null;wordIndex=0;wordBack=false;wordFilter='Tümü';practiceLevel='';
   window.deutschaiSetCourseLevel?.(level);save();render();
 }
 function weekChart() {
@@ -637,7 +641,7 @@ function home() {
       </div>
     </section>
     <div class="grid study-metrics">
-      <div class="stat"><span class="glass-icon">${toolbarIcon("M10 5C7 3 5 3 2 4v11c3-1 5-1 8 1 3-2 5-2 8-1V4c-3-1-5-1-8 1zm0 0v11")}</span><label>Öğrenilen kelimeler</label><strong>${Object.keys(state.learned).length}</strong></div>
+      <div class="stat"><span class="glass-icon">${toolbarIcon("M10 5C7 3 5 3 2 4v11c3-1 5-1 8 1 3-2 5-2 8-1V4c-3-1-5-1-8 1zm0 0v11")}</span><label>Hatırlanan hazır kartlar</label><strong>${DATA.vocabulary.filter((w,i)=>state.learned[i]).length}</strong></div>
       <div class="stat"><span class="glass-icon">${toolbarIcon("M16 7a6 6 0 0 0-10-2L3 8m0-4v4h4m-3 5a6 6 0 0 0 10 2l3-3m0 4v-4h-4")}</span><label>Tekrar bekleyen · ${state.level}</label><strong>${due}</strong><button class="study-text" onclick="openWordReview()">Kartları aç →</button></div>
       <div class="stat"><span class="glass-icon">${toolbarIcon("M10 2c1 4-3 5-3 8-1-1-2-2-2-3-4 5-2 10 3 11 6 1 10-5 6-10 0 2-1 3-2 4 1-4 0-7-2-10z")}</span><label>Öğrenme serisi</label><strong>${stats.streak} <small>gün</small></strong></div>
       <div class="stat"><span class="glass-icon">${toolbarIcon("M2 7l8-4 8 4-8 4zm0 4 8 4 8-4M2 15l8 4 8-4")}</span><label>Kazanılan XP</label><strong>${stats.xp}</strong></div>
@@ -661,18 +665,21 @@ function lessons() {
   shell('Dersler',recommended+`<div class="section-title"><h2>${state.level} öğrenme yolu</h2>${levelControl(state.level,'chooseStudyLevel(this.value)')}</div><div class="list">${items.map(l=>`<button class="row" onclick="openLesson('${l.id}')"><span class="badge">${l.level}</span><span class="grow"><b lang="de">${escapeHtml(l.title)}</b><small>${escapeHtml(l.intro_tr)}</small></span><span>${state.completed.includes(l.id)?'Tamamlandı':'→'}</span></button>`).join('')}</div>`);
 }
 function openWordReview() {
+  wordSearchId=null;
   wordFilter='Tekrar';wordIndex=0;wordBack=false;wordMode='kart';setPage('words');
 }
 function filteredWordIds(){
+  if(wordSearchId!==null&&DATA.vocabulary[wordSearchId])return [wordSearchId];
   return vocabIds().filter(i=>wordFilter==='Tümü'||(wordFilter==='Tekrar'?cardDue(i):wordFilter==='Yanlışlar'?state.wrongWords.includes(i):DATA.vocabulary[i].category===wordFilter));
 }
 function words(){
   const indexes=vocabIds();
   const categories=['Tümü','Tekrar','Yanlışlar',...new Set(indexes.map(i=>DATA.vocabulary[i].category).filter(Boolean))];
-  const controls=`<div class="study-filters"><label>Kelimeler <select id="word-filter">${categories.map(c=>`<option ${c===wordFilter?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select></label>${levelControl(state.level,'chooseStudyLevel(this.value)')}<button class="btn ghost" onclick="wordMode=wordMode==='quiz'?'kart':'quiz';wordBack=false;words()">${wordMode==='quiz'?'Kart modu':'Test modu'}</button></div>`;
+  const controls=(wordSearchId!==null?'<div class="study-filters"><span>Arama sonucu · '+escapeHtml(DATA.vocabulary[wordSearchId].level)+'</span><button class="btn ghost" id="maya-clear-word-search">Tüm kelimeler</button></div>':'')+`<div class="study-filters"><label>Kelimeler <select id="word-filter">${categories.map(c=>`<option ${c===wordFilter?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select></label>${levelControl(state.level,'chooseStudyLevel(this.value)')}<button class="btn ghost" onclick="wordMode=wordMode==='quiz'?'kart':'quiz';wordBack=false;words()">${wordMode==='quiz'?'Kart modu':'Test modu'}</button></div>`;
   shell('Kelime kartları',controls+'<section class="card" id="maya-word-card"></section>');
   paintWordCard();
-  document.querySelector('#word-filter').onchange=event=>{wordFilter=event.target.value;wordIndex=0;wordBack=false;paintWordCard();};
+  document.querySelector('#maya-clear-word-search')?.addEventListener('click',()=>{wordSearchId=null;wordIndex=0;words();});
+  document.querySelector('#word-filter').onchange=event=>{wordSearchId=null;wordFilter=event.target.value;wordIndex=0;wordBack=false;paintWordCard();};
 }
 function paintWordCard(){
   const host=document.querySelector('#maya-word-card');if(!host)return;
@@ -692,7 +699,7 @@ function moveCard(delta,size){if(!size)return;wordIndex=(wordIndex+delta+size)%s
 function rateWord(index,rating){
   const w=DATA.vocabulary[index];if(!w||!wordBack)return;
   let row;try{row=wordReview.record(w,rating);}catch{hlNotice('Kelime değerlendirmesi kaydedilemedi.');return;}
-  if(rating==='again'){if(!state.wrongWords.includes(index))state.wrongWords.push(index);}
+  if(rating==='again'){delete state.learned[index];if(!state.wrongWords.includes(index))state.wrongWords.push(index);}
   else {state.learned[index]=Date.now();state.wrongWords=state.wrongWords.filter(i=>i!==index);awardStudy('word:'+index,3);}
   save();
   if(!['Tekrar','Yanlışlar'].includes(wordFilter))wordIndex++;
@@ -717,7 +724,7 @@ function wordAnswer(index,button,value){
   const w=DATA.vocabulary[index], correct=[w.article,w.de].filter(Boolean).join(' '), ok=value===correct;
   showAnswer(box,button,correct,ok);
   if(ok){state.learned[index]=Date.now();state.wrongWords=state.wrongWords.filter(i=>i!==index);awardStudy('word:'+index,3);}
-  else { if(!state.wrongWords.includes(index))state.wrongWords.push(index); awardStudy('word-attempt:'+index,0); }
+  else { delete state.learned[index];if(!state.wrongWords.includes(index))state.wrongWords.push(index); awardStudy('word-attempt:'+index,0); }
   wordReview.record(w,ok?'good':'again');
   window.DilLearningEngine?.create(window.deutschaiStore).record({id:'vocab-quiz-'+index+'-'+Date.now(),questionKey:'vocab-'+index+'-'+studyKey(),nodeId:'de:'+w.level.toLowerCase()+'-vocab',topic:'Kelime bilgisi',level:w.level,skill:'vocabulary',correct:ok});
   state.attempts.push({ok,word:true,at:Date.now()});
@@ -797,6 +804,7 @@ function checkQuestion(button){
   const value=tokens?tokens.map(node=>node.textContent).join(' '):button.textContent;
   const ok=value===String(q.answer);
   box.dataset.done='1';box.dataset.correct=String(ok);
+  if(box.closest('#examqs')){button.classList.add('selected');for(const option of box.querySelectorAll('button'))option.disabled=true;box.querySelector('.feedback').textContent='Cevap kaydedildi.';return;}
   showAnswer(box,button,String(q.answer),ok);
   box.querySelector('.feedback').textContent=(ok?'Doğru. ':'Doğru cevap: '+q.answer+'. ')+(q.explanation||'');
   if(ok){state.reviewQuestions=state.reviewQuestions.filter(id=>id!==q.id);awardStudy('question:'+q.id,5);}
@@ -815,7 +823,7 @@ function exam(){  const candidates=DATA.exercises.filter(q=>q.level===state.leve
 function finishExam(button){
   if(button.disabled)return;
   const questions=[...document.querySelectorAll('#examqs .question')];
-  if(!questions.length)return;
+  if(!questions.length||questions.some(q=>q.dataset.done!=='1')){document.querySelector('#exam-result').textContent='Önce tüm soruları cevapla.';return;}
   const correct=questions.filter(q=>q.dataset.correct==='true').length;
   button.disabled=true;
   const total=questions.length;

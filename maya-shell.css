@@ -209,7 +209,18 @@ html body #mobile-more-menu .maya-shortcut-footer [data-save] { background:var(-
 @media(max-width:999px) {
   html body #mobile-more-menu .maya-menu-group-links > button[data-in-dock] { display:none !important; }
   #mobile-more-menu .maya-menu-group:not(:has(button:not([data-in-dock]))) { display:none; }
-  html body #mobile-more-menu.open .mobile-more-sheet { right:max(13px,calc((100vw - 480px) / 2)); bottom:calc(79px + env(safe-area-inset-bottom,0px)); }
+  html body #mobile-more-menu.open { z-index:12000; }
+  html body #mobile-more-menu .mobile-more-dismiss { background:#060510b8; backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
+  html body #mobile-more-menu.open .mobile-more-sheet { position:absolute; left:50%; right:auto; transform:translateX(-50%); bottom:0; width:min(480px,100vw) !important; max-width:100vw; max-height:calc(100dvh - max(20px,env(safe-area-inset-top))); margin:0; border-radius:24px 24px 0 0 !important; padding:14px 16px calc(16px + env(safe-area-inset-bottom)) !important; overflow-y:auto; overscroll-behavior:contain; animation:none; }
+  html body #mobile-more-menu .mobile-more-sheet::before { content:''; display:block; width:36px; height:4px; margin:0 auto 12px; background:var(--maya-muted); border-radius:4px; opacity:.55; }
+  #mobile-more-menu .maya-menu-group-links { grid-template-columns:minmax(0,1fr); gap:2px; }
+  html body #mobile-more-menu .maya-menu-group-links > button { min-height:44px; font-size:.9rem; }
+  html body #mobile-more-menu .maya-menu-footer { display:grid; grid-template-columns:minmax(0,1fr); }
+  html body #mobile-more-menu .maya-menu-footer :is(button,a) { min-height:44px; justify-content:flex-start; text-align:left; }
+  body:has(#mobile-more-menu.open) { overflow:hidden; }
+  body:has(#mobile-more-menu.open) > .maya-persistent-dock { visibility:hidden !important; pointer-events:none !important; }
+  .maya-overview .maya-filters { flex-wrap:wrap; overflow:visible; margin:0; }
+  body > .maya-persistent-dock .maya-dock button:not([aria-current='page']):not([data-maya-route='maya']) { border-color:transparent; box-shadow:none; }
 }
 
 /* Account opens beneath the top-right control on desktop and above the safe area on phones. */

@@ -101,3 +101,36 @@ test('account-scoped sync outbox survives failures and protects unsent local pro
   qa=boot();assert.equal(qa.hydrate({buckets:{[key]:{data:{raw:'old'}}}}),false);assert.equal(qa.store.getItem(key),'new');
   failing=false;qa.resumePending();await qa.savePending(key);assert.equal(qa.dirtyKeys().has(key),false);assert.equal(requests,2);
 });
+
+test('placement starts on its current route and resumes without replacing an active attempt',async()=>{
+  const src=await readFile(new URL('../maya-study-runtime.js',import.meta.url),'utf8');
+  const start=src.indexOf('  function beginPlacementExam()'),end=src.indexOf('  function ensurePlacementSpeaking()',start);
+  assert.ok(start>=0&&end>start);
+  const calls={save:0,render:0,navigate:0,scroll:0};
+  const ctx=vm.createContext({window:{},page:'placement',placementExam:null,profile:{},savePlacementExam(){calls.save++;},renderPlacementExam(){calls.render++;},resetStudyScroll(){calls.scroll++;},setPage(){calls.navigate++;}});
+  vm.runInContext(src.slice(start,end),ctx);
+  ctx.window.deutschaiBeginPlacementExam();
+  assert.equal(calls.render,1);assert.equal(calls.navigate,0);assert.equal(calls.save,1);
+  const first=ctx.placementExam;first.currentSection='writing';first.draftWriting='Ich lerne Deutsch.';
+  ctx.window.deutschaiBeginPlacementExam();assert.equal(ctx.placementExam,first);assert.equal(calls.save,1);assert.equal(calls.render,2);
+  ctx.page='home';ctx.window.deutschaiBeginPlacementExam();assert.equal(calls.navigate,1);assert.equal(ctx.placementExam,first);
+  ctx.page='placement';first.status='completed';ctx.window.deutschaiBeginPlacementExam();assert.notEqual(ctx.placementExam,first);assert.equal(ctx.placementExam.status,'in_progress');assert.equal(ctx.placementExam.currentSection,'speaking');assert.equal(calls.save,2);
+});
+
+test('closed translation question persists, rejects false praise and allows explanation',()=>{
+ const store=memory(),pending={kind:'translation',prompt:'Günaydın nasıl denir?',answers:['Guten Morgen']};
+ const turns=core.saveChat(store,[{question:'Bana sor',reply:'Günaydın nasıl denir?',pendingQuestion:pending}]);
+ assert.deepEqual(core.loadChat(store)[0].pendingQuestion,pending);
+ assert.equal(core.checkTranslation(pending,'Guten Abend'),'unmatched');
+ assert.equal(core.checkTranslation(pending,'guten morgen!'),'correct');
+ assert.equal(core.checkTranslation(pending,'İpucu verir misin?'),null);
+ assert.equal(core.closedQuestion(pending,'Başka bir soru'),null);
+ assert.equal(core.answerIndex({options:['a','b','c','d','e'],answer:'E'}),4);
+});
+
+ test('YDT uses five distinct choices, economy mode remains four, invalid answers are rejected',()=>{
+  const q={question:'Was passt?',options:['eins','zwei','drei','vier','fünf'],answer:'E'};
+  assert.equal(core.examOptionCount({type:'ydt'}),5);assert.equal(core.examOptionCount({type:'goethe'}),4);assert.equal(core.examOptionCount({type:'ydt'},'practice'),4);
+  assert.equal(core.normalizeQuizQuestion(q,5).answerIndex,4);assert.equal(core.normalizeQuizQuestion(q,4),null);assert.equal(core.normalizeQuizQuestion({...q,answer:'F'},5),null);assert.equal(core.normalizeQuizQuestion({...q,options:['eins','EINS','drei','vier','fünf']},5),null);
+ });
+ test('answer totals exclude aggregate and exam rows',()=>{assert.deepEqual(core.attemptSummary([{ok:true},{ok:false},{ok:true,total:10},{ok:true,exam:true},{ok:true,planTask:true}]),{total:2,correct:1});});

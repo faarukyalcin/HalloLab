@@ -4,7 +4,7 @@
 <script>if(new URLSearchParams(location.search).get('compact')==='1')document.documentElement.classList.add('compact-felcan');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no"><style id="maya-zoom-lock">html,body{touch-action:pan-x pan-y!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}input,textarea,select{touch-action:manipulation}@media(max-width:900px){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(16px,1em)!important}}</style><script id="maya-zoom-guard">(()=>{const stop=e=>{if(e.cancelable)e.preventDefault()};for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,stop,{capture:true,passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)stop(e)},{capture:true,passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)stop(e)},{capture:true,passive:false});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(['+','-','=','0','Add','Subtract'].includes(e.key)||['NumpadAdd','NumpadSubtract','Numpad0'].includes(e.code)))stop(e)},true);})();</script>
-<title>Maya · Kişisel Almanca Öğretmen</title><script src="./api-config.js"></script><script src="./maya-teacher.js?v=1"></script><script src="./maya-speech.js?v=1"></script><script src="./felkan-bridge.js?v=app-awareness-3"></script>
+<title>Maya · Kişisel Almanca Öğretmen</title><script src="./api-config.js"></script><script src="./maya-teacher.js?v=2"></script><script src="./maya-speech.js?v=1"></script><script src="./felkan-bridge.js?v=app-awareness-3"></script>
 <style>
 :root{--card:#1b1338;--opt:#130d2b;--txt:#e8eaf0;--mut:#9aa3b5;--blue:#4c8dff;--pad:56px}
 *{box-sizing:border-box}
@@ -448,7 +448,7 @@ html.compact-felcan #startBtn{bottom:24px}
 html.compact-felcan #avatar[data-pos="center"]{--s:clamp(105px,min(48vw,39vh),190px);top:43%}
 html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
 @media(prefers-reduced-motion:reduce){#avatar .eh-figure,#avatar .eh-head,#avatar .eh-eyes,#avatar .eh-brows{animation:none!important}}
-</style><style id="maya-touch-behavior">html,body{touch-action:manipulation}button,a,input,select,textarea,label,[role="button"]{touch-action:manipulation}</style><link rel="stylesheet" href="./maya-shell.css?v=6"></head>
+</style><style id="maya-touch-behavior">html,body{touch-action:manipulation}button,a,input,select,textarea,label,[role="button"]{touch-action:manipulation}</style><link rel="stylesheet" href="./maya-shell.css?v=7"></head>
 <body class="maya-voice-page theme-dark">
 
 <div id="welcome"><small>MAYA · KİŞİSEL ALMANCA ÖĞRETMENİN</small><h1 id="welcomeTitle">Hoş geldin.</h1></div>
@@ -513,6 +513,6 @@ html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
   <div class="row"><button class="btn" id="sDisc">Bağlantıyı kes</button><button class="btn" id="sCancel">Kapat</button><button class="btn pri" id="sSave">Kaydet ve bağlan</button></div>
 </div></div>
 
-<script src="./maya-live-app.js?v=1"></script>
+<script src="./maya-live-app.js?v=2"></script>
 </body>
 </html>

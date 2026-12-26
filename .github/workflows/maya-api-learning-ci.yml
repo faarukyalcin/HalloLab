@@ -54,3 +54,16 @@ jobs:
       - name: Verify user-visible navigation and learning flows without AI
         run: node tests/browser-smoke.cjs
 
+
+  webkit-mobile-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install WebKit
+        run: npm install --no-save --no-package-lock playwright@1.52.0 && npx playwright install --with-deps webkit
+      - name: Verify mobile WebKit layouts and navigation
+        run: node tests/webkit-smoke.cjs
