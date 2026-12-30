@@ -134,6 +134,7 @@ function syncPersistentDock(active,shortcuts){
   if(key!==persistentDockKey){
     persistentDockHost.innerHTML=window.MayaOverview.navigation({esc:escapeHtml,icon:navIcon,navItems,shortcuts,active}).dock;
     persistentDockKey=key;
+    window.DeutschAI?.refreshVoiceControls?.();
   }
   const selected=window.MayaCore.selectedRoute(active,[...shortcuts,'maya']);
   for(const button of persistentDockHost.querySelectorAll('[data-maya-route]')){
@@ -144,6 +145,7 @@ function syncPersistentDock(active,shortcuts){
 persistentDockHost.addEventListener('click',event=>{
   const trigger=event.target.closest('[data-maya-menu],[data-maya-route]');
   if(!trigger)return;
+  if(trigger.dataset.mayaRoute==='maya'&&window.DeutschAI?.toggleActiveVoice?.())return;
   if(trigger.hasAttribute('data-maya-menu'))toggleMobileMore();
   else setPage(trigger.dataset.mayaRoute);
 });

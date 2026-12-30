@@ -731,11 +731,14 @@ const editMemoryKey='deutschai-edit-memory-v1';
   function showMayaHologram(){
     let el=document.getElementById('maya-voice-panel');
     if(!el){
-      el=document.createElement('section');
+      el=document.createElement('button');
+      el.type='button';
       el.id='maya-voice-panel';
+      el.addEventListener('click',()=>felkan());
       el.setAttribute('aria-label','Maya AI sesli görüşme');
       el.innerHTML='<img class="maya-voice-hologram" src="./maya-fox.webp" alt="Maya">'+
         '<div class="maya-voice-connecting" aria-hidden="true"><div class="maya-connect-orb"><i></i><i></i><i></i><i></i><i></i></div><strong>Maya bağlanıyor</strong><small>Sesli oturum hazırlanıyor…</small><div class="maya-connect-progress"></div></div><span class="maya-voice-status-sr" data-maya-voice-status role="status"></span>';
+      el.insertAdjacentHTML('beforeend','<span class="maya-voice-toggle-label"></span>');
       document.body.append(el);
     }
     el.hidden=false;
@@ -768,6 +771,21 @@ const editMemoryKey='deutschai-edit-memory-v1';
   function refreshVoiceControls(){
     const active=activeVoiceStates.includes(mayaVoiceState);
     const text=mayaVoiceState==='audio-blocked'?'Sesi aç':active?'Duraklat':mayaVoiceState==='paused'?'Devam et':'Sesli konuş';
+    const center=document.querySelector('.maya-persistent-dock [data-maya-route="maya"]');
+    if(center){
+      const title=active||mayaVoiceState==='paused'?text:'Maya AI';
+      center.title=title;
+      center.setAttribute('aria-label',title);
+      const label=center.querySelector('.maya-nav-label');
+      if(label&&label.textContent!==title)label.textContent=title;
+    }
+    const toggle=document.getElementById('maya-voice-panel');
+    if(toggle){
+      const title=mayaVoiceState==='error'?'Tekrar dene':text;
+      toggle.setAttribute('aria-label','Maya sesli görüşme · '+title);
+      const label=toggle.querySelector('.maya-voice-toggle-label');
+      if(label.textContent!==title)label.textContent=title;
+    }
     const mode=mayaVoiceState==='audio-blocked'?'play':active?'pause':mayaVoiceState==='paused'?'play':'mic';
     for(const button of document.querySelectorAll('#nav [data-page="live"],[data-maya-route="live"],#da-felcan-float')){
       button.dataset.voice=mayaVoiceState;
@@ -786,14 +804,14 @@ const editMemoryKey='deutschai-edit-memory-v1';
     mayaVoiceState=state;
     mayaVoiceMessage=message;
     const panel=document.getElementById('maya-voice-panel');
-    if(state==='idle'||state==='paused'){
+    if(state==='idle'){
       if(panel&&!panel.hidden){
         animateMayaHologram(panel,false);
         if(previous!==state||!mayaHologramHideTimer){
           clearTimeout(mayaHologramHideTimer);
           panel.dataset.motion='sink';
           const delay=previous==='connecting'||matchMedia('(prefers-reduced-motion:reduce)').matches?0:460;
-          mayaHologramHideTimer=setTimeout(()=>{mayaHologramHideTimer=0;if(['idle','paused'].includes(mayaVoiceState)){panel.hidden=true;panel.dataset.state=state;delete panel.dataset.motion}},delay);
+          mayaHologramHideTimer=setTimeout(()=>{mayaHologramHideTimer=0;if(mayaVoiceState==='idle'){panel.hidden=true;panel.dataset.state=state;delete panel.dataset.motion}},delay);
         }
       }
     }else if(mayaHologramRequested){
@@ -803,7 +821,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
       el.dataset.state=state;
       if(state==='connecting')delete el.dataset.motion;
       else if(wasHidden||['idle','paused','connecting'].includes(previous)||el.dataset.motion==='sink')el.dataset.motion='rise';
-      const caption=({connecting:'Bağlanıyor…',speaking:'Maya AI konuşuyor',listening:'Seni dinliyorum',muted:'Mikrofon kapalı',error:message||'Bağlantı hatası','audio-blocked':'Ses bekleniyor','mic-blocked':'Mikrofon izni gerekli'})[state]||message||'Maya AI';
+      const caption=({paused:'Konuşma duraklatıldı',connecting:'Bağlanıyor…',speaking:'Maya AI konuşuyor',listening:'Seni dinliyorum',muted:'Mikrofon kapalı',error:message||'Bağlantı hatası','audio-blocked':'Ses bekleniyor','mic-blocked':'Mikrofon izni gerekli'})[state]||message||'Maya AI';
       if(changed&&state==='audio-blocked'){
         const notice=document.querySelector('.hl-error-notice');if(notice&&/sesi açmak|ses bekleniyor/i.test(notice.textContent))notice.remove();
       }else if(changed&&['error','mic-blocked'].includes(state))window.hlNotice?.(message||caption);
@@ -823,7 +841,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     iframe.allow='microphone; autoplay';
     iframe.tabIndex=-1;
     iframe.setAttribute('aria-hidden','true');
-    iframe.src='./felkan.html?compact=1&v=fox-board-2';
+    iframe.src='./felkan.html?compact=1&v=voice-19';
     iframe.addEventListener('load',()=>{
       felcanReady=true;
       window.deutschaiApplyTheme?.();
@@ -901,7 +919,10 @@ const editMemoryKey='deutschai-edit-memory-v1';
     setInterval(()=>{if(felcanReady&&document.visibilityState==='visible')sendFelcanContext()},5000);
   }
   window.deutschaiStore=store;
-  window.DeutschAI={api:request,store,showWelcomeTour:()=>showWelcomeTour(true),getEditMemory:editMemory,saveEditMemory,readTeachingLedger,saveTeachingLedger,openCommunity:community,get user(){return auth?.user||null;},get ready(){return !!origin && !!auth;},logout,showAdmin:admin,openFelkan:felkan,refreshVoiceControls,openStudySection:editOpenSection,getLearningSummary:()=>auth?editLearningSummary():null,getStudyContext:number=>auth?felcanScreenContext(number):null};
+  window.DeutschAI={api:request,store,showWelcomeTour:()=>showWelcomeTour(true),getEditMemory:editMemory,saveEditMemory,readTeachingLedger,saveTeachingLedger,openCommunity:community,get user(){return auth?.user||null;},get ready(){return !!origin && !!auth;},logout,showAdmin:admin,openFelkan:felkan,toggleActiveVoice(){
+      if(!auth||!(activeVoiceStates.includes(mayaVoiceState)||mayaVoiceState==='paused'))return false;
+      felkan();return true;
+    },refreshVoiceControls,openStudySection:editOpenSection,getLearningSummary:()=>auth?editLearningSummary():null,getStudyContext:number=>auth?felcanScreenContext(number):null};
   window.addEventListener('message',event=>{
     const frame=felcanFrame();
     if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow)return;
