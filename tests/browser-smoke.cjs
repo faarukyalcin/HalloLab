@@ -33,6 +33,16 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await page.locator('[data-mb=next]').click();
    assert.match(await page.locator('.mb-panel header').innerText(),/Kuralı/);
    await page.locator('[data-mb=close]').click();
+   const board=await page.evaluate(()=>{
+     const b=window.MayaBoard;
+     const ask=x=>b.command(x).number;
+     const card=document.getElementById('q-2');
+     card.scrollIntoView({block:'center'});card.tabIndex=-1;card.focus();
+     return [ask('Bu soruyu anlamadım'),ask('Yedinci soruya ipucu ver, cevabı söyleme'),ask('Onuncu soruya ipucu ver'),b.act('open',16).success];
+   });
+   assert.deepEqual(board,[3,7,10,false]);
+   await page.reload();await page.locator('#q-9').waitFor();
+   assert.deepEqual(await page.evaluate(()=>[9,8].map(i=>window.MayaBoard.helped(document.getElementById('q-'+i).dataset.exercise))),[true,false]);
    const choice=await page.evaluate(()=>{const items=window.deutschaiPracticeItems(),cards=[...document.querySelectorAll('#questions .question')];for(const card of cards){const item=items.find(q=>q.id===card.dataset.exercise),buttons=[...card.querySelectorAll('button.option')];const index=buttons.findIndex(b=>b.textContent!==String(item?.answer));if(item&&index>=0)return {id:card.id,index};}return null;});
    assert.ok(choice,'expected at least one multiple-choice exercise');
    await page.locator('#'+choice.id+' button.option').nth(choice.index).click();
@@ -277,6 +287,16 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await chat('Eine Kaffee, bitte.');await chat('Einen Kaffee, bitte.');await chat('Einen Tee, bitte.');
    await fresh.reload();await fresh.locator('.cafe-progress').waitFor({timeout:6000});
    assert.match(await fresh.locator('.cafe-progress').innerText(),/Tee · Bağımsız/);
+   for(const [width,height] of [[1363,936],[1280,720],[390,844],[360,640],[320,568]]){
+     await fresh.setViewportSize({width,height});
+     await fresh.evaluate(()=>scrollTo(0,0));
+     const bounds=await fresh.locator('.maya-chat-form button').evaluate(b=>{
+       const r=b.getBoundingClientRect();
+       return [r.top,r.bottom,r.right,b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))];
+     });
+     assert.ok(bounds[0]>=0&&bounds[1]<=height&&bounds[2]<=width&&bounds[3],'chat '+width+' '+bounds);
+   }
+   await fresh.setViewportSize({width:390,height:844});
    await chat('Defterimi aç');
    await fresh.getByText('Kafede sipariş · tekrar planı',{exact:true}).waitFor({timeout:5000});
    await fresh.close();

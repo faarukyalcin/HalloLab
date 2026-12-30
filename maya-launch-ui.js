@@ -202,7 +202,9 @@
     const minutes = Math.max(10, Math.min(90, Number(appState.daily || goal?.dailyMinutes || 20)));
     const engine = window.DilLearningEngine.create(getStore());
     const summary = engine.summary(level);
+    const cafeDue=window.MayaCafe.summary(getStore()).filter(x=>x.ready).length;
     const session = window.DilCurriculum.recommendSession({
+      cafeDue,
       language: 'de',
       level,
       evidence: summary.topics,
@@ -210,7 +212,7 @@
       minutes
     });
     const r = session.readiness;
-    const dueCount = summary.topics.filter(t => t.due).length;
+    const dueCount = summary.topics.filter(t => t.due&&!t.topic?.startsWith('Kafede sipariş · ')).length+cafeDue;
     const leechCount = (summary.leeches || []).length;
 
     const panel = document.createElement('section');
@@ -228,7 +230,7 @@
       + `<div class="maya-usage-row" id="maya-usage-slot" hidden></div><p class="muted" id="maya-cloud-insights" hidden></p>`;
 
     panel.querySelectorAll('[data-launch-route]').forEach(btn => {
-      btn.onclick = () => window.setPage?.(btn.dataset.launchRoute);
+      btn.onclick = () => btn.dataset.launchRoute==='cafe-review'?window.mayaReviewCafe():window.setPage?.(btn.dataset.launchRoute);
     });
 
     if (page === 'home') {

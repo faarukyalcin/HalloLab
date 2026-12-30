@@ -291,11 +291,15 @@
     shell('Öğren','<div class="maya-learn-hub"><section class="maya-learn-next"><div><span class="maya-learn-kicker">'+esc(level)+' · '+done+'/'+items.length+' hazır ders</span><h2>'+esc(next?next.title:'Öğrenme yolun')+'</h2><p>'+esc(next?.intro_tr||'Derslerini tekrar edebilir ve ilerlemeni inceleyebilirsin.')+'</p></div><div class="maya-learn-next-actions">'+(next?'<button type="button" class="btn" data-learn-next="'+esc(next.id)+'">Sıradaki derse başla</button>':'<button type="button" class="btn" data-learn-route="progress">İlerlemeyi gör</button>')+'</div>'+readinessLabel+'</section><div class="maya-learn-grid">'+areas.map(([id,label,desc])=>'<button type="button" class="maya-learn-card" data-learn-route="'+id+'"><span class="maya-learn-icon">'+navIcon(id==='lessons'?'book':id)+'</span><span><strong>'+esc(label)+'</strong><small>'+esc(desc)+'</small></span><span class="maya-learn-arrow" aria-hidden="true">→</span></button>').join('')+'</div></div>');
     const root=document.querySelector('.maya-learn-hub');root.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.learnNext){openLesson(b.dataset.learnNext);resetStudyScroll();}else if(b.dataset.learnRoute)setPage(b.dataset.learnRoute);});
   }
+  window.mayaReviewCafe=()=>{
+    setPage('maya');
+    document.querySelector('[data-cafe="Kafe tekrarı"]')?.click();
+  };
   function renderMayaHub(){
     const firstName=window.DeutschAI?.user?.firstName||'';
     shell('Maya AI','<div class="maya-ai-page">'+window.MayaOverview.chatPanel({esc,icon:navIcon,firstName})+'</div>');
     const root=document.querySelector('.maya-ai-page');
-    root.insertAdjacentHTML('afterbegin','<div class="card" style="margin-bottom:12px"><strong>A1 · Kafede sipariş</strong><p class="cafe-progress" style="white-space:pre-line" hidden></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn" data-cafe="Kafe dersi">Kafe dersi</button><button type="button" class="btn ghost" data-cafe="Kafe tekrarı">Kafe tekrarı</button></div></div>');
+    root.insertAdjacentHTML('beforeend','<div class="card" style="margin-top:12px"><strong>A1 · Kafede sipariş</strong><p class="cafe-progress" style="white-space:pre-line" hidden></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn" data-cafe="Kafe dersi">Kafe dersi</button><button type="button" class="btn ghost" data-cafe="Kafe tekrarı">Kafe tekrarı</button></div></div>');
     bindMayaChat(root);
     root.querySelectorAll('[data-cafe]').forEach(b=>b.onclick=()=>{
       if(mayaChat.pending)return;
@@ -329,6 +333,12 @@
     const today=(todayDate.getDay()+6)%7;
     const dateAt=offset=>new Date(todayDate.getFullYear(),todayDate.getMonth(),todayDate.getDate()+offset,12);
     const week=Array.from({length:7},(_,i)=>({date:dateAt(i-today),tasks:weekly?.days?.[i]?.tasks||[]}));
+    const cafeDue=window.MayaCafe.summary(window.deutschaiStore).filter(x=>x.ready);
+    if(cafeDue.length)week[today].tasks=[{cafe:true,route:'practice',activity:'Kafe tekrarı · '+cafeDue.length+' sipariş'},...week[today].tasks];
+    const startTask=(day,index)=>{
+      if(week[day].tasks[index]?.cafe){window.mayaReviewCafe();return true;}
+      return window.deutschaiStartWeeklyTask?.(day,index-(day===today&&cafeDue.length?1:0));
+    };
     const compactDate=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short'});
     const chart=Array.from({length:4},(_,w)=>{
       const days=week.map((_,i)=>{
@@ -400,14 +410,14 @@
       if(!button)return;
       const {mayaRoute,mayaDay,mayaTask,mayaFilter,mayaLesson}=button.dataset;
       if(button.hasAttribute('data-today-task')){
-        if(!window.deutschaiStartWeeklyTask?.(today,Number(button.dataset.todayTask)))setPage('program');
+        if(!startTask(today,Number(button.dataset.todayTask)))setPage('program');
       }else if(mayaRoute==='listening'){
         if(!window.deutschaiStartPlannedStudy({route:'practice',skill:'listening',activity:'Dinleme'}))setPage('practice');
       }else if(button.hasAttribute('data-maya-menu'))toggleMobileMore();
       else if(mayaRoute){if(mayaRoute!=='home')setPage(mayaRoute);}
       else if(mayaDay!==undefined)showDay(Number(mayaDay));
       else if(mayaTask!==undefined){
-        if(!window.deutschaiStartWeeklyTask?.(selectedDay,Number(mayaTask)))hlNotice('Çalışma şu anda açılamadı.');
+        if(!startTask(selectedDay,Number(mayaTask)))hlNotice('Çalışma şu anda açılamadı.');
       }else if(mayaFilter){
         overview.querySelectorAll('[data-maya-filter]').forEach(filter=>filter.setAttribute('aria-pressed',String(filter===button)));
         overview.querySelectorAll('[data-maya-card]').forEach(card=>{card.hidden=mayaFilter!=='all'&&card.dataset.mayaCard!==mayaFilter;});

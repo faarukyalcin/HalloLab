@@ -270,3 +270,24 @@ html body .app.study-app #view .maya-overview .maya-search input[type=search]{
  #maya-smart-panel{padding:14px;gap:12px}
  #maya-smart-panel .maya-smart-metric{padding:10px}
 }
+
+#questions .question[data-maya-target]{box-shadow:inset 4px 0 var(--maya-accent-text);scroll-margin-block:96px}
+body .maya-ai-page .maya-spotlight{padding:16px;gap:12px;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"copy orb" "controls controls"}
+.maya-ai-page .maya-spotlight-copy :is(p,h2){margin:0}
+.maya-ai-page .maya-spotlight-copy h2{font-size:1.25rem;line-height:1.25}
+.maya-ai-page .maya-spotlight-copy p:last-child{display:none}
+body .maya-ai-page .maya-spotlight-art{min-height:0}
+body .maya-ai-page .maya-spotlight .maya-spotlight-voice{--voice-mark-size:44px}
+body .maya-ai-page .maya-chat-log{max-height:clamp(92px,calc(100dvh - 445px),440px);min-width:0;overflow:auto;overflow-wrap:anywhere}
+.maya-ai-page .maya-chat-form{scroll-margin-block:85px 116px}
+.maya-ai-page .maya-chat-form input{min-width:0;font-size:16px}
+@media(max-width:600px){
+ body .maya-ai-page .maya-spotlight{padding:12px;gap:8px}
+ body .maya-ai-page .maya-spotlight .maya-spotlight-voice{display:grid;justify-items:center;padding:4px;font-size:11px}
+ body .maya-ai-page .maya-spotlight-copy h2{font-size:1rem;overflow-wrap:anywhere}
+ body .maya-ai-page .maya-chat-log{max-height:clamp(92px,calc(100dvh - 480px),310px)}
+ body .maya-ai-page .maya-chat-form button{min-height:44px;padding-inline:10px}
+ body .maya-ai-page .maya-chat-form button svg{display:none}
+}
+html body:not(.theme-dark,.theme-ocean-dark,.theme-violet-dark,.theme-rose-dark,.theme-sunset-dark) #da-auth-screen .da-profile-aurora #da-profile-bottom .da-profile-icon{color:#543395!important}
+html body:not(.theme-dark,.theme-ocean-dark,.theme-violet-dark,.theme-rose-dark,.theme-sunset-dark) #da-auth-screen .da-profile-aurora #da-profile-bottom #da-logout :is(.da-profile-icon,.da-bottom-copy strong){color:#9d1738!important}

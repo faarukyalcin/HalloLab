@@ -1,7 +1,25 @@
 (()=>{
 'use strict';
-const shown=new Set();
-const key=id=>(window.DeutschAI?.user?.id||'guest')+':'+id;
+const evidence=(id,mark=false)=>window.MayaCafe.evidence(window.deutschaiStore,'practice:'+id,Date.now(),mark);
+let focused;
+function remember(e){
+ const card=e.target.closest?.('#questions .question');
+ if(card)focused=card;
+}
+for(const name of ['focusin','pointerdown','click'])document.addEventListener(name,remember,true);
+function target(n){
+ const cards=[...document.querySelectorAll('#questions .question')];
+ if(n!=null)return cards[n-1]?.getClientRects().length?n:0;
+ let best=0,distance=Infinity;
+ for(const [index,card] of cards.entries()){
+  const r=card.getBoundingClientRect();
+  if(!r.height||r.bottom<=0||r.top>=innerHeight)continue;
+  if(card===focused)return index+1;
+  const gap=Math.max(0,r.top-innerHeight/2,innerHeight/2-r.bottom);
+  if(gap<distance){distance=gap;best=index+1;}
+ }
+ return best;
+}
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const controls=()=>`<section class="mb-shell" aria-label="Maya öğretmen">
 <form class="mb-form"><input aria-label="Maya'ya sor" maxlength="160" placeholder="1. soruyu anlamadım" autocomplete="off"><button type="submit">Tahtada anlat</button><button type="button" data-mb="voice">Sesli Maya</button></form>
@@ -18,13 +36,14 @@ function context(){
 function lookup(d,n){
  if(d)return d.mayaQuestion?.(n);
  const list=window.deutschaiPracticeItems?.()||[];
- const active=[...document.querySelectorAll('#questions .question')].find(el=>el.getBoundingClientRect().bottom>80&&el.getBoundingClientRect().top<innerHeight);
- const number=n??(active?Number(active.id.slice(2))+1:1);
+ const number=target(n);
  const q=list[number-1];
  if(!q)return null;
- return {number,prompt:q.prompt,passage:q.passage,answer:q.answer,explanation:q.explanation,assist(){
+ const card=document.getElementById('q-'+(number-1));
+ if(!card||card.dataset.exercise!==String(q.id))return null;
+ return {number,card,prompt:q.prompt,passage:q.passage,answer:q.answer,explanation:q.explanation,assist(){
   const el=document.getElementById('q-'+(number-1));
-  if(!el?.dataset.done)shown.add(key(q.id));
+  if(!el?.dataset.done)evidence(q.id,true);
  }};
 }
 function act(action='open',n){
@@ -33,7 +52,10 @@ function act(action='open',n){
  const {shell,d}=ctx,box=shell.querySelector('.mb-panel'),msg=shell.querySelector('.mb-msg');
  const fail=error=>{msg.textContent=error;return {success:false,error}};
  msg.textContent='';
- if(action==='close'){window.MayaSpeech?.stop();window.speechSynthesis?.cancel();box.hidden=true;box.replaceChildren();current=null;return {success:true,closed:true}}
+ if(action==='close'){window.MayaSpeech?.stop();window.speechSynthesis?.cancel();box.hidden=true;box.replaceChildren();
+ const card=current?.shell===shell&&current.q.card;
+ current=null;
+ if(card?.isConnected){card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'center'});card.removeAttribute('data-maya-target');}return {success:true,closed:true}}
  if(action==='reveal'&&(n!=null||current?.shell!==shell)){
   const result=act('open',n);
   if(!result.success)return result;
@@ -41,7 +63,9 @@ function act(action='open',n){
  if(action==='open'){
   if(n!=null&&(!Number.isInteger(n)||n<1))return fail('Soru numarasını kontrol et.');
   const q=lookup(d,n??undefined);
-  if(!q)return fail('Bu soru henüz açık değil. Açılmış bir soru numarası söyle.');
+  if(!q)return fail(!d&&n&&document.getElementById('more-questions')?'Önce “Daha fazla soru göster” ile soruyu aç.':'Hangi açık soruyu anlatayım? Numarasını yaz.');
+  current?.q.card?.removeAttribute('data-maya-target');
+  if(q.card){focused=q.card;q.card.dataset.mayaTarget='true';}
   q.assist();
   current={shell,q,step:0};
  }else if(current?.shell!==shell)return fail('Önce bir soru aç.');
@@ -112,7 +136,7 @@ function command(input){
  const route=routes.get(normalize(input));
  if(route)return navigate(route);
  const text=input.toLocaleLowerCase('tr-TR').trim();
- if(/söyleme|gösterme|verme|açma|ipucu/.test(text)&&!/[0-9]|birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı/.test(text))return act('open',current?.shell===context()?.shell?current?.q.number:undefined);
+
  if(/kapat|soruya dön/.test(text))return act('close');
  if(/geri|önceki/.test(text))return act('back');
  if(/devam|ileri|sonraki/.test(text))return act('next');
@@ -122,7 +146,7 @@ function command(input){
  const n=num?Number(num[0]):ordinal>=0?ordinal+1:undefined;
  const hide=/(söyleme|gösterme|verme|açma|ipucu)/.test(text);
  if(!hide&&/(cevab[ıi]|yanıtı|çözümü) (göster|söyle|ver|aç)/.test(text))return act('reveal',n);
- return act('open',n??(hide&&current?.shell===context()?.shell?current?.q.number:undefined));
+ return act('open',n??(!/bu soru/.test(text)&&current?.shell===context()?.shell?current?.q.number:undefined));
 }
 document.addEventListener('submit',e=>{
  if(!e.target.matches('.mb-form'))return;
@@ -134,5 +158,5 @@ document.addEventListener('click',e=>{
  if(b.dataset.mb==='voice')window.DeutschAI?.openFelkan();
  else act(b.dataset.mb);
 });
-window.MayaBoard={controls,act,command,navigate,route:input=>routes.get(normalize(input)),helped:id=>shown.has(key(id))};
+window.MayaBoard={controls,act,command,navigate,route:input=>routes.get(normalize(input)),target,helped:id=>evidence(id),mark:id=>evidence(id,true)};
 })();

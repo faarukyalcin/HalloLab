@@ -124,7 +124,7 @@
   }
   const recallKey=v=>String(v||'').normalize('NFKC').toLocaleLowerCase('de').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
   const equivalents=[
-    ['ein wasser bitte','ein glas wasser bitte','bitte ein glas wasser','ich möchte bitte ein wasser','ich möchte ein glas wasser bitte','ein wasser bitte schön'],
+    ['ein wasser bitte','ich hätte gern ein wasser','ich möchte ein wasser bitte','ich möchte ein wasser','ich hätte gern ein wasser bitte','ein glas wasser bitte','bitte ein glas wasser','ich möchte bitte ein wasser','ich möchte ein glas wasser bitte','ein wasser bitte schön'],
     ['einen kaffee bitte','eine tasse kaffee bitte','ich möchte einen kaffee bitte','ich hätte gern einen kaffee','einen kaffee hätte ich gern'],
     ['einen tee bitte','eine tasse tee bitte','ich möchte einen tee bitte','ich hätte gern einen tee'],
     ['guten morgen papa','guten morgen vater','guten morgen papi','morgen papa'],

@@ -208,7 +208,7 @@ function predictReadiness({language='de',level='A1',evidence=[]}={}){
 }
 
 /* Build a balanced, time-boxed adaptive study session for the learner. */
-function recommendSession({language='de',level='A1',evidence=[],goal=null,minutes=20}={}){
+function recommendSession({language='de',level='A1',evidence=[],goal=null,minutes=20,cafeDue=null}={}){
   const nodes=packs[language];
   if(!nodes)return {totalMinutes:0,steps:[],reason:'Bu dilin müfredatı henüz eklenmedi.'};
   const budget=Math.max(10,Math.min(120,Math.round(Number(minutes)||20)));
@@ -227,13 +227,19 @@ function recommendSession({language='de',level='A1',evidence=[],goal=null,minute
   };
 
   let remaining=budget;
+  const count=cafeDue??evidence.filter(e=>e?.due&&/^de:a1-cafe:[012]$/.test(e.nodeId)).length;
+  if(language==='de'&&count>0){
+    const minutes=Math.min(3,count);
+    steps.push({nodeId:'de:a1-cafe',topic:'Kafe tekrarı · '+count+' sipariş',route:'cafe-review',mode:'review',skill:'writing',minutes});
+    remaining-=minutes;
+  }
   const levelNodes=nodes.filter(n=>n.level===level);
   const dueOrWeak=levelNodes
     .filter(n=>known.get(n.id)?.due||known.get(n.id)?.isLeech||known.get(n.id)?.status==='zorlanıyor')
     .sort((a,b)=>(known.get(b.id)?.urgency||0)-(known.get(a.id)?.urgency||0));
 
   // Step 1: Warm-up spaced review (~30% of budget)
-  if(dueOrWeak.length){
+  if(dueOrWeak.length&&remaining>=9){
     const target=dueOrWeak[0],ev=known.get(target.id);
     remaining-=pickNext(
       [target],
@@ -267,7 +273,9 @@ function recommendSession({language='de',level='A1',evidence=[],goal=null,minute
     if(recallPool.length){
       remaining-=pickNext(recallPool,'review','Oturum sonu hızlı hatırlama kontrolü.',remaining);
     }else if(steps.length){
-      steps[steps.length-1].minutes+=remaining;
+      const last=steps.at(-1);
+      if(last.route==='cafe-review')steps.push({...mainPick,minutes:remaining});
+      else last.minutes+=remaining;
       remaining=0;
     }
   }

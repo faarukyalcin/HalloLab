@@ -550,6 +550,8 @@ function studyDay() {
   return state.studyDays[studyKey()] ??= {seconds:0,xp:0,awards:{}};
 }
 function activeStudy() {
+  if(document.querySelector('#da-auth-screen:not([hidden])'))return false;
+  if(page==='home'||page==='maya')return !!document.querySelector('dialog.mc[open],.maya-chat-form:focus-within')||window.MayaCafe.active(window.deutschaiStore)&&page==='maya';
   return ['lesson','words','grammar','practice','exam','writing'].includes(page);
 }
 function trackTime() {
@@ -591,6 +593,7 @@ function studyTotals() {
   const today = Math.floor((state.studyDays[studyKey()]?.seconds||0)/60);
   return {today,streak,xp:Object.values(state.studyDays).reduce((sum,day)=>sum+(Number(day?.xp)||0),0)};
 }
+window.mayaStudyTotals=studyTotals;
 function refreshStudyGoal() {
   const meter=document.querySelector('#today-goal');
   if(!meter)return;
@@ -753,7 +756,8 @@ function currentPracticeItems(){
   const level=practiceLevel||state.level;
   return DATA.exercises.filter(q=>practiceKind==='wrong'?state.reviewQuestions.includes(q.id):q.level===level&&(practiceKind==='mixed'?Array.isArray(q.options):q.skill===practiceKind));
 }
-window.deutschaiPracticeItems=()=>page==='practice'&&document.getElementById('questions')?currentPracticeItems():null;
+window.deutschaiPracticeItems=()=>page==='practice'&&document.getElementById('questions')?
+ Array.from(document.querySelectorAll('#questions .question'),card=>exerciseById.get(card.dataset.exercise)):null;
 window.mayaReviewWrong=()=>{practiceKind='wrong';practice();};
 function practice(){
   const level=practiceLevel||state.level;
@@ -810,6 +814,7 @@ function checkQuestion(button){
   showAnswer(box,button,String(q.answer),ok);
   box.querySelector('.feedback').textContent=(ok?'Doğru. ':'Doğru cevap: '+q.answer+'. ')+(q.explanation||'');
   const assisted=window.MayaBoard.helped(q.id);
+  if(!ok)window.MayaBoard.mark(q.id);
   if(assisted)box.querySelector('.feedback').textContent+=' · Destekli çalışma';
   if(ok&&!assisted){state.reviewQuestions=state.reviewQuestions.filter(id=>id!==q.id);awardStudy('question:'+q.id,5);}
   else if(!ok){ if(!state.reviewQuestions.includes(q.id))state.reviewQuestions.push(q.id); awardStudy('question-attempt:'+q.id,0); }
