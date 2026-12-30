@@ -287,7 +287,7 @@ body #da-auth-screen .da-profile-c1 .da-profile-head{margin:22px 0;gap:15px}
 #maya-voice-panel .maya-voice-status-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
   #maya-voice-panel .maya-voice-hologram{overflow:visible!important;display:block}
 
-  html body #maya-voice-panel{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important}
+  html body #maya-voice-panel{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:auto!important;cursor:pointer;padding:0;touch-action:manipulation}
   #maya-voice-panel .maya-voice-connecting{display:none;box-sizing:border-box;width:160px;padding:4px;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ink,#e5d7ff);text-align:center;pointer-events:none;align-items:center;justify-content:center;flex-direction:column;gap:6px}
   #maya-voice-panel[data-state="connecting"] .maya-voice-hologram{display:none!important}
   #maya-voice-panel[data-state="connecting"] .maya-voice-connecting{display:flex;animation:mayaConnectIn .35s ease-out both}
@@ -308,3 +308,11 @@ body #da-auth-screen .da-profile-c1 .da-profile-head{margin:22px 0;gap:15px}
   @keyframes mayaConnectWave{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
   @media(prefers-reduced-motion:reduce){#maya-voice-panel .maya-voice-connecting,#maya-voice-panel .maya-connect-orb i,#maya-voice-panel .maya-connect-orb::before,#maya-voice-panel .maya-connect-orb::after,#maya-voice-panel .maya-voice-hologram{animation:none!important;transition:none!important}}
   @media(max-width:780px){#maya-voice-panel .maya-voice-hologram{max-height:38dvh!important;max-width:58vw!important;height:auto!important}}
+
+html body button#maya-voice-panel{min-height:44px;line-height:1.25;color:white;overflow:visible}
+#maya-voice-panel .maya-voice-toggle-label{display:inline-block;background:#231d40ed;color:white;padding:7px 13px;border-radius:22px;font-size:13px;font-weight:600;box-shadow:0 2px 12px #0003}
+#maya-voice-panel[data-state="paused"] .maya-voice-hologram{display:none!important}
+#maya-voice-panel[data-state="paused"] .maya-voice-toggle-label::before{content:"▶ ";color:#d6c3ff}
+#maya-voice-panel:focus-visible{outline:2px solid #9673f6;outline-offset:3px;border-radius:16px}
+
+@media(max-width:999px){html body button#maya-voice-panel{bottom:calc(116px + env(safe-area-inset-bottom,0px))}}

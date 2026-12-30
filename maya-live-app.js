@@ -62,6 +62,7 @@ const avatar=$('#avatar');
 function setStatus(state,text){
   if(S.paused){state='paused';text='Konuşma duraklatıldı';}
   avatar.dataset.state=state;
+  avatar.setAttribute('aria-label',state==='paused'?'Konuşmaya devam et':state==='idle'||state==='error'?'Sesli görüşmeyi başlat':'Konuşmayı duraklat');
   const pauseButton=$('#bPause');
   pauseButton.hidden=state==='idle'||state==='error';
   pauseButton.textContent=state==='paused'?'Devam et':'Duraklat';
@@ -1801,9 +1802,11 @@ function resumeMayaVoice(){
   if(S.playGain)S.playGain.gain.value=1;
   unlockCompanionAudio();
   const playback=S.playCtx;
-  void mayaAudioSuspending?.then(()=>{
-    if(!S.paused&&playback===S.playCtx&&playback.state==='suspended')return playback.resume();
-  }).catch(()=>{});
+  void Promise.resolve(mayaAudioSuspending).then(async()=>{
+    if(S.paused||playback!==S.playCtx)return;
+    if(playback.state==='suspended')await playback.resume();
+    if(!S.paused&&playback===S.playCtx&&playback.state==='running'&&S.sources.size)setSpeaking(true);
+  }).catch(()=>{if(!S.paused)setStatus('audio-blocked','Sesi açmak için dokun');});
   void window.MayaSpeech?.resume()?.catch(()=>{});
   requestCompanionMic();
   if(S.sources.size&&S.playCtx.state==='running')setSpeaking(true);
@@ -1847,6 +1850,10 @@ window.FelcanVoiceControl={toggle:toggleCompanionVoice,activate:activateVoice,pa
   }
   return {level,speaking:!S.paused&&S.speaking,state:avatar.dataset.state};
 }};
+avatar.addEventListener('click',toggleCompanionVoice);
+avatar.addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)toggleCompanionVoice();}
+});
 $('#bPause').onclick=toggleCompanionVoice;
 $('#bCenter').onclick=()=>{closeAll();setPos('center')};
 $('#bMute').onclick=()=>{S.muted=!S.muted;$('#bMute').classList.toggle('on',S.muted);if(S.stream)S.stream.getAudioTracks().forEach(t=>t.enabled=!S.muted);

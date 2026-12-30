@@ -464,7 +464,7 @@ html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
 <div id="cmdbox"><input id="cmdInput" type="text" placeholder="Maya'ya yaz, Enter'a bas…"><button class="btn pri" id="cmdSend" style="padding:8px 16px">Gönder</button></div>
 <div id="debug"></div>
 
-<div id="avatar" data-pos="center" data-state="idle">
+<div id="avatar" role="button" tabindex="0" aria-label="Sesli görüşmeyi başlat" data-pos="center" data-state="idle">
   <div class="halo"></div><div class="halo h2"></div>
   <img class="maya-voice-hologram" src="./maya-fox.webp" alt="Maya" style="object-fit:contain"><div class="orb" aria-hidden="true"><div class="bars"><i></i><i></i><i></i></div><div class="spark"></div></div>
   <div class="label"><span id="dot"></span><span id="statusText">Başlatmak için dokun</span></div>
@@ -490,6 +490,6 @@ html.compact-felcan #avatar:not([data-pos="center"]){--s:72px}
   <div class="row"><button class="btn" id="sDisc">Bağlantıyı kes</button><button class="btn" id="sCancel">Kapat</button><button class="btn pri" id="sSave">Kaydet ve bağlan</button></div>
 </div></div>
 
-<script src="./maya-live-app.js?v=4"></script>
+<script src="./maya-live-app.js?v=19"></script>
 </body>
 </html>
