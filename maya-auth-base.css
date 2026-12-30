@@ -314,3 +314,5 @@ html body button#maya-voice-panel{min-height:44px;line-height:1.25;color:white;o
 #maya-voice-panel[data-state="paused"] .maya-voice-hologram{display:none!important}
 #maya-voice-panel[data-state="paused"] .maya-voice-toggle-label::before{content:"▶ ";color:#d6c3ff}
 #maya-voice-panel:focus-visible{outline:2px solid #9673f6;outline-offset:3px;border-radius:16px}
+
+@media(max-width:999px){html body button#maya-voice-panel{bottom:calc(116px + env(safe-area-inset-bottom,0px))}}
