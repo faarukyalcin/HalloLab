@@ -227,6 +227,12 @@
       + `<div class="maya-session-steps">${session.steps.map(step => `<div class="maya-session-step"><div><b>${esc(step.topic)}</b><small>${esc(MODE_LABELS[step.mode] || step.mode)} · ${esc(SKILL_LABELS[step.skill] || step.skill)} · ${esc(step.minutes)} dk</small></div><button type="button" data-launch-route="${esc(step.route)}">Başla →</button></div>`).join('')}</div>`
       + `<div class="maya-usage-row" id="maya-usage-slot" hidden></div><p class="muted" id="maya-cloud-insights" hidden></p>`;
 
+    const orders=window.MayaCafe.summary(getStore()).filter(x=>x.ready);
+    if(orders.length){
+      const steps=panel.querySelector('.maya-session-steps');
+      steps.insertAdjacentHTML('afterbegin','<div class="maya-session-step"><div><b>Kafe tekrarı</b><small>'+orders.length+' sipariş · Yazma</small></div><button type="button" data-cafe-review>Başla →</button></div>');
+      steps.querySelector('[data-cafe-review]').onclick=()=>window.mayaReviewCafe();
+    }
     panel.querySelectorAll('[data-launch-route]').forEach(btn => {
       btn.onclick = () => window.setPage?.(btn.dataset.launchRoute);
     });

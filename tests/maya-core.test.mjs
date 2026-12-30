@@ -162,3 +162,30 @@ test('cafe distinguishes prompted, corrected and transferred responses and sched
  }
  assert.equal(send('anladım'),null);
 });
+
+test('cafe evidence survives midnight, is per item, and expires before delayed recall',()=>{
+ const store=memory();let now=new Date(2026,11,30,13).getTime();
+ const send=x=>cafe.turn(store,core,x,null,now++);
+ send('Kafe dersi');send('Ein Wasser, bitte.');send('Einen Kaffee, bitte.');
+ assert.match(send('Einen Tee, bitte.').reply,/Tee · Bağımsız/);
+ now=new Date(2026,11,31,23,59,55).getTime();
+ assert.match(send('Dünkü kafe siparişlerimi ipucu vermeden tekrar sor.').reply,/su iste/);
+ assert.doesNotMatch(send('Cevabı ve ipucunu söyleme, kendim deneyeyim.').reply,/Wasser/);
+ send('İpucu');send('Kafeden çık');now+=10000;send('Kafe tekrarı');
+ assert.equal(send('Ein Wasser, bitte.').event.assisted,true);
+ assert.equal(send('Ich möchte einen Kaffee, bitte.').event.assisted,false);
+ send('İpucu');now+=14*3600000;send('Kafe tekrarı');
+ assert.equal(send('Einen Tee, bitte.').event.assisted,false);
+ assert.equal(cafe.evidence(memory(),'cafe:2',now),false);
+});
+test('full sentences stay in lesson and early practice preserves the earned interval',()=>{
+ const store=memory();let now=new Date(2026,11,25,10).getTime();
+ const send=x=>cafe.turn(store,core,x,null,now++);
+ send('Kafe dersi');send('Ein Wasser, bitte.');
+ assert.equal(send('Ich möchte eine Kaffee, bitte.').event.error,'article');
+ assert.equal(send('Ich möchte einen Tee, bitte.').event.error,'word');
+ assert.equal(send('Ich möchte einen Kaffee, bitte.').event.assisted,true);
+ now+=86400000;send('Kafe tekrarı');const due=send('Ein Wasser, bitte.').event.dueAt;
+ now+=86400000;send('Kafe dersi');assert.equal(send('Ein Wasser, bitte.').event.dueAt,due);
+ now=due;send('Kafe tekrarı');assert.ok(send('Ein Wasser, bitte.').event.dueAt>due+6*86400000);
+});
