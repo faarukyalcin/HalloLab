@@ -189,3 +189,14 @@ test('full sentences stay in lesson and early practice preserves the earned inte
  now+=86400000;send('Kafe dersi');assert.equal(send('Ein Wasser, bitte.').event.dueAt,due);
  now=due;send('Kafe tekrarı');assert.ok(send('Ein Wasser, bitte.').event.dueAt>due+6*86400000);
 });
+
+test('cafe variants and due orders participate in the session budget',()=>{
+ for(const msg of ['Ich hätte gern ein Wasser.','Ich möchte ein Wasser, bitte.']){
+   const store=memory();
+   cafe.turn(store,core,'Kafe dersi');
+   assert.equal(cafe.turn(store,core,msg).event.correct,true);
+ }
+ const plan=curriculum.recommendSession({minutes:15,evidence:[{nodeId:'de:a1-cafe:0',due:true}]});
+ assert.equal(plan.steps[0].route,'cafe-review');
+ assert.equal(plan.totalMinutes,15);
+});

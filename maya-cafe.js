@@ -32,7 +32,7 @@ function summary(store,now=Date.now(),db=load(store)){
 function turn(store,core,raw,pending,now=Date.now()){
  const db=load(store),text=raw.trim().toLocaleLowerCase('tr-TR');
  const mark=i=>evidence(store,'cafe:'+i,now,true);
- const solo=/ipucusuz|yardımsız|kendim dene|(?:ipucu|cevab|yanıt|yardım).*?(?:söyleme|gösterme|verme|etme|olmadan)/.test(text);
+ const solo=/ipucusuz|yardımsız|kendim (?:dene|çöz)|(?:ipucu|cevab|yanıt|yardım).*?(?:söyleme|gösterme|verme|etme|olmadan)/.test(text);
  const save=(reply,event)=>{store.setItem(key,JSON.stringify(db));return {reply,event}};
  const prompt=()=>db.queue.length?'Kafede bir '+items[db.queue[0]][1]+' iste. Almanca nasıl söylersin?':'';
  const dates=()=>summary(store,now,db).map(x=>x.word+' · '+x.status+' · '+new Date(x.due).toLocaleDateString('tr-TR')).join('\n');
@@ -57,19 +57,20 @@ function turn(store,core,raw,pending,now=Date.now()){
  const leave=()=>{db.queue=[];store.setItem(key,JSON.stringify(db));return null;};
  if(/^(çık|bitir|dersi bitir|kafeden çık)$/.test(text)){db.queue=[];return save('Kafe dersini kapattım. Tekrar tarihlerin saklandı.');}
  const i=db.queue[0],[word,tr,answer,rule]=items[i];
+ if(/başka örnek/.test(text))return save('Garson siparişini bekliyor. '+prompt());
  if(solo)return save(prompt());
  if(/ipucu|anlamadım|bilmiyorum|yardım/.test(text)){mark(i);db.help=true;return save(rule+' '+prompt());}
  if(!/^(ein\w* |bitte |ich |das |der |die |wasser\b|kaffee\b|tee\b)/i.test(raw.trim())||raw.length>100)return leave();
  const correct=core.checkTranslation({answers:[answer]},raw)==='correct';
  if(!correct&&!/(wasser|kaffee|tee)/i.test(raw))return leave();
- if(!correct&&!/^(?:ich\s+(?:möchte|nehme|hätte gern)\s+)?(?:(?:ein|eine|einen|der|die|das)\s+)?(?:glas\s+)?(?:wasser|kaffee|tee)(?:,?\s+bitte)?[.!]?$/i.test(raw.trim()))return leave();
+ if(!correct&&!/^(?:ich\s+(?:möchte|nehme|hätte gern)\s+)?(?:(?:ein|eine|einen|der|die|das)\s+)?(?:glas\s+)?(?:wasser|kaffee|tee)(?:,?\s+bitte)?[.!]?$/i.test(raw.trim()))return save('Bu ifadeyi kesin değerlendiremedim. '+prompt());
  const assisted=evidence(store,'cafe:'+i,now);
  const stage=correct&&db.review&&!assisted?Math.min(2,(db.stage[i]||0)+1):0;
  const date=new Date(now);date.setDate(date.getDate()+[1,3,7][stage]);date.setHours(0,0,0,0);
  db.stage??=[0,0,0];
  if(!correct||!(db.due[i]>now))db.stage[i]=stage;
  db.due[i]=db.due[i]>now&&correct?db.due[i]:date.getTime();
- const event={id:'cafe:'+i+':'+now,questionKey:'cafe:order:'+i,language:'de',level:'A1',topic:'Kafede sipariş · '+word,skill:'writing',item:i,correct,assisted,at:now,dueAt:db.due[i],answer:raw,mode:db.review?'recall':'practice',error:correct?null:raw.toLowerCase().includes(word.toLowerCase())?'article':'word'};
+ const event={id:'cafe:'+i+':'+now,nodeId:'de:a1-cafe:'+i,questionKey:'cafe:order:'+i,language:'de',level:'A1',topic:'Kafede sipariş · '+word,skill:'writing',item:i,correct,assisted,at:now,dueAt:db.due[i],answer:raw,mode:db.review?'recall':'practice',error:correct?null:raw.toLowerCase().includes(word.toLowerCase())?'article':'word'};
  db.logs=[...db.logs,event].slice(-90);
  if(!correct){mark(i);db.help=true;return save((event.error==='word'?'İstenen içecek '+tr+' ('+word+'). ':'' )+rule+' Tekrar dene. '+prompt(),event);}
  db.queue.shift();db.help=!db.review&&db.queue[0]===1;

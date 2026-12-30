@@ -131,6 +131,14 @@ function createEngine(store,clock=()=>Date.now(),language='de'){
     const {level,skill,topic,nodeId,key}=topicKey(e);
     const now=clock();
     const base={topic,level,skill,nodeId,language,total:0,correct:0,independent:0,independentCorrect:0,streak:0,reviewStage:0,days:[],recent:[],independentRecent:[],independentKeys:[],lastAt:0,dueAt:0,ease:2.5,intervalDays:1,stabilityDays:1,lapses:0,practiceCount:0};
+    const order=/^de:a1-cafe:[012]$/.test(nodeId);
+    if(order&&!Object.hasOwn(db.topics,key)){
+      const previous=topicKey({...e,nodeId:''}).key;
+      if(Object.hasOwn(db.topics,previous)){
+        db.topics[key]={...db.topics[previous],nodeId};
+        delete db.topics[previous];
+      }
+    }
     const t=Object.hasOwn(db.topics,key)?hydrateTopic(db.topics[key],base):base;
 
     t.total++;
@@ -161,6 +169,7 @@ function createEngine(store,clock=()=>Date.now(),language='de'){
       if(!e.correct)t.lapses=(Number(t.lapses)||0)+1;
     }
 
+    if(order&&Number.isFinite(e.dueAt)&&e.dueAt>0)t.dueAt=e.dueAt;
     t.lastAt=now;
     db.topics[key]=t;
     db.events.push(id);

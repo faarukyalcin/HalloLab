@@ -289,5 +289,5 @@ body .maya-ai-page .maya-chat-log{max-height:clamp(92px,calc(100dvh - 445px),440
  body .maya-ai-page .maya-chat-form button{min-height:44px;padding-inline:10px}
  body .maya-ai-page .maya-chat-form button svg{display:none}
 }
-html body:is(.theme-light,.theme-ocean,.theme-violet,.theme-rose,.theme-sunset) #da-auth-screen .da-profile-aurora #da-profile-bottom .da-profile-icon{color:#543395!important}
-html body:is(.theme-light,.theme-ocean,.theme-violet,.theme-rose,.theme-sunset) #da-auth-screen .da-profile-aurora #da-profile-bottom #da-logout :is(.da-profile-icon,.da-bottom-copy strong){color:#9d1738!important}
+html body:not(.theme-dark,.theme-ocean-dark,.theme-violet-dark,.theme-rose-dark,.theme-sunset-dark) #da-auth-screen .da-profile-aurora #da-profile-bottom .da-profile-icon{color:#543395!important}
+html body:not(.theme-dark,.theme-ocean-dark,.theme-violet-dark,.theme-rose-dark,.theme-sunset-dark) #da-auth-screen .da-profile-aurora #da-profile-bottom #da-logout :is(.da-profile-icon,.da-bottom-copy strong){color:#9d1738!important}
