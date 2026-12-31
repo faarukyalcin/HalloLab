@@ -4,13 +4,14 @@
  const key='deutschai-resume-de-v1', store=()=>window.deutschaiStore;
  function read(){try{return JSON.parse(store().getItem(key))}catch{return null}}
  function remember(activity,detail={}){
-  if(!['practice','lesson','words','classroom','cafe','grammar','writing'].includes(activity))return;
+  if(!['practice','lesson','words','classroom','cafe','grammar','writing','listening'].includes(activity))return;
   const item={language:'de',activity,...detail,at:Date.now()};
   store().setItem(key,JSON.stringify(item));
  }
  function resume(){
   const item=read();
   if(!item||item.language!=='de'||item.activity==='classroom')return MayaBoard.navigate('resume');
+  if(item.activity==='listening')return window.mayaResumeListening(item);
   if(item.activity==='lesson'&&window.mayaLessonExists(item.id)){
     openLesson(item.id);return {success:mayaRouteState().lessonId===item.id};
   }
@@ -38,7 +39,7 @@
    if(mayaRouteState().page!=='practice'&&!modal){
     const prior=read();
     if(prior?.activity==='practice')window.mayaRestoreItem({...prior,phase:'question'});
-    else setPage('practice');
+    else {window.mayaUseReadyContent('practice');setPage('practice');}
    }
    return MayaBoard.command(text);
   }

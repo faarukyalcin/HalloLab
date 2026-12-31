@@ -786,14 +786,30 @@
     const button=document.createElement('button');button.type='button';button.className='btn ghost';button.textContent=local?'Maya ile çalış':'Hazır içeriğe geç';
     button.onclick=()=>{if(local){localStudyModes.delete(kind);personalStudyModes.add(kind);}else{localStudyModes.add(kind);personalStudyModes.delete(kind);plannedStudy=null;reviewFocus=null;engineFocus=null;}render();};row.append(label,button);view.prepend(row);
   }
+  window.mayaUseReadyContent=kind=>{
+    if(!['practice','words'].includes(kind))return;
+    localStudyModes.add(kind);personalStudyModes.delete(kind);
+    plannedStudy=null;listeningRun=null;reviewFocus=null;engineFocus=null;
+  };
+  window.mayaResumeListening=item=>{
+    const pack=window.MayaFoundations.get('de:'+currentLearningLevel().toLowerCase()+'-listen');
+    const questions=(pack?.questions||[]).filter(q=>q.audioText&&MayaCore.answerIndex(q)>=0);
+    if(item.level!==currentLearningLevel()||!questions[item.index]||questions[item.index].question!==item.question)return {success:false};
+    plannedStudy={route:'practice',skill:'listening'};
+    listeningRun={...item,questions,heard:item.choice!=null};
+    if(page==='practice')render();else setPage('practice');
+    return {success:!!document.getElementById('maya-planned-listening')};
+  };
   function renderPlannedListening(){
     const run=listeningRun,q=run?.questions[run.index];
+    const checkpoint=()=>MayaActions.remember('listening',{id:run.id,level:run.level,index:run.index,question:q?.question,choice:run.choice,answered:run.answered,correct:run.correct,phase:run.choice===null?'listen':'result'});
+    if(q)checkpoint();else MayaActions.remember('classroom',{phase:'next'});
     shell('Dinleme çalışması','<section class="card" id="maya-planned-listening"></section>');
     const host=document.getElementById('maya-planned-listening');if(!host)return;
     if(!q){host.innerHTML='<h2>'+(!run.questions.length?'Bu seviyede hazır dinleme bulunamadı':'Dinleme oturumu tamamlandı')+'</h2><p>'+run.answered+' yanıt · '+run.correct+' doğru. Atlanan sorular yeterlilik kanıtı değildir.</p><button class="btn" id="maya-listen-return">Programa dön</button>';host.querySelector('button').onclick=()=>{listeningRun=null;plannedStudy=null;setPage('program');};return;}
     host.innerHTML='<span class="badge">'+(run.index+1)+' / '+run.questions.length+'</span><h2>Dinle ve anla</h2><p>Önce Almanca kaydı dinle. Seçenekler kayıt bittikten sonra açılacak.</p><button class="btn" id="maya-listen-play">Dinle</button><p id="maya-listen-status" role="status"></p><div id="maya-listen-options"></div><button class="btn ghost" id="maya-listen-next">'+(run.choice!==null?'Sonraki soru':'Atla')+'</button>';
     const options=host.querySelector('#maya-listen-options'),status=host.querySelector('#maya-listen-status'),play=host.querySelector('#maya-listen-play');
-    function showOptions(){if(!run.heard)return;options.innerHTML='<h3>'+esc(q.question)+'</h3>'+q.options.map((x,i)=>'<button class="btn ghost" data-listen-option="'+i+'" '+(run.choice!==null?'disabled':'')+'>'+esc(x)+'</button>').join(' ')+(run.choice!==null?'<p>'+ (run.choice===window.MayaCore.answerIndex(q)?'Doğru. ':'Yanlış. ')+esc(q.explanation||'')+'</p>':'');options.querySelectorAll('[data-listen-option]').forEach(btn=>btn.onclick=()=>{if(run.choice!==null||!run.heard)return;run.choice=Number(btn.dataset.listenOption);run.answered++;const ok=run.choice===window.MayaCore.answerIndex(q);if(ok)run.correct++;learningEngine?.record({id:run.id+'-'+run.index,questionKey:'listen:'+run.level+':'+String(q.question),nodeId:'de:'+run.level.toLowerCase()+'-listen',topic:'Dinleme ve anlama',skill:'listening',level:run.level,correct:ok,assisted:false});state.attempts.push({ok,skill:'listening',level:run.level,at:Date.now()});save();host.querySelector('#maya-listen-next').textContent='Sonraki soru';showOptions();});}
+    function showOptions(){if(!run.heard)return;options.innerHTML='<h3>'+esc(q.question)+'</h3>'+q.options.map((x,i)=>'<button class="btn ghost" data-listen-option="'+i+'" '+(run.choice!==null?'disabled':'')+'>'+esc(x)+'</button>').join(' ')+(run.choice!==null?'<p>'+ (run.choice===window.MayaCore.answerIndex(q)?'Doğru. ':'Yanlış. ')+esc(q.explanation||'')+'</p>':'');options.querySelectorAll('[data-listen-option]').forEach(btn=>btn.onclick=()=>{if(run.choice!==null||!run.heard)return;run.choice=Number(btn.dataset.listenOption);run.answered++;const ok=run.choice===window.MayaCore.answerIndex(q);if(ok)run.correct++;checkpoint();learningEngine?.record({id:run.id+'-'+run.index,questionKey:'listen:'+run.level+':'+String(q.question),nodeId:'de:'+run.level.toLowerCase()+'-listen',topic:'Dinleme ve anlama',skill:'listening',level:run.level,correct:ok,assisted:false});state.attempts.push({ok,skill:'listening',level:run.level,at:Date.now()});save();host.querySelector('#maya-listen-next').textContent='Sonraki soru';showOptions();});}
     showOptions();
     play.onclick=async()=>{play.disabled=true;try{await window.MayaSpeech.speak(q.audioText,{language:'de',allowOffline:false,status:m=>{status.textContent=m||'';}});if(listeningRun===run&&run.questions[run.index]===q&&host.isConnected){run.heard=true;status.textContent='Şimdi yanıtını seç.';showOptions();}}catch(error){status.textContent='Ses oynatılamadı. Yeniden dene veya soruyu atla.';}finally{play.disabled=false;}};
     host.querySelector('#maya-listen-next').onclick=()=>{window.MayaSpeech?.stop();run.index++;run.heard=false;run.choice=null;renderPlannedListening();};

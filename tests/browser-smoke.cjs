@@ -373,12 +373,13 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    assert.ok(await account.evaluate(()=>{const {s,source,ws}=window.__session;return !s.paused&&s.ws===ws&&s.sources.has(source)&&s.playGain.gain.value===1&&location.hash==='#home'}));
    await center.click();await paused.waitFor({state:'attached',timeout:4000});
    const shared=await account.evaluate(async()=>{
-     setPage('practice');
+     const saved=MayaActions.read();
+     if(saved?.activity!=='listening'||saved.phase!=='result')throw Error('missing listening outcome');
      const voice=document.querySelector('#da-felcan-runtime iframe').contentWindow.felkanDebug;
      const request='3. soruyu açıkla, cevabı söyleme';
      const spoken=await voice.runTool('student_action',{text:request});
      const written=await MayaActions.run(MayaActions.parse(request));
-     return [spoken.number,written.number,spoken.step,written.step,MayaActions.read()?.id===document.getElementById('q-2').dataset.exercise];
+     return [spoken.number,written.number,spoken.step,written.step,MayaActions.read()?.id===document.getElementById('q-2')?.dataset.exercise];
    });
    assert.deepEqual(shared,[3,3,1,1,true]);
    await account.evaluate(()=>setPage('home'));

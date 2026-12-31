@@ -767,6 +767,7 @@ window.mayaSavePractice=(card,phase='question',result=null)=>{
  if(page==='practice'&&card)MayaActions.remember('practice',{id:card.dataset.exercise,phase,kind:practiceKind,level:practiceLevel,assisted:MayaBoard.helped(card.dataset.exercise),result});
 };
 window.mayaRestoreItem=item=>{
+ window.mayaUseReadyContent(item.activity);
  if(item.activity==='words'){
   if(!DATA.vocabulary[item.id])return {success:false};
   wordSearchId=item.id;wordIndex=0;wordBack=item.phase==='back';wordMode='kart';
