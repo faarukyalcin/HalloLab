@@ -99,7 +99,7 @@
 
   function agenda(week, index, today, esc, icon) {
     const {date, tasks} = week[index];
-    return `<h3>${index === today ? 'Bugünkü plan' : esc(fullDate.format(date))}</h3>${tasks.length ? tasks.map((task, i) => `<article><span class="maya-agenda-icon" aria-hidden="true">${icon(task.done ? 'practice' : task.route)}</span><div><p>${task.done ? 'Tamamlandı' : task.minutes ? `${esc(task.minutes)} dk` : 'Planlanan çalışma'}</p><h4>${esc(task.activity || 'Almanca çalışması')}</h4><button type="button" class="maya-pill" data-maya-task="${i}">${task.done ? 'Tekrar et' : 'Başla'}</button></div></article>`).join('') : `<div class="maya-agenda-empty"><span class="maya-agenda-icon" aria-hidden="true">${icon('program')}</span><div><strong>Planlanmış çalışma yok</strong><p>Haftalık programından çalışma ekleyebilirsin.</p></div></div>`}`;
+    return `<h3>${index === today ? 'Bugünkü plan' : esc(fullDate.format(date))}</h3>${tasks.length ? tasks.map((task, i) => `<article><span class="maya-agenda-icon" aria-hidden="true">${icon(task.done ? 'practice' : task.route)}</span><div><p>${task.done ? 'Tamamlandı' : task.minutes ? `${esc(task.minutes)} dk` : 'Planlanan çalışma'}</p><h4>${esc(task.activity || 'Almanca çalışması')}</h4><button type="button" class="maya-pill" data-maya-task="${i}">${task.history ? 'Defterim' : task.done ? 'Tekrar et' : 'Başla'}</button></div></article>`).join('') : `<div class="maya-agenda-empty"><span class="maya-agenda-icon" aria-hidden="true">${icon('program')}</span><div><strong>Planlanmış çalışma yok</strong><p>Haftalık programından çalışma ekleyebilirsin.</p></div></div>`}`;
   }
 
   function chart({days}, esc) {

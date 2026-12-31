@@ -28,13 +28,12 @@ const levelOptions=selected=>levels.map(x=>'<option '+(selected===x?'selected':'
 const button=(key,label,active=false)=>'<button type="button" data-guide="'+key+'" '+(active?'aria-pressed="true"':'')+'>'+escape(label)+'</button>';
 const choices=(list,chosen)=>'<div class="mg-grid">'+Object.entries(list).map(([k,v])=>button(k,v,k===chosen)).join('')+'</div>';
 const normal=s=>s.normalize('NFC').trim().toLocaleLowerCase('de').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
-function silence(){window.speechSynthesis?.cancel();}
-function hear(text,host){
- silence();const status=host.querySelector('[role=status]'),head=host.querySelector('.mg-face');
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){status.textContent='Bu cihazda ses yok. Metinle devam edebilirsin.';return;}
- const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=.85;
- u.onstart=()=>head?.classList.add('talk');u.onend=()=>head?.classList.remove('talk');
- u.onerror=e=>{head?.classList.remove('talk');if(!['interrupted','canceled'].includes(e.error))status.textContent='Ses açılamadı. Metinle devam edebilirsin.';};speechSynthesis.speak(u);
+function silence(){window.MayaSpeech?.stop();}
+async function hear(text,host){
+ const status=host.querySelector('[role=status]'),face=host.querySelector('.mg-face');
+ try{face?.classList.add('talk');await window.MayaSpeech.speak(text,{pace:'slow'});}
+ catch{status.textContent='Maya sesi şu anda kullanılamıyor. Tekrar deneyebilir veya metinle devam edebilirsin.';}
+ finally{face?.classList.remove('talk');}
 }
 function lesson(host,row,path,finish,exit,roleplay){
  const [title,ask,tr,reply,meaning,word,other,why]=row;
@@ -102,11 +101,11 @@ function start(screen,login,register){
    if(k==='register')register({goal,path,minutes,level:path==='known'?level:'',target:goal==='goethe'?target:'',deadline,score:path==='unsure'?score:null,review:!!host.review});
   };
  }
- function practice(){lesson(host,sceneFor(goal),path,result=>{host.review=result.missed;step=4;draw();},()=>{step=2;draw();});}
+ function practice(){lesson(host,path==='zero'?scenes[0]:sceneFor(goal),path,result=>{host.review=result.missed;step=4;draw();},()=>{step=2;draw();});}
  draw();
 }
 function coach(overview,profile,goal,save,navigate){
- const row=sceneFor(goal?.type),memory=profile.guide||{},history=memory.history||[];
+ const row=profile.learningPath==='zero'&&window.MayaClassroom?.introDue()?scenes[0]:sceneFor(goal?.type),memory=profile.guide||{},history=memory.history||[];
  const track={work:[5,0,6,1],travel:[6,1,8,0],family:[3,0,2,10],relocation:[2,10,9,8],goethe:[0,3,1,2],ydt:[4,7,5,3],conversation:[1,0,8,7],general:[7,0,3,1]};
  const last=history.at(-1),review=history.find(x=>x.missed),priority=scenes.find(s=>s[0]===review?.title)||[row,...(track[goal?.type]||[]).map(i=>scenes[i]),...scenes].find(s=>!history.some(x=>x.title===s[0]))||row;
  const exam=['goethe','ydt'].includes(goal?.type);

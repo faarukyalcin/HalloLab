@@ -10,13 +10,15 @@ const pack=id=>window.MayaFoundations.get(id);
 const norm=s=>String(s).trim().normalize('NFC').toLocaleLowerCase('de').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
 const tags={grammar:'Gramer',vocabulary:'Kelime',reading:'Okuma',listening:'Dinleme'};
 const library=()=>window.DilCurriculum.packs.de.filter(n=>pack(n.id)?.questions?.length);
+const introDue=()=>{const a=load().intro;return !!a&&(!a.done||a.due<=Date.now());};
 function mount(root,{level,goal,onAnswer,refresh,ask}){
  const nodes=library(),items=nodes.filter(n=>n.level===level);
  if(!items.length)return;
  const db=load();db.notes??={};db.results??={};db.sessions??={};
  const save=()=>window.deutschaiStore.setItem(key,JSON.stringify(db));
  const find=id=>items.find(n=>n.id===id);
- const active=items.find(n=>db.sessions[n.id]);
+ const saved=MayaActions.read();
+ const active=items.find(n=>saved?.id===n.id&&db.sessions[n.id])||items.find(n=>db.sessions[n.id]);
  const suggestion=window.deutschaiNextEducation?.();
  const due=new Set((window.deutschaiMasterySummary?.()?.topics||[]).filter(t=>t.due).map(t=>t.nodeId));
  const weak=items.find(n=>!db.results[n.id]?.passed&&db.results[n.id]?.wrong?.length);
@@ -29,10 +31,10 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
   card.classList.add('mc-entry');
   const robot=document.createElement('div');robot.className='mc-orbit';robot.setAttribute('aria-hidden','true');
   card.querySelector('.mg-face').remove();robot.innerHTML='<img src="./maya-fox.webp" alt="">';card.append(robot);
-  card.querySelector('h2').textContent=next.topic;
+  card.querySelector('h2').textContent=introDue()?'İlk tanışma':next.topic;
   const caption=card.querySelector('small');
   caption.textContent=level+'  ·  DERS '+String(items.indexOf(next)+1).padStart(2,'0');
-  const lead=document.createElement('span');lead.className='compact-lead';lead.textContent=message;
+  const lead=document.createElement('span');lead.className='compact-lead';lead.textContent=introDue()?'Dinle, birlikte dene ve kendin yaz.':message;
   card.querySelector('h2').after(lead);
   scene.textContent='Diyalog';list.textContent='Senaryolar';
   card.insertAdjacentHTML('beforeend',btn('resume',active?'Derse devam et':'Derse başla','mc-primary')+'<nav aria-label="Sınıf araçları">'+btn('map','Ders yolum')+btn('notes','Defterim')+btn('duo','İkili oyun')+'</nav>');
@@ -50,28 +52,61 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
  }
  function open(mode){
   const d=document.createElement('dialog');d.className='mc';d.setAttribute('aria-label','Maya ile Almanca sınıfı');document.body.append(d);d.showModal();
-  let node=next,unit,session,selection='',selected=-1,token=0,slow=!!db.slow,utterance,played=false,expanded=false;
-  const stop=()=>{token++;window.MayaSpeech?.stop();if(utterance)window.speechSynthesis?.cancel();utterance=null;d.querySelector('.mg-face,header img')?.classList.remove('talk');};
+  let node=next,unit,session,selection='',selected=-1,token=0,slow=!!db.slow,played=false,expanded=false;
+  const stop=()=>{token++;window.MayaSpeech?.stop();d.querySelector('.mg-face,header img')?.classList.remove('talk');};
   const close=()=>d.close();
   const onRoute=()=>{if(d.open)d.close();};
   window.addEventListener('hashchange',onRoute);
   d.onclose=()=>{stop();window.removeEventListener('hashchange',onRoute);d.remove();if(root.isConnected)refresh();};
   function frame(title,body,subtitle='',mood=''){
-   stop();d.classList.remove('quiz-mode');
-   d.innerHTML='<header>'+window.MayaGuide.face+'<div><small>'+esc(subtitle||level+' · Maya ile sınıf')+'</small><h2 tabindex="-1">'+esc(title)+'</h2></div>'+btn('close','Kapat')+'</header><main>'+body+'</main><p role="status"></p><footer>'+btn('map','Ders yolum')+btn('notes','Defterim')+btn('speed',slow?'Hız · Yavaş':'Hız · Normal')+btn('stop','Sesi durdur')+'</footer>';
+   stop();d.classList.remove('quiz-mode');delete d.dataset.intro;
+   d.innerHTML='<header>'+window.MayaGuide.face+'<div><small>'+esc(subtitle||level+' · Maya ile sınıf')+'</small><h2 tabindex="-1">'+esc(title)+'</h2></div>'+btn('close','Kapat')+'</header><main>'+body+'</main><p role="status"></p><footer>'+btn('map','Ders yolum')+btn('notes','Defterim')+btn('speed',slow?'Hız · Yavaş':'Hız · Normal')+btn('stop','Sesi durdur')+'<button type="button" data-mc="voice" data-maya-route="live"><span data-maya-voice-label>Sesli konuş</span></button></footer>';
+   window.DeutschAI?.refreshVoiceControls?.();
    d.dataset.mood=mood;d.scrollTop=0;d.querySelector('h2').focus({preventScroll:true});
   }
   const status=msg=>{const p=d.querySelector('[role=status]');if(p)p.textContent=msg;};
   async function speak(text,teacher=false,after){
    stop();const turn=token;const face=d.querySelector('.mg-face,header img');face.classList.add('talk');status('Ses hazırlanıyor…');
    try{
-    if(teacher){
-     if(!window.speechSynthesis)throw Error();
-     await new Promise((resolve,reject)=>{utterance=new SpeechSynthesisUtterance(text);utterance.lang='tr-TR';utterance.rate=slow?.73:.95;utterance.onend=resolve;utterance.onerror=reject;speechSynthesis.speak(utterance);});
-    }else await window.MayaSpeech.speak(text,{pace:slow?'slow':'normal',status:m=>{if(turn===token)status(m);}});
+    await window.MayaSpeech.speak(text,{language:teacher?'mixed':'de',pace:slow?'slow':'normal',status:m=>{if(turn===token)status(m);}});
     if(turn===token){status('');after?.();}
    }catch{if(turn===token)status('Ses oynatılamadı. Metinle ilerleyebilir veya tekrar deneyebilirsin.');}
    finally{if(turn===token)face.classList.remove('talk');}
+  }
+  function intro(){
+   MayaActions.remember('classroom',{phase:'intro',step:db.intro.phase,assisted:!!db.intro.help});
+   const a=db.intro, name=String(window.DeutschAI?.user?.firstName||'').trim().split(/\s+/)[0];
+   if(a.done&&a.due<=Date.now()){a.phase=3;a.done=false;a.retry=true;a.draft='';a.help=!!a.helpAt&&Date.now()-a.helpAt<12*3600000;save();}
+   const nextBtn=btn('first-next','Birlikte deneyelim','mc-primary');
+   const pages=[
+    ['Nasıl çalışacağız?','<p>Önce dinle veya oku. Sonra örneği incele, örneği kapat ve kendin yaz. Yarın yardım almadan tekrar deneyeceğiz.</p><p><b>Hallo!</b> · Merhaba<br><b>Danke!</b> · Teşekkürler</p>'+btn('first-play','Maya’dan dinle')+'<p>Bir arkadaşınla karşılaştın. Hangisiyle selam verirsin?</p>'+btn('first-hi','Hallo')+btn('first-thanks','Danke')],
+    ['Tahtada tanışma','<div class="mc-board"><strong lang="de">Ich → heiße → Eda.</strong><p>Ben → adım → Eda</p></div><p>Ich heiße Eda. “Benim adım Eda.” Sonuna kendi adını koyabilirsin.</p>'+btn('first-play','Örneği dinle')+nextBtn],
+    ['Birlikte yazalım','<p>Eda kendini tanıtıyor. Boşluğu tamamla.</p><p lang="de">Ich ___ Eda.</p>'+btn('first-wrong','heißt')+btn('first-right','heiße')],
+    [a.retry?'Dünkü dersi hatırla':'Şimdi sen','<p>Birine kendini Almanca tanıt. Kendi adını kullan.</p><form data-intro><input aria-label="Kendini tanıt" maxlength="90" autocomplete="off" value="'+esc(a.draft||'')+'"><button class="mc-primary">Kontrol et</button></form>'+btn('first-help','İpucu')+(a.help?'<p>Ich heiße … · Yardımlı deneme</p>':'')],
+    ['Bugünkü tanışma bitti','<p>'+ (a.help?'Destekli doğru. Yarın örneksiz dene.':'Adını yardımsız doğru yazdın.')+'</p><p>Sonraki tekrar · '+new Date(a.due).toLocaleDateString('tr-TR')+'</p>'+btn('first-continue','Sıradaki ders','mc-primary')]
+   ];
+   frame(...pages[a.phase],'İlk ders · '+(a.phase+1)+' / 5');
+   d.dataset.intro=String(a.phase);
+   const form=d.querySelector('[data-intro]');
+   if(form){
+    form.oninput=()=>{a.draft=form.querySelector('input').value;save();};
+    form.onsubmit=e=>{
+     e.preventDefault();if(a.done)return;
+     const value=norm(form.querySelector('input').value);
+     const match=/^(?:ich hei(?:ß|ss)e|mein name ist|ich bin) (.+)$/u.exec(value);
+     const same=match&&name&&match[1]===norm(name);
+     const ok=!!(match&&(same||(!name&&/^[\p{L}'-]+$/u.test(match[1]))));
+     const at=Date.now(),assisted=!!a.help;
+     const event={id:'intro:'+at,questionKey:'intro:de:name',topic:'Kendini tanıtma',level:'A1',skill:'writing',correct:ok,assisted};
+     a.last={at,ok,assisted};
+     if(ok){
+      const due=new Date(at);due.setDate(due.getDate()+(a.retry&&!assisted?3:1));due.setHours(0,0,0,0);
+      Object.assign(a,{phase:4,done:true,due:+due,draft:''});
+     }else{a.help=true;a.helpAt=at;a.mistakes=(a.mistakes||0)+1;}
+     save();onAnswer(event);intro();
+     if(!ok)status(match?'Örnekteki adı kendi profilindeki adınla değiştir.':'Ich ile fiilin sonu -e olur. Sonuna adını ekle.');
+    };
+   }
   }
   let game;
   function duo(){
@@ -136,6 +171,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
   };
   const action=(k,t)=>btn(k,t,'mc-primary');
   function draw(){
+   MayaActions.remember('classroom',{id:node.id,phase:session.step,index:session.index,assisted:!!session.assisted});
    selected=-1;
    const note=db.notes[node.id],ex=example(),s=session;
    let body='',title=node.topic,mood='';
@@ -187,6 +223,15 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    const b=e.target.closest('button[data-mc]');if(!b)return;
    const k=b.dataset.mc,j=Number(k.split(':')[1]);
    if(k==='close')return close();
+   if(k==='voice')return window.DeutschAI?.openFelkan();
+   if(k.startsWith('first-')){
+    const a=db.intro;
+    if(k==='first-play')return speak(a.phase?'Ich heiße Eda.':'Hallo! Danke!');
+    if(k==='first-thanks'||k==='first-wrong')return status(a.phase===0?'Danke teşekkür etmek için. Selam vermeyi dene.':'Heißt, du ile kullanılır. Ich için -e ile biten fiili bul.');
+    if(k==='first-continue'){delete d.dataset.intro;return begin(next);}
+    if(k==='first-help'){a.help=true;a.helpAt=Date.now();}else a.phase++;
+    save();return intro();
+   }
    if(k==='again'){game=null;return duo();}
    if(k==='pass'&&game?.locked){game.turn++;game.locked=false;return duo();}
    if(k.startsWith('game:')&&game&&!game.locked){
@@ -196,7 +241,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    }
    if(k==='map')return map();
    if(k==='notes')return notes();
-   if(k==='resume')return begin(node);
+   if(k==='resume')return introDue()?intro():begin(node);
    if(k.startsWith('unit:'))return begin(find(k.slice(5)));
    if(k==='retry')return begin(node,true);
    if(k==='stop'){stop();status('Ses durduruldu.');return;}
@@ -253,8 +298,12 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    }
    save();draw();
   };
-  if(mode==='duo')duo();else if(mode==='notes')notes();else if(mode==='map')map();else begin(next);
+  if(mode==='duo')duo();else if(mode==='notes')notes();else if(mode==='map')map();else if(introDue())intro();else begin(next);
  }
 }
-window.MayaClassroom={mount};
+window.MayaClassroom={mount,introDue,start(){
+ const db=load();db.intro??={phase:0};window.deutschaiStore.setItem(key,JSON.stringify(db));
+ window.setPage('home');window.render();
+ window.MayaBoard.navigate('resume');
+}};
 })();

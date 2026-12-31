@@ -133,6 +133,10 @@
   const phrase=v=>recallKey(v).replace(/[,،]/g,' ').replace(/\s+/g,' ').trim();
   function checkTranslation(pending,message){
     if(!pending||!message||/\?|ipucu|anlamı|neden|açıkla|bilmiyorum|yardım/i.test(message)||message.length>100)return null;
+    if(pending.kind==='order'&&Number.isInteger(pending.item)&&pending.item>=0&&pending.item<3&&globalThis.MayaCafe){
+      const result=globalThis.MayaCafe.assess(message,pending.item,pending.requireArticle);
+      return result==='correct'?'correct':result==='unclear'?null:'unmatched';
+    }
     const key=recallKey(message);
     if(pending.answers.some(x=>recallKey(x)===key))return 'correct';
     if(!pending.exact&&equivalents.some(group=>group.includes(phrase(message))&&pending.answers.some(a=>group.includes(phrase(a)))))return 'correct';

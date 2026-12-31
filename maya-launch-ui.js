@@ -29,20 +29,9 @@
 
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function speakDe(text) {
-    if (!('speechSynthesis' in window) || !text) return false;
-    try {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'de-DE';
-      u.rate = 0.92;
-      const v = speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('de'));
-      if (v) u.voice = v;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
-      return true;
-    } catch { return false; }
+  async function speakDe(text) {
+    try{await window.MayaSpeech.speak(text);return true;}catch{return false;}
   }
-
   function currentPage() { return window.mayaRouteState?.().page || 'home'; }
 
   function getStore() {
@@ -77,9 +66,9 @@
           + `<button type="button" class="is-primary" id="maya-demo-next">${index < DEMO_CARDS.length - 1 ? 'Sonraki kart →' : 'Mini testi dene →'}</button>`
           + `</div>`;
         dialog.querySelector('#maya-demo-flip').onclick = () => { flipped = !flipped; render(); };
-        dialog.querySelector('#maya-demo-listen').onclick = () => {
-          if (!speakDe(flipped ? card.ex : card.de)) {
-            dialog.querySelector('#maya-demo-listen').textContent = 'Ses desteklenmiyor';
+        dialog.querySelector('#maya-demo-listen').onclick = async () => {
+          if (!await speakDe(flipped ? card.ex : card.de)) {
+            const button=dialog.querySelector('#maya-demo-listen');if(button)button.textContent='Ses yok · Tekrar dene';
           }
         };
         dialog.querySelector('#maya-demo-next').onclick = () => {

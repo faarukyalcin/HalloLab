@@ -4,7 +4,7 @@ const evidence=(id,mark=false)=>window.MayaCafe.evidence(window.deutschaiStore,'
 let focused;
 function remember(e){
  const card=e.target.closest?.('#questions .question');
- if(card)focused=card;
+ if(card){focused=card;if(!card.dataset.done)window.mayaSavePractice?.(card);}
 }
 for(const name of ['focusin','pointerdown','click'])document.addEventListener(name,remember,true);
 function target(n){
@@ -52,7 +52,7 @@ function act(action='open',n){
  const {shell,d}=ctx,box=shell.querySelector('.mb-panel'),msg=shell.querySelector('.mb-msg');
  const fail=error=>{msg.textContent=error;return {success:false,error}};
  msg.textContent='';
- if(action==='close'){window.MayaSpeech?.stop();window.speechSynthesis?.cancel();box.hidden=true;box.replaceChildren();
+ if(action==='close'){window.MayaSpeech?.stop();box.hidden=true;box.replaceChildren();
  const card=current?.shell===shell&&current.q.card;
  current=null;
  if(card?.isConnected){card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'center'});card.removeAttribute('data-maya-target');}return {success:true,closed:true}}
@@ -67,6 +67,7 @@ function act(action='open',n){
   current?.q.card?.removeAttribute('data-maya-target');
   if(q.card){focused=q.card;q.card.dataset.mayaTarget='true';}
   q.assist();
+  if(q.card)window.mayaSavePractice?.(q.card,'board');
   current={shell,q,step:0};
  }else if(current?.shell!==shell)return fail('Önce bir soru aç.');
  else if(action==='next'||action==='back')current.step=action==='back'?Math.max(0,current.step-1):Math.min(1,current.step+1);
@@ -97,14 +98,13 @@ function act(action='open',n){
  <p class="mb-note">${esc(line)}</p></div>
  <nav><button data-mb="back" ${step===0?'disabled':''}>Geri</button><button data-mb="read">Dinle</button><button data-mb="${step===2?'close':step===1?'reveal':'next'}">${step===2?'Soruya dön':step===1?'Cevabı göster':'Devam →'}</button></nav>`;
  if(action==='read'){
-  if(step===2&&completed!==source)window.MayaSpeech?.speak(say)?.catch(()=>msg.textContent='Ses açılamadı.');
-  else if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(say);u.lang='tr-TR';speechSynthesis.speak(u);}
-  else msg.textContent='Bu cihazda seslendirme kullanılamıyor.';
+  window.MayaSpeech.speak(say,{language:step===2&&completed!==source?'de':'mixed'}).catch(()=>msg.textContent='Ses açılamadı. Yeniden dene veya metni oku.');
  }
  box.scrollIntoView({block:'nearest'});
  return {success:true,number:q.number,step:step+1,question:prompt,example:step===2?completed:source,explanation:line};
 }
 const routes=new Map([
+ ['hedefimi aç','program'],['yazılı mayayı aç','maya'],['öğren','learn'],['tekrarı aç','practice'],['kelimeler','words'],
  ['ana sayfayı aç','home'],['ana sayfaya dön','home'],['dersleri aç','lessons'],['grameri aç','grammar'],
  ['kelimeleri aç','words'],['kelime kartlarını aç','words'],['alıştırmaları aç','practice'],['pratik yapalım','practice'],
  ['programımı aç','program'],['programı aç','program'],['ilerlememi göster','progress'],['yazmayı aç','writing'],
@@ -120,7 +120,7 @@ function navigate(target){
  }
  if(modal&&target==='resume'){
   modal.querySelector('[data-mc=resume]')?.click();
-  return {success:modal.classList.contains('quiz-mode')||!!modal.querySelector('[data-mc=board],[data-mc=write],[data-mc=quiz]')};
+  return {success:modal.hasAttribute('data-intro')||modal.classList.contains('quiz-mode')||!!modal.querySelector('[data-mc=board],[data-mc=write],[data-mc=quiz]')};
  }
  const homeTool=['notes','map','resume'].includes(target);
  modal?.close();
@@ -130,7 +130,7 @@ function navigate(target){
   if(!button)return {success:false};
   button.click();
  }
- return {success:true,page:target};
+ return {success:homeTool?!!document.querySelector('dialog.mc[open]'):window.mayaRouteState?.().page===target,page:target};
 }
 function command(input){
  const route=routes.get(normalize(input));
@@ -151,7 +151,10 @@ function command(input){
 document.addEventListener('submit',e=>{
  if(!e.target.matches('.mb-form'))return;
  e.preventDefault();const input=e.target.querySelector('input');
- if(command(input.value).success)input.value='';
+ const action=window.MayaActions.parse(input.value);
+ if(action){
+  window.MayaActions.run(action).then(r=>{if(r.success)input.value='';else if(r.error)window.hlNotice?.(r.error);}).catch(()=>window.hlNotice?.('İşlem tamamlanamadı.'));
+ }else if(command(input.value).success)input.value='';
 });
 document.addEventListener('click',e=>{
  const b=e.target.closest('.mb-shell [data-mb]');if(!b)return;

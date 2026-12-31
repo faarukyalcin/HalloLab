@@ -13,12 +13,11 @@ const raf=()=>new Promise(r=>requestAnimationFrame(r));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- Ayarlar ---------- */
-const DEF={model:'gemini-3.1-flash-live-preview',voice:'Aoede',name:window.FelkanBridge?.user?.firstName||'Öğrenci',comment:true};
+const DEF={model:'gemini-3.1-flash-live-preview',voice:'Kore',name:window.FelkanBridge?.user?.firstName||'Öğrenci',comment:true};
 const FALLBACK_MODEL='gemini-2.5-flash-native-audio-latest';
 let cfg={...DEF};
 try{cfg={...DEF,...JSON.parse(window.FelkanStorage.getItem('felkan_cfg')||'{}')}}catch(e){}
-// Previously Puck was the app default. Move that default to the warmer Aoede voice; preserve any other selected voice.
-if(cfg.voice==='Puck')cfg.voice='Aoede';
+cfg.voice='Kore';
 // Migrate legacy custom model ids to one of the two supported connection modes.
 if(cfg.model!==DEF.model)cfg.model=/native-audio/.test(String(cfg.model))?FALLBACK_MODEL:DEF.model;
 const saveCfg=()=>{try{window.FelkanStorage.setItem('felkan_cfg',JSON.stringify(cfg))}catch(e){}};
@@ -35,7 +34,7 @@ function syncFromPlan(d){const p=d.plan;if(!p||!Array.isArray(p.days)||!p.days.l
   if(di<0){d.schedule=[{skill:'Sınav',title:'Goethe A1 Modellsatz provası',min:60,done:false},{skill:'Konuşma',title:'Rollenspiel senaryosu',min:30,done:false},{skill:'Kelime',title:'Karışık kelime tekrarı',min:30,done:false}];p.finished=true;return true}
   d.schedule=p.days[di].items.map((it,i)=>({skill:it.skill,title:it.title,min:it.min,done:!!it.done,ref:[di,i],topic:it.topic,how:it.how}));p.finished=false;return true}
 function loadData(){
-  let d=null;try{d=JSON.parse(window.FelkanStorage.getItem('felkan_data')||'null')}catch(e){}
+  let d=null;if(window.parent===window)try{d=JSON.parse(window.FelkanStorage.getItem('felkan_data')||'null')}catch(e){}
   if(!d||typeof d!=='object')d={};
   d.level=d.level||'A1';d.dailyGoal=d.dailyGoal||20;d.totalMin=d.totalMin||0;d.studiedToday=d.studiedToday||0;
   d.evals=Array.isArray(d.evals)?d.evals:[];
@@ -44,7 +43,7 @@ function loadData(){
   if(d.date!==today()){d.date=today();d.studiedToday=0;if(!syncFromPlan(d))d.schedule.forEach(i=>i.done=false)}
   return d}
 let DATA=loadData();
-const saveData=()=>{try{window.FelkanStorage.setItem('felkan_data',JSON.stringify(DATA))}catch(e){}};
+const saveData=()=>{if(window.parent!==window)return;try{window.FelkanStorage.setItem('felkan_data',JSON.stringify(DATA))}catch(e){}};
 function setDone(item,done){
   if(!!item.done===!!done)return;item.done=!!done;const m=done?item.min:-item.min;
   DATA.studiedToday=Math.max(0,DATA.studiedToday+m);DATA.totalMin=Math.max(0,DATA.totalMin+m);
@@ -221,6 +220,7 @@ function ulSample(k,n){let l=UL[k].slice();if(n&&n<l.length){for(let i=l.length-
 
 const rpScFields={type:'OBJECT',properties:{id:{type:'STRING'},emo:{type:'STRING',description:'1-3 emoji sahne görseli'},title:{type:'STRING',description:'Türkçe kısa başlık'},place:{type:'STRING',description:'Mekan (Almanca ad + isteğe bağlı Türkçe)'},situation_tr:{type:'STRING'},npc_name:{type:'STRING'},npc_role:{type:'STRING'},user_role:{type:'STRING',description:'Kullanıcının rolü (Türkçe)'},goal_tr:{type:'STRING'},phrases:{type:'ARRAY',items:{type:'STRING'},description:'4-6 faydalı Almanca kalıp'}}};
 const DECLS=[
+ {name:'student_action',description:'Öğrencinin açık öğrenci komutunu aynen ilet. Bugünkü dersime dön, 15 dakikalık program yap, kafe tekrarını aç ve soru talimatları için kullan.',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
  {name:'classroom_control',description:'Kullanıcı açıkça isterse defterini (notes), ders yolunu (map) veya kaldığı sınıf dersini (resume) aç.',parameters:{type:'OBJECT',properties:{target:{type:'STRING',enum:['notes','map','resume']}},required:['target']}},
  {name:'study_board',description:'Sınıf veya alıştırma için tahtada anlat. Öğrenci soruyu anlamadığında, tahtada çizmeni istediğinde veya bir sonraki adımı istediğinde çağır. Yalnızca dönen adımı seslendir.',parameters:{type:'OBJECT',properties:{action:{type:'STRING',enum:['open','next','back','close','reveal']},number:{type:'INTEGER'}},required:['action']}},
  {name:'read_current_study',description:'Açık Maya sayfasını o anda okur. Belirli bir soru numarası söylendiyse number ver; ekran dışındaki sorular da bulunur. Bu soru gibi bir ifadede numara vermeden çağır.',parameters:{type:'OBJECT',properties:{number:{type:'INTEGER'}}}},
@@ -279,7 +279,7 @@ const DECLS=[
   parameters:{type:'OBJECT',properties:{level:{type:'STRING',enum:['A1','A2','B1','B2']},level_note:{type:'STRING',description:'Kısa not, örn. "A2 seviyesinin üst bandı"'},summary_tr:{type:'STRING'},strengths:{type:'ARRAY',items:{type:'STRING'}},weaknesses:{type:'ARRAY',items:{type:'STRING'}},writing_feedback_tr:{type:'STRING'},speaking_feedback_tr:{type:'STRING'},next_steps:{type:'ARRAY',items:{type:'STRING'}}},required:['level','summary_tr']}},
  {name:'wordlist_sample',description:'Kullanıcının kendi ünite kelime listelerinden (unit parametresi) ya da Goethe Start Deutsch 1 resmî A1 listesinden (yaklaşık 690 kelime) kelime getirir. Kullanıcı kelime testi, kelime çalışması veya flashcard isterse ÖNCE bunu çağır, kelimeleri bu listeden seç.',
   parameters:{type:'OBJECT',properties:{unit:{type:'STRING',description:'Kullanıcının kendi ünite listesi: '+Object.keys(UL).join(' | ')+'. Ünite adı verilirse o ünitenin TÜM kelimeleri Türkçe anlamlarıyla gelir (count verilmezse hepsi). Kişisel iletişim/kişisel bilgiler = Persönliche Informationen; aile = Familie; zaman/saat = Zeit; yemek = Essen und Trinken; ev = Das Haus; alışveriş = Einkaufen.'},count:{type:'INTEGER',description:'1-40; ünite verilmişse isteğe bağlı rastgele alt küme'},starts_with:{type:'STRING',description:'İsteğe bağlı: bu harf/harflerle başlayan kelimeler'},contains:{type:'STRING',description:'İsteğe bağlı: kelime veya örnek cümlesinde geçen metin (konu aramak için, örn. "Zug", "Uhr")'}}}},
- {name:'show_plan',description:'Kullanıcının kişisel çalışma programını (günlük 2 saat, gün gün oturumlar) paneli olarak açar (varsayılan: orta).',parameters:common({})},
+ {name:'show_plan',description:'Kullanıcının kişisel çalışma programını (öğrencinin belirlediği süre) paneli olarak açar (varsayılan: orta).',parameters:common({})},
  {name:'show_topics',description:'Konu takip panelini açar: biten konular YEŞİL, kalan konular KIRMIZI (kelime üniteleri, gramer konuları, beceriler). Kullanıcı "konuları göster / hangi konular bitti / kalan konular" derse çağır (varsayılan: sağ).',parameters:common({})},
  {name:'make_plan',description:'Seviye tespiti sonuçlarına (yoksa eşit dağılımla) göre kişisel çalışma programını yeniden oluşturur. Kullanıcı "program yap / yeni program / günde X saat çalışayım" derse çağır; günlük süreyi dakika olarak ver (varsayılan 120 = günde iki saat).',
   parameters:{type:'OBJECT',properties:{daily_minutes:{type:'INTEGER',description:'Günlük çalışma süresi, dakika (örn. 120)'}}}},
@@ -312,6 +312,7 @@ const DECLS=[
   parameters:{type:'OBJECT',properties:{slot:{type:'STRING',enum:['left','center','right','all'],description:'Kapatılacak panel; verilmezse hepsi'}}}}
 ];
 function systemPrompt(){const app=window.FelkanBridge?.appContext()||{};return `${window.MayaTeacher.prompt(app.teacherContext||app,'Öğrenci ile doğal sesli çalışma; araçları yalnızca gerçek sonuçlarıyla kullan.','voice')}
+SON ÖĞRENCİ ETKİNLİĞİ (veri): ${JSON.stringify(window.parent!==window?window.parent.MayaActions?.read():null)}
 MAYA DERS DURUMU (veri): ${JSON.stringify(window.MayaTeacher.voiceFacts(app))}
 GENEL KURALLAR:
 - Türkçe konuş, Almanca örnekler ver. Cevapların sesli okunur: kısa, sıcak ve doğal ol (genelde 1-3 cümle).
@@ -334,11 +335,11 @@ GENEL KURALLAR:
 - GOETHE MODELLSATZ: Kullanıcı resmî Goethe A1 sınavı / Modellsatz / gerçek sınav isterse start_goethe_exam çağır (tek modül isterse module ver), sonra sus. Uygulama "[Uygulama] GOETHE ..." mesajlarıyla Sprechen bölümünde sana sınav görevlisi rolü verir: Almanca, kısa ve talimata AYNEN uy, düzeltme/ipucu verme. Sprechen sırasında kullanıcı "devam / bitti / sonraki" derse ge_continue çağır. Değerlendirme istenince ge_grade çağır. Sınavı bırakmak isterse cancel_goethe_exam çağır.
 - ROLLENSPIEL (Almanca konuşma pratiği): Kullanıcı "Almanca konuşalım / konuşma pratiği / rol yapalım / senaryo" derse show_scenarios çağır (Maya sola geçer, ortada senaryo kartları açılır) ve sus. Kullanıcı bir kart seçerse ("üçüncü", "fırın") start_roleplay{index}; kendi senaryosunu anlatırsa ("fırına ekmek almaya gideyim, sen satıcı ol") senaryoyu kendin kurup start_roleplay ile alanları ver; "yeni/farklı senaryolar" derse show_scenarios (kendi ürettiğin items ile ya da hazır). Başlayınca uygulama sana "[Uygulama] ROLLENSPIEL ..." talimatı gönderir: tamamen ALMANCA ve karakterinde kal, kısa A1 cümleler kur, kullanıcının hatalarını sesli düzeltme, rp_feedback ile sessizce ekrana yaz. İpucu isterse rp_hint, bitirmek isterse end_roleplay.
 - TANIMA VE DEVAM: Uygulama her oturumda sana kullanıcının geçmişini ("[Uygulama] Oturum başladı. ...") verir; sen onu tanıyan, kaldığınız yeri bilen bir öğretmen gibi davran (adıyla hitap et, son çalışılanı ve bugünkü programı hatırla). Durum bilgisindeki last, plan, topics_done, topics_remaining alanlarına güven.
-- PROGRAM VE KONULAR: Seviye tespitinden sonra uygulama eksik konulara göre günde 2 saatlik (30 dk x 4) program kurar. "Programı göster" → show_plan; "konuları/ilerlemeyi göster, hangi konular bitti" → show_topics (biten yeşil, kalan kırmızı); "program yap / günde X saat" → make_plan (daily_minutes). Bugünkü programdaki dersi başlatırken schedule'daki "how" alanına göre hareket et (gramer: show_grammar + show_quiz; kelime: wordlist_sample unit + show_vocabulary + show_quiz; Hören/Lesen/Schreiben: start_goethe_exam module; konuşma: show_scenarios). Bir oturumu bitirince update_schedule mark_done_matching ile işaretle; bir konu tamamen bitince update_topics done ile işaretle (kullanıcıya haber ver, "yeşile döndü" de).
+- PROGRAM VE KONULAR: Yalnız ana uygulamanın gerçek programını kullan. Bugünkü dersime dön veya soru komutlarında student_action ile öğrencinin sözlerini olduğu gibi aktar. Başarısız işlemde açıldı deme.
 - KELİME: Kelime testi/çalışma/flashcard/liste istenirse önce wordlist_sample çağır. Kullanıcı bir ünite (kişisel bilgiler, aile, zaman, yemek, ev, alışveriş) söylerse unit ver ve dönen TÜM kelimeleri eksiltmeden kullan (listeyi göstermen istenirse hepsini göster). Ünite belirtilmezse Goethe A1 listesinden gelen sonuçtan seç (listede olmayan kelime uydurma). Harf/konu için starts_with/contains kullan. İsimlerde der/die/das yaz. Ünitelerin bir kısmı henüz eklenmedi; olmayan üniteyi sorarsa dürüstçe söyle.
 - Boyut komutları (büyüt, küçült, genişlet, daralt, uzat, kısalt, eski haline getir, yarım boy vb.) için resize_panel kullan. Panel belirtilmezse son kullanılan paneli, "hepsini" denirse slot=all ver. "Biraz" derse step_percent 10-15, "çok" derse 40-50 ver. Kullanıcı yüzde veya oran söylerse ("yüzde 150 yap") width_percent/height_percent kullan. Sınıra ulaşılırsa sonuçtaki notu kullanıcıya söyle.
 - Konum komutları (sola, sağa, yukarı, aşağı, köşeler) için set_layout kullan; avatar_position'ı panel açarken aynı çağrıda da verebilirsin. set_layout center tüm panelleri kapatır ("ortaya gel" = her şeyi kapat).
-- Ders programı: show_schedule; ilerleme durumu: show_progress. Seviye, günlük hedef, çalışılan süre, değerlendirme notu için update_progress; programa ders ekleme/silme/tamamlama için update_schedule kullan (panel açık olmasa da çalışır). Kullanıcı bir dersi bitirdiğini söylerse ilgili dersi işaretle.
+- Ders programı için show_schedule, gerçek ilerleme için show_progress. Seviye, süre, XP ve ölçüm sonucu yazma.
 - Test/sınav isteği: show_quiz. Soruları HER SEFERİNDE sıfırdan kendin üret, daha önce sorduğun soruları tekrarlama. Varsayılan 8 soru; istenen sayı, konu ve zorluğu uygula. Seviye: ${DATA.level} (kullanıcı başka bir seviye isterse ona uy). Her soruda tek doğru cevap, correct_index 0'dan başlar, açıklama Türkçe ve kısa. Goethe sınavı gibi istenirse Goethe-Zertifikat tarzında hazırla: okuma metni + sorular (passage alanı), boşluk doldurma, doğru/yanlış, diyalog tamamlama gibi. Şıklara A./B. yazma.
 - Gramer konusu: show_grammar. Kelime çalışması: show_vocabulary (isimlerde der/die/das). Yazma: show_writing. Açıklama, özet, düzeltme gibi diğer her şey: show_text.
 - Uygulama sana "[Uygulama] ..." diye mesaj gönderir (test cevapları, skorlar, yazdığı metin). Bunlara çok kısa tepki ver; istenmedikçe yeni içerik üretme.
@@ -350,7 +351,7 @@ const mayaRecentTurns=[];
 let mayaInput='',mayaOutput='';
 function buildSetup(c,handle){
   const speech={voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}};
-  const s={model:'models/'+c.model,systemInstruction:{parts:[{text:systemPrompt()+(handle?'':mayaReconnectContext())}]},tools:[{functionDeclarations:DECLS}],inputAudioTranscription:{},outputAudioTranscription:{},sessionResumption:handle?{handle}:{}};
+  const s={model:'models/'+c.model,systemInstruction:{parts:[{text:systemPrompt()+(handle?'':mayaReconnectContext())}]},tools:[{functionDeclarations:window.parent===window?DECLS:DECLS.filter(tool=>!['update_schedule','update_progress','update_topics'].includes(tool.name))}],inputAudioTranscription:{},outputAudioTranscription:{},sessionResumption:handle?{handle}:{}};
   if(c.fmt===0)s.generationConfig={responseModalities:['AUDIO'],speechConfig:speech};
   else{s.responseModalities=['AUDIO'];s.speechConfig=speech}
   return {setup:s};
@@ -634,7 +635,7 @@ async function onMsg(ev,model){
     if(S.paused)return;
     if(activationQueued){flushActivation();return;}
     if(!S.greeted){
-      if(!DATA.plan)makePlan({});
+      if(window.parent===window&&!DATA.plan)makePlan({});
       const ctx='Merhaba! Sen Maya AI, bu öğrencinin kişisel Almanca öğretmenisin. ŞİMDİ, herhangi bir soru veya ses beklemeden Türkçe olarak yüksek sesle kısa bir selam ver; öğrenciye ismiyle '+cfg.name+' diye hitap et. Kayıtlı öğrenme hedefi ve conversationMemory.lastStudy varsa gerçek kaldığı adımı kısa biçimde anımsat ve devam etmeyi öner; yoksa uydurma. Bugün kaldığı yerden çalışmaya devam etmeyi öner. En fazla 2-3 cümle söyle. Bu metni tekrar etme, doğal bir selamlama oluştur. '+resumeContext()+(felcanScreen?' Ekrandaki mevcut Maya çalışma bağlamı: '+describeFelcanScreen(felcanScreen):'');
       felcanPendingExplain=false;
       if(requestSpokenGreeting(ctx,model)){
@@ -698,12 +699,28 @@ const DEFSLOT={show_schedule:'left',show_progress:'right',show_plan:'center',sho
 const DEFTITLE={show_schedule:'Bugünkü ders programın',show_progress:'Öğrenme durumun',show_plan:'Çalışma programın',show_topics:'Konular · yeşil biten, kırmızı kalan'};
 const anyOpen=()=>SLOTS.some(s=>S.panels[s]);
 const openList=()=>SLOTS.filter(s=>S.panels[s]).map(s=>({slot:s,panel:S.panels[s].kind}));
-function stateSummary(){return {level:DATA.level,daily_goal_min:DATA.dailyGoal,studied_today_min:DATA.studiedToday,total_hours:+(DATA.totalMin/60).toFixed(1),
+function stateSummary(){
+ if(window.parent!==window)return {plan:window.parent.deutschaiWeeklyContext?.(),goal:window.parent.deutschaiGetLearningGoal?.(),progress:window.parent.mayaStudyTotals?.(),checkpoint:window.parent.MayaActions?.read()};
+ return {level:DATA.level,daily_goal_min:DATA.dailyGoal,studied_today_min:DATA.studiedToday,total_hours:+(DATA.totalMin/60).toFixed(1),
   schedule:DATA.schedule.map(i=>({skill:i.skill,title:i.title,min:i.min,done:i.done,...(i.how?{how:i.how}:{})})),
   visits:DATA.visits,last:DATA.last||null,placement:DATA.placement?{date:DATA.placement.date,level:DATA.placement.level}:null,
   plan:DATA.plan?{days:DATA.plan.days.length,daily_min:DATA.plan.dailyMin,weak:DATA.plan.weak}:null,
   topics_done:curriculum().filter(t=>DATA.ts[t.id]&&DATA.ts[t.id].done).map(t=>t.name),topics_remaining:curriculum().filter(t=>!(DATA.ts[t.id]&&DATA.ts[t.id].done)).map(t=>t.name)}}
 async function runTool(name,a){
+  if(window.parent!==window){
+    const app=window.parent, actions=app.MayaActions;
+    if(!app.DeutschAI?.ready)return {success:false};
+    const route={show_plan:'program',show_schedule:'program',show_progress:'progress',show_topics:'map'}[name];
+    if(route)return actions.run({action:route});
+    if(name==='student_action'){
+      const request=actions.parse(a.text);
+      return request?actions.run(request):{success:false,error:'Öğrenci komutu anlaşılmadı.'};
+    }
+    if(name==='make_plan')return actions.run({action:'plan',minutes:a.daily_minutes||app.deutschaiGetLearningGoal?.()?.dailyMinutes});
+    if(['update_topics','update_progress','update_schedule'].includes(name))return {success:false,error:'Yalnız ölçülen ilerleme kaydedilir.'};
+    if(['read_current_study','study_board'].includes(name)&&['exam','placement'].includes(app.mayaRouteState()?.page))return {success:false,error:'Sınav sırasında yardım kapalı.'};
+    if(name==='open_app_section'&&['home','learn','lessons','practice','words','writing','grammar','program','progress'].includes(a.page))return actions.run({action:a.page});
+  }
   if(name==='read_teaching_ledger'){const api=window.parent!==window?window.parent.DeutschAI:null;return api?.ready?await api.readTeachingLedger(a?.q||''):{success:false,error:'Hesap erişimi yok.'};}
  if(name==='save_teaching_ledger'){const api=window.parent!==window?window.parent.DeutschAI:null;return api?.ready?await api.saveTeachingLedger(a?.items||[]):{success:false,error:'Hesap erişimi yok.'};}
  if(name==='read_conversation_memory'){const api=window.parent!==window?window.parent.DeutschAI:null;return api?.ready?{success:true,...api.getEditMemory()}:{success:false,error:'Öğrenci hesabına erişilemedi.'};}
@@ -1280,7 +1297,7 @@ function ptShowResult(res){
   DATA.level=lvl;DATA.placement={date:today(),level:lvl,sec:Object.fromEntries(Object.entries(stt.sec).map(([k,v])=>[k,ptPct(v)]))};
   DATA.evals.push({date:today(),note:'Seviye tespiti: '+lvl+(res&&res.summary_tr?' – '+String(res.summary_tr).slice(0,160):'')});DATA.evals=DATA.evals.slice(-30);
   DATA.placement.sub=Object.fromEntries(Object.entries(stt.sub).map(([k,v])=>[k,ptPct(v)]));track('placement','Seviye tespiti '+lvl);
-  Object.keys(DATA.ts).forEach(k=>{if(DATA.ts[k].auto)delete DATA.ts[k]});makePlan({});
+  Object.keys(DATA.ts).forEach(k=>{if(DATA.ts[k].auto)delete DATA.ts[k]});if(window.parent===window)makePlan({});
   saveData();refreshDataPanels();PT.on=false;PT.shownResult=true}
 function ptEnd(){PT.on=false;PT.msgq=[];$('#welcome').classList.remove('off');closeAll();hideBanner();setPos('center')}
 

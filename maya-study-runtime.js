@@ -224,10 +224,10 @@
       event.preventDefault();
       const question=input.value.trim();
       if(!question||mayaChat.pending)return;
-      const destination=window.MayaBoard?.route(question);
+      const destination=window.MayaActions.parse(question);
       if(destination){
         mayaChat.draft='';input.value='';
-        if(!window.MayaBoard.navigate(destination).success)hlNotice('Bu bölüm şu anda açılamadı.');
+        try{const result=await MayaActions.run(destination);if(!result?.success)hlNotice(result?.error||'Bu bölüm şu anda açılamadı.');}catch{hlNotice('İşlem tamamlanamadı. Tekrar dene.');}
         return;
       }
       if(!window.DeutschAI?.ready){
@@ -246,6 +246,7 @@
         const cafe=window.MayaCafe.turn(window.deutschaiStore,core,question,pending);
         if(cafe){
           reply=cafe.reply;
+          if(MayaCafe.active(window.deutschaiStore))MayaActions.remember('cafe',{phase:'order'});else if(cafe.event)MayaActions.remember('classroom',{phase:'next'});
           const event=cafe.event;
           if(event&&learningEngine?.record(event)!==false){
             state.attempts.push({id:event.id,skill:event.skill,level:event.level,ok:event.correct,assisted:event.assisted,at:event.at});
@@ -286,7 +287,7 @@
   function renderLearnHub(){
     const level=placement?.level||profile.level||state.level||'A1',items=DATA.lessons.filter(l=>l.level===level),done=items.filter(l=>state.completed.includes(l.id)).length,next=items.find(l=>!state.completed.includes(l.id));
     const topics=window.deutschaiMasterySummary?.()?.topics||[],readiness=window.DilCurriculum?.predictReadiness({language:'de',level,evidence:topics});
-    const areas=[['lessons','Dersler','Konuları adım adım öğren.'],['words','Kelimeler','Kelime kartları ve zamanı gelen tekrarlar.'],['grammar','Gramer','Kurallar ve örneklerle pekiştir.'],['practice','Alıştırmalar','Bilgini sorularla kontrol et.'],['writing','Yazma ve konuşma','Kendini Almanca ifade et.'],['placement','Seviye tespiti','Başlangıç seviyeni değerlendir.'],['exam','Deneme sınavı','Özgün denemelerle hazırlan.']];
+    const areas=[['maya','Maya’ya yaz','Mesajların ve kafe tekrarların.'],['lessons','Dersler','Konuları adım adım öğren.'],['words','Kelimeler','Kelime kartları ve zamanı gelen tekrarlar.'],['grammar','Gramer','Kurallar ve örneklerle pekiştir.'],['practice','Alıştırmalar','Bilgini sorularla kontrol et.'],['writing','Yazma ve konuşma','Kendini Almanca ifade et.'],['placement','Seviye tespiti','Başlangıç seviyeni değerlendir.'],['exam','Deneme sınavı','Özgün denemelerle hazırlan.']];
     const readinessLabel=readiness&&readiness.totalNodes&&readiness.unseen<readiness.totalNodes?'<div class="maya-learn-readiness"><span>Seviye hazırlık tahmini</span><strong>%'+readiness.readinessPercent+'</strong><progress max="100" value="'+readiness.readinessPercent+'" aria-label="Seviye hazırlık tahmini"></progress></div>':'<p class="muted">Hazırlık tahmini, yeterli öğrenme verisiyle oluşur.</p>';
     shell('Öğren','<div class="maya-learn-hub"><section class="maya-learn-next"><div><span class="maya-learn-kicker">'+esc(level)+' · '+done+'/'+items.length+' hazır ders</span><h2>'+esc(next?next.title:'Öğrenme yolun')+'</h2><p>'+esc(next?.intro_tr||'Derslerini tekrar edebilir ve ilerlemeni inceleyebilirsin.')+'</p></div><div class="maya-learn-next-actions">'+(next?'<button type="button" class="btn" data-learn-next="'+esc(next.id)+'">Sıradaki derse başla</button>':'<button type="button" class="btn" data-learn-route="progress">İlerlemeyi gör</button>')+'</div>'+readinessLabel+'</section><div class="maya-learn-grid">'+areas.map(([id,label,desc])=>'<button type="button" class="maya-learn-card" data-learn-route="'+id+'"><span class="maya-learn-icon">'+navIcon(id==='lessons'?'book':id)+'</span><span><strong>'+esc(label)+'</strong><small>'+esc(desc)+'</small></span><span class="maya-learn-arrow" aria-hidden="true">→</span></button>').join('')+'</div></div>');
     const root=document.querySelector('.maya-learn-hub');root.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.learnNext){openLesson(b.dataset.learnNext);resetStudyScroll();}else if(b.dataset.learnRoute)setPage(b.dataset.learnRoute);});
@@ -335,9 +336,18 @@
     const week=Array.from({length:7},(_,i)=>({date:dateAt(i-today),tasks:weekly?.days?.[i]?.tasks||[]}));
     const cafeDue=window.MayaCafe.summary(window.deutschaiStore).filter(x=>x.ready);
     if(cafeDue.length)week[today].tasks=[{cafe:true,route:'practice',activity:'Kafe tekrarı · '+cafeDue.length+' sipariş'},...week[today].tasks];
+    const completedOrders=MayaCafe.completed(window.deutschaiStore);
+    const todayList=week[today].tasks=[...week[today].tasks];
+    if(!todayList.some(t=>!t.done)){
+      todayList.unshift({resume:true,route:'lessons',activity:'Sıradaki ders · '+(window.MayaClassroom.introDue()?'İlk tanışma':nextLesson?.title||'Ders yolum'),minutes:Math.max(0,goal-stats.today)});
+    }
+    if(completedOrders)todayList.push({done:true,history:true,route:'practice',activity:'Kafe tekrarı · '+completedOrders+' sipariş'});
     const startTask=(day,index)=>{
+      const selected=week[day].tasks[index];
+      if(selected?.resume)return window.MayaBoard.navigate('resume').success;
+      if(selected?.history)return window.MayaBoard.navigate('notes').success;
       if(week[day].tasks[index]?.cafe){window.mayaReviewCafe();return true;}
-      return window.deutschaiStartWeeklyTask?.(day,index-(day===today&&cafeDue.length?1:0));
+      return window.deutschaiStartWeeklyTask?.(day,index-(day===today&&(cafeDue.length||todayList[0]?.resume)?1:0));
     };
     const compactDate=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short'});
     const chart=Array.from({length:4},(_,w)=>{
@@ -776,14 +786,30 @@
     const button=document.createElement('button');button.type='button';button.className='btn ghost';button.textContent=local?'Maya ile çalış':'Hazır içeriğe geç';
     button.onclick=()=>{if(local){localStudyModes.delete(kind);personalStudyModes.add(kind);}else{localStudyModes.add(kind);personalStudyModes.delete(kind);plannedStudy=null;reviewFocus=null;engineFocus=null;}render();};row.append(label,button);view.prepend(row);
   }
+  window.mayaUseReadyContent=kind=>{
+    if(!['practice','words'].includes(kind))return;
+    localStudyModes.add(kind);personalStudyModes.delete(kind);
+    plannedStudy=null;listeningRun=null;reviewFocus=null;engineFocus=null;
+  };
+  window.mayaResumeListening=item=>{
+    const pack=window.MayaFoundations.get('de:'+currentLearningLevel().toLowerCase()+'-listen');
+    const questions=(pack?.questions||[]).filter(q=>q.audioText&&MayaCore.answerIndex(q)>=0);
+    if(item.level!==currentLearningLevel()||!questions[item.index]||questions[item.index].question!==item.question)return {success:false};
+    plannedStudy={route:'practice',skill:'listening'};
+    listeningRun={...item,questions,heard:item.choice!=null};
+    if(page==='practice')render();else setPage('practice');
+    return {success:!!document.getElementById('maya-planned-listening')};
+  };
   function renderPlannedListening(){
     const run=listeningRun,q=run?.questions[run.index];
+    const checkpoint=()=>MayaActions.remember('listening',{id:run.id,level:run.level,index:run.index,question:q?.question,choice:run.choice,answered:run.answered,correct:run.correct,phase:run.choice===null?'listen':'result'});
+    if(q)checkpoint();else MayaActions.remember('classroom',{phase:'next'});
     shell('Dinleme çalışması','<section class="card" id="maya-planned-listening"></section>');
     const host=document.getElementById('maya-planned-listening');if(!host)return;
     if(!q){host.innerHTML='<h2>'+(!run.questions.length?'Bu seviyede hazır dinleme bulunamadı':'Dinleme oturumu tamamlandı')+'</h2><p>'+run.answered+' yanıt · '+run.correct+' doğru. Atlanan sorular yeterlilik kanıtı değildir.</p><button class="btn" id="maya-listen-return">Programa dön</button>';host.querySelector('button').onclick=()=>{listeningRun=null;plannedStudy=null;setPage('program');};return;}
     host.innerHTML='<span class="badge">'+(run.index+1)+' / '+run.questions.length+'</span><h2>Dinle ve anla</h2><p>Önce Almanca kaydı dinle. Seçenekler kayıt bittikten sonra açılacak.</p><button class="btn" id="maya-listen-play">Dinle</button><p id="maya-listen-status" role="status"></p><div id="maya-listen-options"></div><button class="btn ghost" id="maya-listen-next">'+(run.choice!==null?'Sonraki soru':'Atla')+'</button>';
     const options=host.querySelector('#maya-listen-options'),status=host.querySelector('#maya-listen-status'),play=host.querySelector('#maya-listen-play');
-    function showOptions(){if(!run.heard)return;options.innerHTML='<h3>'+esc(q.question)+'</h3>'+q.options.map((x,i)=>'<button class="btn ghost" data-listen-option="'+i+'" '+(run.choice!==null?'disabled':'')+'>'+esc(x)+'</button>').join(' ')+(run.choice!==null?'<p>'+ (run.choice===window.MayaCore.answerIndex(q)?'Doğru. ':'Yanlış. ')+esc(q.explanation||'')+'</p>':'');options.querySelectorAll('[data-listen-option]').forEach(btn=>btn.onclick=()=>{if(run.choice!==null||!run.heard)return;run.choice=Number(btn.dataset.listenOption);run.answered++;const ok=run.choice===window.MayaCore.answerIndex(q);if(ok)run.correct++;learningEngine?.record({id:run.id+'-'+run.index,questionKey:'listen:'+run.level+':'+String(q.question),nodeId:'de:'+run.level.toLowerCase()+'-listen',topic:'Dinleme ve anlama',skill:'listening',level:run.level,correct:ok,assisted:false});state.attempts.push({ok,skill:'listening',level:run.level,at:Date.now()});save();host.querySelector('#maya-listen-next').textContent='Sonraki soru';showOptions();});}
+    function showOptions(){if(!run.heard)return;options.innerHTML='<h3>'+esc(q.question)+'</h3>'+q.options.map((x,i)=>'<button class="btn ghost" data-listen-option="'+i+'" '+(run.choice!==null?'disabled':'')+'>'+esc(x)+'</button>').join(' ')+(run.choice!==null?'<p>'+ (run.choice===window.MayaCore.answerIndex(q)?'Doğru. ':'Yanlış. ')+esc(q.explanation||'')+'</p>':'');options.querySelectorAll('[data-listen-option]').forEach(btn=>btn.onclick=()=>{if(run.choice!==null||!run.heard)return;run.choice=Number(btn.dataset.listenOption);run.answered++;const ok=run.choice===window.MayaCore.answerIndex(q);if(ok)run.correct++;checkpoint();learningEngine?.record({id:run.id+'-'+run.index,questionKey:'listen:'+run.level+':'+String(q.question),nodeId:'de:'+run.level.toLowerCase()+'-listen',topic:'Dinleme ve anlama',skill:'listening',level:run.level,correct:ok,assisted:false});state.attempts.push({ok,skill:'listening',level:run.level,at:Date.now()});save();host.querySelector('#maya-listen-next').textContent='Sonraki soru';showOptions();});}
     showOptions();
     play.onclick=async()=>{play.disabled=true;try{await window.MayaSpeech.speak(q.audioText,{language:'de',allowOffline:false,status:m=>{status.textContent=m||'';}});if(listeningRun===run&&run.questions[run.index]===q&&host.isConnected){run.heard=true;status.textContent='Şimdi yanıtını seç.';showOptions();}}catch(error){status.textContent='Ses oynatılamadı. Yeniden dene veya soruyu atla.';}finally{play.disabled=false;}};
     host.querySelector('#maya-listen-next').onclick=()=>{window.MayaSpeech?.stop();run.index++;run.heard=false;run.choice=null;renderPlannedListening();};
@@ -842,7 +868,7 @@
   window.aiRefreshDaily=()=>{dailyPack=null;window.deutschaiStore.removeItem('deutschai-ai-daily-v1');ask('daily','Bugünkü planı son cevaplarım ve yanlışlarıma göre yeniden düzenle.')};
 
   const liveScenarios={vorstellen:'Kendini tanıt',einkaufen:'Marketten alışveriş',restaurant:'Restoranda sipariş',arzt:'Doktordan randevu',weg:'Yol tarifi sor'};
-  const liveVoices=['Kore','Puck','Charon','Zephyr','Aoede','Leda','Orus','Fenrir','Callirrhoe','Autonoe','Enceladus','Iapetus','Umbriel','Algieba','Despina','Erinome','Algenib','Rasalgethi','Laomedeia','Achernar','Alnilam','Schedar','Gacrux','Pulcherrima','Achird','Zubenelgenubi','Vindemiatrix','Sadachbia','Sadaltager','Sulafat'];
+  const liveVoices=['Kore'];
   let liveSocket=null,liveStream=null,liveContext=null,liveProcessor=null,liveSource=null,liveMute=null,liveActive=false,liveConnecting=false,liveGreetingPending=false,liveToolPending=false,liveNextPlay=0,liveSounds=new Set(),liveEntries=[],liveUserDraft='',liveAIDraft='';
   function liveStatus(text,active=liveActive){const el=document.querySelector('#ai-live-status');if(el)el.textContent=text;const led=document.querySelector('#ai-live-led');if(led)led.classList.toggle('on',active);document.querySelector('#ai-live-orb')?.classList.toggle('on',active);const start=document.querySelector('#ai-live-start');if(start){start.disabled=liveConnecting||liveActive;start.setAttribute('aria-label',liveConnecting?'Gemini Live bağlanıyor':active?'Canlı konuşma açık':'Gemini Live ile konuşmayı başlat')}const trigger=document.querySelector('#ai-live-trigger');if(trigger){trigger.disabled=liveConnecting;trigger.innerHTML=active?'<span class="trigger-icon">■</span> Konuşmayı bitir <span class="trigger-arrow">×</span>':liveConnecting?'<span class="trigger-icon spin">◌</span> Bağlanıyor…':'<span class="trigger-icon">🎙</span> Maya ile çalışmaya başla <span class="trigger-arrow">→</span>'}const stop=document.querySelector('#ai-live-stop');if(stop)stop.hidden=!liveActive;const input=document.querySelector('#ai-live-typed'),send=document.querySelector('#ai-live-send');if(input)input.disabled=!liveActive;if(send)send.disabled=!liveActive;}
   function livePaint(){const box=document.querySelector('#ai-live-transcript');if(!box)return;box.innerHTML='';if(!liveEntries.length&&!liveUserDraft&&!liveAIDraft){box.innerHTML='<p class="muted">Başlatınca öğretmen Almanca selam verir ve seçtiğin senaryoyla konuşmaya başlar.</p>';return;}for(const e of liveEntries){const row=document.createElement('div');row.className='ai-live-message '+e.role;row.textContent=e.text;box.appendChild(row)}if(liveUserDraft){const row=document.createElement('div');row.className='ai-live-message user';row.textContent=liveUserDraft;box.appendChild(row)}if(liveAIDraft){const row=document.createElement('div');row.className='ai-live-message assistant';row.textContent=liveAIDraft;box.appendChild(row)}box.scrollTop=box.scrollHeight;}
