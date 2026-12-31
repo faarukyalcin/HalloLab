@@ -487,7 +487,7 @@
         if(draft){
           prof.entryPath=draft.path;
           if(draft.path==='known'&&MayaGuide.levels.includes(draft.level))prof.level=draft.level;
-          prof.guide={history:[{title:MayaGuide.sceneFor(goal)[0],missed:!!draft.review}]};
+          prof.guide={history:[{title:(draft.path==='zero'?MayaGuide.scenes[0]:MayaGuide.sceneFor(goal))[0],missed:!!draft.review}]};
         }
         prof.dailyMinutes=dailyMinutes;prof.learningPath=path;prof.onboardingComplete=true;
         store.setItem('deutschai-ai-profile-v1',JSON.stringify(prof));
@@ -666,6 +666,10 @@ const editMemoryKey='deutschai-edit-memory-v1';
     return {curriculumNext:window.deutschaiNextEducation?.()||null,welcomeTour:tourState(),conversationMemory:editMemory(),mastery:window.deutschaiMasterySummary?.()||null,learningGoal:window.deutschaiGetLearningGoal?.()||null,weeklyProgram:window.deutschaiWeeklyContext?.()||null,level,placementLevel:levels.includes(t.level)?t.level:null,goal:levels.includes(personal.goal)?personal.goal:null,dailyMinutes:Number(p.dailyMinutes)||Number(s.daily)||20,completedLessons:Array.isArray(s.completed)?s.completed.length:0,learnedWords:Object.keys(s.learned||{}).length,focusAreas:Array.isArray(p.focusAreas)?p.focusAreas.filter(x=>typeof x==='string').slice(0,10).map(x=>x.slice(0,100)):[],planDate:d.date||null,plan:Array.isArray(d.content?.schedule)?d.content.schedule.slice(0,12).map((x,i)=>({title:String(x.activity||x.title||'').slice(0,150),minutes:Number(x.minutes)||0,done:s.dailyPlanProgress?.date===d.date&&!!s.dailyPlanProgress?.completed?.[i]})):[],theme:s.theme||'dark',shortcuts:Array.isArray(s.mobileShortcuts)?window.MayaCore?.shortcuts(s.mobileShortcuts,editRoutes)||s.mobileShortcuts.slice(0,4):['home','learn','program','progress']};
   }
   function felcanScreenContext(questionNumber){
+    const page=window.mayaRouteState?.().page;
+    if(['exam','placement'].includes(page)||document.querySelector('#da-auth-screen:not([hidden])'))return {page,questions:[],studyText:'Ölçüm veya hesap ekranında içerik yardımı kapalı.'};
+    const intro=document.querySelector('dialog.mc[open][data-intro]');
+    if(intro)return {page:'lessons',surface:'classroom',questions:[],studyText:intro.querySelector('main')?.innerText.slice(0,500),step:intro.dataset.intro};
     const classroom=document.querySelector('dialog.mc.quiz-mode[open]');
     if(classroom){
       const item=classroom.mayaQuestion?.(questionNumber||undefined);

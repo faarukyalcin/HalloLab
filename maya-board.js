@@ -120,7 +120,7 @@ function navigate(target){
  }
  if(modal&&target==='resume'){
   modal.querySelector('[data-mc=resume]')?.click();
-  return {success:modal.classList.contains('quiz-mode')||!!modal.querySelector('[data-mc=board],[data-mc=write],[data-mc=quiz]')};
+  return {success:modal.hasAttribute('data-intro')||modal.classList.contains('quiz-mode')||!!modal.querySelector('[data-mc=board],[data-mc=write],[data-mc=quiz]')};
  }
  const homeTool=['notes','map','resume'].includes(target);
  modal?.close();
@@ -151,7 +151,10 @@ function command(input){
 document.addEventListener('submit',e=>{
  if(!e.target.matches('.mb-form'))return;
  e.preventDefault();const input=e.target.querySelector('input');
- if(command(input.value).success)input.value='';
+ const action=window.MayaActions.parse(input.value);
+ if(action){
+  window.MayaActions.run(action).then(r=>{if(r.success)input.value='';else if(r.error)window.hlNotice?.(r.error);}).catch(()=>window.hlNotice?.('İşlem tamamlanamadı.'));
+ }else if(command(input.value).success)input.value='';
 });
 document.addEventListener('click',e=>{
  const b=e.target.closest('.mb-shell [data-mb]');if(!b)return;

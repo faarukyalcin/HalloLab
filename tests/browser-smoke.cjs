@@ -64,7 +64,7 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('deutschai-ai-placement-exam-v1')).id),examId);
    await page.setViewportSize({width:390,height:844});await page.goto(base+'/#learn');await page.locator('.maya-learn-hub').waitFor();
    const dock=page.locator('body > .maya-persistent-dock .maya-dock');assert.deepEqual(await dock.locator('[data-maya-route]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mayaRoute)),['home','learn','maya','program','progress']);
-   await dock.locator('button[data-maya-route="maya"]').click();assert.ok(page.url().endsWith('#learn'));await page.goto(base+'/#maya');await page.locator('.maya-ai-page .maya-chat-form').waitFor();
+   await dock.locator('button[data-maya-route="maya"]').click();assert.ok(page.url().endsWith('#learn'));await page.locator('#da-auth-screen:not([hidden])').waitFor({timeout:3000});await page.goto(base+'/?text=1#maya');await page.locator('.maya-ai-page .maya-chat-form').waitFor();
    await page.locator('.maya-ai-page [data-maya-prompt]').first().click();assert.ok((await page.locator('#maya-chat-input').inputValue()).length>5,'prompt should prepare a draft');assert.equal(await page.locator('.maya-chat-log').isVisible(),false,'prompt draft must not send automatically');
    await page.reload();await page.locator('.maya-ai-page .maya-chat-form').waitFor();assert.ok(page.url().endsWith('#maya'));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'Maya mobile page overflow');
@@ -313,7 +313,10 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await account.locator('#da-ob-flip').click();assert.equal(await account.locator('#da-ob-meaning').textContent(),'Merhaba!');
    await account.locator('#da-ob-next').click();await account.locator('#da-auth-screen').waitFor({state:'hidden'});
    const firstStep=k=>account.locator('.mc [data-mc="first-'+k+'"]').click({timeout:4500});
-   await firstStep('hi');await firstStep('next');await firstStep('right');
+   await firstStep('hi');await firstStep('next');
+   await account.locator('.mc [data-mc="close"]').click();
+   await account.reload();await account.locator('.maya-mobile .mc-entry [data-mc=resume]').click();
+   await firstStep('right');
    await account.locator('.mc [data-intro] input').fill('Ich heiße QA.');
    await account.locator('.mc [data-intro] button').click();
    await account.locator('.mc[data-intro="4"]').waitFor({timeout:4000});
@@ -328,6 +331,9 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await account.evaluate(()=>scrollTo(0,0));
    const goal=await account.evaluate(()=>window.deutschaiGetLearningGoal());
    assert.equal(goal.type,'goethe');assert.equal(goal.targetLevel,'B1');assert.equal(goal.dailyMinutes,15);
+   const result=await account.evaluate(()=>MayaActions.run(MayaActions.parse('15 dakikalık program yap')));
+   assert.ok(result.success,JSON.stringify(result));
+   assert.ok(result.plan.days.every(day=>day.tasks.reduce((n,t)=>n+t.minutes,0)===15));
    await account.goto(base+'/#program');await account.locator('#da-study-program').waitFor();
    assert.ok((await account.locator('#da-study-program').textContent()).includes('15 dakika'));
    await account.evaluate(()=>{window.MayaSpeech={speak:async()=>{},stop(){}};window.deutschaiStartPlannedStudy({route:'practice',skill:'listening',activity:'Dinleme'});});

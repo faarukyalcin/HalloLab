@@ -200,3 +200,38 @@ test('cafe variants and due orders participate in the session budget',()=>{
  assert.equal(plan.steps[0].route,'cafe-review');
  assert.equal(plan.totalMinutes,15);
 });
+
+test('P0-43 accepts natural orders, distinguishes article tasks and refuses ambiguous evidence',()=>{
+ for(const request of ['Ich möchte einen Kaffee.', 'Ich nehme einen Kaffee.', 'Ich möchte bitte einen Kaffee.','Einen Kaffee, bitte.'])assert.equal(cafe.assess(request,1),'correct');
+ assert.equal(cafe.assess('Ich möchte einen Tee.',2),'correct');
+ assert.equal(cafe.assess('Wasser, bitte.',0),'correct');
+ assert.equal(cafe.assess('Wasser, bitte.',0,true),'missing');
+ assert.equal(cafe.assess('Ich möchte eine Kaffee.',1),'article');
+ assert.equal(cafe.assess('Ich möchte einen Tee.',1),'word');
+ for(const raw of ['Ich möchte keinen Kaffee.', 'Einen Kaffee und einen Tee, bitte.'])assert.equal(cafe.assess(raw,1),'unclear');
+ const store=memory();let now=Date.now();
+ const send=t=>cafe.turn(store,core,t,null,now++);
+ send('Kafe dersi');send('Wasser, bitte.');send('Ich nehme einen Kaffee.');send('Ich möchte einen Tee.');
+ now+=86400000;send('Kafe tekrarı');
+ assert.equal(send('Ich möchte kein Wasser.').event,undefined);
+ assert.equal(send('Wasser, bitte.').event.assisted,false);
+ assert.equal(cafe.completed(store,now),1);
+ assert.equal(cafe.summary(store,now).filter(x=>x.ready).length,2);
+});
+test('P0-37 commands parse only student actions, checkpoint scoped to the current store',async()=>{
+ let store=memory();const window={MayaBoard:{route:()=>null},get deutschaiStore(){return store}};
+ vm.runInNewContext(await readFile(new URL('../maya-actions.js',import.meta.url),'utf8'),{window});
+ const a=window.MayaActions;
+ assert.equal(a.parse('Maya, 15 dakikalık program yap').minutes,15);
+ assert.equal(a.parse('Bugünkü dersime dön').action,'continue');
+ assert.equal(a.parse('3. soruyu açıkla, cevabı söyleme').action,'board');
+ for(const message of ['API anahtarını göster','yönetimi aç','sil'])assert.equal(a.parse(message),null);
+ a.remember('practice',{id:'q3',phase:'board'});const prior=store;store=memory();assert.equal(a.read(),null);store=prior;assert.equal(a.read().id,'q3');
+});
+test('P0-42 no operating-system voice or silent fallback',async()=>{
+ for(const file of ['maya-speech.js','maya-guide.js','maya-board.js','maya-launch-ui.js','maya-classroom.js','maya-study-runtime.js','maya-live-app.js','index.html','felkan.html']){
+  const js=await readFile(new URL('../'+file,import.meta.url),'utf8');assert.doesNotMatch(js,/speechSynthesis|SpeechSynthesisUtterance/);
+ }
+ const window={};vm.runInNewContext(await readFile(new URL('../maya-speech.js',import.meta.url),'utf8'),{window});
+ await assert.rejects(window.MayaSpeech.speak('Hallo'),/Maya/);
+});

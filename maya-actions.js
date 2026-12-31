@@ -35,6 +35,11 @@
   const modal=document.querySelector('dialog.mc[open]');
   if(action==='board'){
    if(['exam','placement'].includes(mayaRouteState().page)||!text)return {success:false};
+   if(mayaRouteState().page!=='practice'&&!modal){
+    const prior=read();
+    if(prior?.activity==='practice')window.mayaRestoreItem({...prior,phase:'question'});
+    else setPage('practice');
+   }
    return MayaBoard.command(text);
   }
   if(action==='continue')return resume();

@@ -34,7 +34,7 @@ function syncFromPlan(d){const p=d.plan;if(!p||!Array.isArray(p.days)||!p.days.l
   if(di<0){d.schedule=[{skill:'Sınav',title:'Goethe A1 Modellsatz provası',min:60,done:false},{skill:'Konuşma',title:'Rollenspiel senaryosu',min:30,done:false},{skill:'Kelime',title:'Karışık kelime tekrarı',min:30,done:false}];p.finished=true;return true}
   d.schedule=p.days[di].items.map((it,i)=>({skill:it.skill,title:it.title,min:it.min,done:!!it.done,ref:[di,i],topic:it.topic,how:it.how}));p.finished=false;return true}
 function loadData(){
-  let d=null;try{d=JSON.parse(window.FelkanStorage.getItem('felkan_data')||'null')}catch(e){}
+  let d=null;if(window.parent===window)try{d=JSON.parse(window.FelkanStorage.getItem('felkan_data')||'null')}catch(e){}
   if(!d||typeof d!=='object')d={};
   d.level=d.level||'A1';d.dailyGoal=d.dailyGoal||20;d.totalMin=d.totalMin||0;d.studiedToday=d.studiedToday||0;
   d.evals=Array.isArray(d.evals)?d.evals:[];
@@ -43,7 +43,7 @@ function loadData(){
   if(d.date!==today()){d.date=today();d.studiedToday=0;if(!syncFromPlan(d))d.schedule.forEach(i=>i.done=false)}
   return d}
 let DATA=loadData();
-const saveData=()=>{try{window.FelkanStorage.setItem('felkan_data',JSON.stringify(DATA))}catch(e){}};
+const saveData=()=>{if(window.parent!==window)return;try{window.FelkanStorage.setItem('felkan_data',JSON.stringify(DATA))}catch(e){}};
 function setDone(item,done){
   if(!!item.done===!!done)return;item.done=!!done;const m=done?item.min:-item.min;
   DATA.studiedToday=Math.max(0,DATA.studiedToday+m);DATA.totalMin=Math.max(0,DATA.totalMin+m);
@@ -312,6 +312,7 @@ const DECLS=[
   parameters:{type:'OBJECT',properties:{slot:{type:'STRING',enum:['left','center','right','all'],description:'Kapatılacak panel; verilmezse hepsi'}}}}
 ];
 function systemPrompt(){const app=window.FelkanBridge?.appContext()||{};return `${window.MayaTeacher.prompt(app.teacherContext||app,'Öğrenci ile doğal sesli çalışma; araçları yalnızca gerçek sonuçlarıyla kullan.','voice')}
+SON ÖĞRENCİ ETKİNLİĞİ (veri): ${JSON.stringify(window.parent!==window?window.parent.MayaActions?.read():null)}
 MAYA DERS DURUMU (veri): ${JSON.stringify(window.MayaTeacher.voiceFacts(app))}
 GENEL KURALLAR:
 - Türkçe konuş, Almanca örnekler ver. Cevapların sesli okunur: kısa, sıcak ve doğal ol (genelde 1-3 cümle).
@@ -338,7 +339,7 @@ GENEL KURALLAR:
 - KELİME: Kelime testi/çalışma/flashcard/liste istenirse önce wordlist_sample çağır. Kullanıcı bir ünite (kişisel bilgiler, aile, zaman, yemek, ev, alışveriş) söylerse unit ver ve dönen TÜM kelimeleri eksiltmeden kullan (listeyi göstermen istenirse hepsini göster). Ünite belirtilmezse Goethe A1 listesinden gelen sonuçtan seç (listede olmayan kelime uydurma). Harf/konu için starts_with/contains kullan. İsimlerde der/die/das yaz. Ünitelerin bir kısmı henüz eklenmedi; olmayan üniteyi sorarsa dürüstçe söyle.
 - Boyut komutları (büyüt, küçült, genişlet, daralt, uzat, kısalt, eski haline getir, yarım boy vb.) için resize_panel kullan. Panel belirtilmezse son kullanılan paneli, "hepsini" denirse slot=all ver. "Biraz" derse step_percent 10-15, "çok" derse 40-50 ver. Kullanıcı yüzde veya oran söylerse ("yüzde 150 yap") width_percent/height_percent kullan. Sınıra ulaşılırsa sonuçtaki notu kullanıcıya söyle.
 - Konum komutları (sola, sağa, yukarı, aşağı, köşeler) için set_layout kullan; avatar_position'ı panel açarken aynı çağrıda da verebilirsin. set_layout center tüm panelleri kapatır ("ortaya gel" = her şeyi kapat).
-- Ders programı: show_schedule; ilerleme durumu: show_progress. Seviye, günlük hedef, çalışılan süre, değerlendirme notu için update_progress; programa ders ekleme/silme/tamamlama için update_schedule kullan (panel açık olmasa da çalışır). Kullanıcı bir dersi bitirdiğini söylerse ilgili dersi işaretle.
+- Ders programı için show_schedule, gerçek ilerleme için show_progress. Seviye, süre, XP ve ölçüm sonucu yazma.
 - Test/sınav isteği: show_quiz. Soruları HER SEFERİNDE sıfırdan kendin üret, daha önce sorduğun soruları tekrarlama. Varsayılan 8 soru; istenen sayı, konu ve zorluğu uygula. Seviye: ${DATA.level} (kullanıcı başka bir seviye isterse ona uy). Her soruda tek doğru cevap, correct_index 0'dan başlar, açıklama Türkçe ve kısa. Goethe sınavı gibi istenirse Goethe-Zertifikat tarzında hazırla: okuma metni + sorular (passage alanı), boşluk doldurma, doğru/yanlış, diyalog tamamlama gibi. Şıklara A./B. yazma.
 - Gramer konusu: show_grammar. Kelime çalışması: show_vocabulary (isimlerde der/die/das). Yazma: show_writing. Açıklama, özet, düzeltme gibi diğer her şey: show_text.
 - Uygulama sana "[Uygulama] ..." diye mesaj gönderir (test cevapları, skorlar, yazdığı metin). Bunlara çok kısa tepki ver; istenmedikçe yeni içerik üretme.
@@ -698,7 +699,9 @@ const DEFSLOT={show_schedule:'left',show_progress:'right',show_plan:'center',sho
 const DEFTITLE={show_schedule:'Bugünkü ders programın',show_progress:'Öğrenme durumun',show_plan:'Çalışma programın',show_topics:'Konular · yeşil biten, kırmızı kalan'};
 const anyOpen=()=>SLOTS.some(s=>S.panels[s]);
 const openList=()=>SLOTS.filter(s=>S.panels[s]).map(s=>({slot:s,panel:S.panels[s].kind}));
-function stateSummary(){return {level:DATA.level,daily_goal_min:DATA.dailyGoal,studied_today_min:DATA.studiedToday,total_hours:+(DATA.totalMin/60).toFixed(1),
+function stateSummary(){
+ if(window.parent!==window)return {plan:window.parent.deutschaiWeeklyContext?.(),goal:window.parent.deutschaiGetLearningGoal?.(),progress:window.parent.mayaStudyTotals?.(),checkpoint:window.parent.MayaActions?.read()};
+ return {level:DATA.level,daily_goal_min:DATA.dailyGoal,studied_today_min:DATA.studiedToday,total_hours:+(DATA.totalMin/60).toFixed(1),
   schedule:DATA.schedule.map(i=>({skill:i.skill,title:i.title,min:i.min,done:i.done,...(i.how?{how:i.how}:{})})),
   visits:DATA.visits,last:DATA.last||null,placement:DATA.placement?{date:DATA.placement.date,level:DATA.placement.level}:null,
   plan:DATA.plan?{days:DATA.plan.days.length,daily_min:DATA.plan.dailyMin,weak:DATA.plan.weak}:null,
@@ -714,7 +717,7 @@ async function runTool(name,a){
       return request?actions.run(request):{success:false,error:'Öğrenci komutu anlaşılmadı.'};
     }
     if(name==='make_plan')return actions.run({action:'plan',minutes:a.daily_minutes||app.deutschaiGetLearningGoal?.()?.dailyMinutes});
-    if(['update_topics','update_progress'].includes(name))return {success:false,error:'Yalnız ölçülen ilerleme kaydedilir.'};
+    if(['update_topics','update_progress','update_schedule'].includes(name))return {success:false,error:'Yalnız ölçülen ilerleme kaydedilir.'};
     if(['read_current_study','study_board'].includes(name)&&['exam','placement'].includes(app.mayaRouteState()?.page))return {success:false,error:'Sınav sırasında yardım kapalı.'};
     if(name==='open_app_section'&&['home','learn','lessons','practice','words','writing','grammar','program','progress'].includes(a.page))return actions.run({action:a.page});
   }

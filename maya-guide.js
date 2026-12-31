@@ -101,7 +101,7 @@ function start(screen,login,register){
    if(k==='register')register({goal,path,minutes,level:path==='known'?level:'',target:goal==='goethe'?target:'',deadline,score:path==='unsure'?score:null,review:!!host.review});
   };
  }
- function practice(){lesson(host,sceneFor(goal),path,result=>{host.review=result.missed;step=4;draw();},()=>{step=2;draw();});}
+ function practice(){lesson(host,path==='zero'?scenes[0]:sceneFor(goal),path,result=>{host.review=result.missed;step=4;draw();},()=>{step=2;draw();});}
  draw();
 }
 function coach(overview,profile,goal,save,navigate){
