@@ -68,7 +68,7 @@
         dialog.querySelector('#maya-demo-flip').onclick = () => { flipped = !flipped; render(); };
         dialog.querySelector('#maya-demo-listen').onclick = async () => {
           if (!await speakDe(flipped ? card.ex : card.de)) {
-            dialog.querySelector('#maya-demo-listen').textContent = 'Ses yok · Tekrar dene';
+            const button=dialog.querySelector('#maya-demo-listen');if(button)button.textContent='Ses yok · Tekrar dene';
           }
         };
         dialog.querySelector('#maya-demo-next').onclick = () => {

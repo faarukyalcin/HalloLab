@@ -351,7 +351,7 @@ const mayaRecentTurns=[];
 let mayaInput='',mayaOutput='';
 function buildSetup(c,handle){
   const speech={voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}};
-  const s={model:'models/'+c.model,systemInstruction:{parts:[{text:systemPrompt()+(handle?'':mayaReconnectContext())}]},tools:[{functionDeclarations:DECLS}],inputAudioTranscription:{},outputAudioTranscription:{},sessionResumption:handle?{handle}:{}};
+  const s={model:'models/'+c.model,systemInstruction:{parts:[{text:systemPrompt()+(handle?'':mayaReconnectContext())}]},tools:[{functionDeclarations:window.parent===window?DECLS:DECLS.filter(tool=>!['update_schedule','update_progress','update_topics'].includes(tool.name))}],inputAudioTranscription:{},outputAudioTranscription:{},sessionResumption:handle?{handle}:{}};
   if(c.fmt===0)s.generationConfig={responseModalities:['AUDIO'],speechConfig:speech};
   else{s.responseModalities=['AUDIO'];s.speechConfig=speech}
   return {setup:s};

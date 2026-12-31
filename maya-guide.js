@@ -105,7 +105,7 @@ function start(screen,login,register){
  draw();
 }
 function coach(overview,profile,goal,save,navigate){
- const row=sceneFor(goal?.type),memory=profile.guide||{},history=memory.history||[];
+ const row=profile.learningPath==='zero'&&window.MayaClassroom?.introDue()?scenes[0]:sceneFor(goal?.type),memory=profile.guide||{},history=memory.history||[];
  const track={work:[5,0,6,1],travel:[6,1,8,0],family:[3,0,2,10],relocation:[2,10,9,8],goethe:[0,3,1,2],ydt:[4,7,5,3],conversation:[1,0,8,7],general:[7,0,3,1]};
  const last=history.at(-1),review=history.find(x=>x.missed),priority=scenes.find(s=>s[0]===review?.title)||[row,...(track[goal?.type]||[]).map(i=>scenes[i]),...scenes].find(s=>!history.some(x=>x.title===s[0]))||row;
  const exam=['goethe','ydt'].includes(goal?.type);

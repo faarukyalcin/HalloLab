@@ -111,7 +111,7 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    });
    console.log('question contrast',JSON.stringify(ratios));
    assert.ok(ratios.every(x=>x>=4.5),JSON.stringify(ratios));
-   for(const [width,light] of [[2048,false],[1366,false],[1230,true],[1229,false],[1024,true],[1000,false],[999,true],[390,false],[390,true],[320,false]]){
+   for(const [width,light] of [[2048,false],[1366,false],[1230,true],[1229,false],[1024,true],[1000,false],[999,true],[390,false],[390,true],[430,true],[360,false],[320,false]]){
      await studio.setViewportSize({width,height:850});
      await studio.evaluate(light=>{state.theme=light?'light':'dark';render()},light);
      await studio.locator('.mc-entry:visible').waitFor();
@@ -187,6 +187,12 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await visitor.locator('#maya-demo-flip').click();await visitor.locator('#maya-demo-card, #maya-demo-flip').first().waitFor();
    await visitor.locator('#maya-guest-demo .maya-modal-close').click();
    await visitor.locator('#da-forgot-btn').click();await visitor.locator('#maya-password-help input[name="code"]').waitFor();
+   await visitor.reload();
+   const guestPick=k=>visitor.locator('.mg-panel [data-guide="'+k+'"]').click({timeout:5000});
+   await guestPick('ydt');await guestPick('zero');await guestPick('next');await guestPick('m15');await guestPick('begin');
+   assert.match(await visitor.locator('.mg-panel').innerText(),/Wie heißen Sie/);
+   assert.doesNotMatch(await visitor.locator('.mg-panel').innerText(),/weil/);
+   assert.equal(await visitor.evaluate(()=>MayaCore.examOptionCount({type:'ydt'})),5);
    await visitor.close();
    // Isolated authenticated admin fixture: no actual user data, auth or API requests.
    const fixture={id:'browser-fixture-admin',username:'qa_maya',firstName:'QA',lastName:'Fixture',email:'qa@example.invalid',role:'admin'};
@@ -366,6 +372,16 @@ const server=http.createServer((req,res)=>{let pathname=decodeURIComponent(new U
    await center.click();await speaking.waitFor({timeout:4000});
    assert.ok(await account.evaluate(()=>{const {s,source,ws}=window.__session;return !s.paused&&s.ws===ws&&s.sources.has(source)&&s.playGain.gain.value===1&&location.hash==='#home'}));
    await center.click();await paused.waitFor({state:'attached',timeout:4000});
+   const shared=await account.evaluate(async()=>{
+     setPage('practice');
+     const voice=document.querySelector('#da-felcan-runtime iframe').contentWindow.felkanDebug;
+     const request='3. soruyu açıkla, cevabı söyleme';
+     const spoken=await voice.runTool('student_action',{text:request});
+     const written=await MayaActions.run(MayaActions.parse(request));
+     return [spoken.number,written.number,spoken.step,written.step,MayaActions.read()?.id===document.getElementById('q-2').dataset.exercise];
+   });
+   assert.deepEqual(shared,[3,3,1,1,true]);
+   await account.evaluate(()=>setPage('home'));
    await account.locator('#da-account-action').click();await account.locator('.da-profile-aurora').waitFor();
    await account.waitForFunction(()=>document.getElementById('maya-profile-style')?.media==='all'&&parseInt(getComputedStyle(document.querySelector('.da-profile-aurora')).borderRadius)>=20);
    await account.locator('#da-profile-privacy').click();await account.locator('.maya-privacy-dialog[open]').waitFor();await account.locator('[data-privacy-cancel]').click();

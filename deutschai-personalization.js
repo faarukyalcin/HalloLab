@@ -48,8 +48,14 @@ window.deutschaiSaveLearningGoal=async input=>{
  window.deutschaiApplyLearningGoal?.(goal);
  window.dispatchEvent(new CustomEvent('deutschai:learning-goal-changed',{detail:goal}));
  if(input.localSchedule===true){
-  const days=fallbackWeek(pref,state());
-  const plan={week:weekStart(),minutes,goal:type,focus:pref.focus,learningGoalRevision:goal.updatedAt,days,done:{},fallback:true};
+  const prior=existingPlan();
+  const sameWeek=prior?.week===weekStart()&&prior.days?.length===7&&prior.goal===type;
+  const days=sameWeek?prior.days.map(day=>{
+    if(day.tasks?.length!==2)return day;
+    const split=Math.max(5,Math.min(minutes-5,Math.round(minutes*day.tasks[0].minutes/(prior.minutes||20))));
+    return {...day,tasks:day.tasks.map((t,j)=>({...t,minutes:j?minutes-split:split}))};
+  }):fallbackWeek(pref,state());
+  const plan={week:weekStart(),minutes,goal:type,focus:pref.focus,learningGoalRevision:goal.updatedAt,days,done:sameWeek?prior.done||{}:{},fallback:true};
   store().setItem(PLAN,JSON.stringify(plan));
   const host=document.getElementById('da-study-program');if(host)renderProgram(host,state());
   return {success:!!window.deutschaiWeeklyContext(),goal};
@@ -127,6 +133,15 @@ function drawWeek(host,plan){
 }
 window.mayaSetMinutes=minutes=>window.deutschaiSaveLearningGoal({...read(GOAL),type:read(GOAL)?.type||'general',dailyMinutes:minutes,localSchedule:true});
 function fallbackWeek(p,s){
+ if(['goethe','ydt'].includes(p.goal)){
+  const goethe=p.goal==='goethe';
+  const skills=goethe?['Okuma','Dinleme','Yazma','Konuşma']:['Kelime','Dil bilgisi','Okuma','Cümle tamamlama'];
+  const first=Math.max(5,Math.round(p.minutes*.5));
+  return weekdays.map((_,i)=>({topic:(goethe?'Goethe':'YDT')+' · '+skills[i%4],tasks:[
+   {activity:skills[i%4]+' çalışması',route:(goethe?['lessons','practice','writing','writing']:['words','grammar','lessons','practice'])[i%4],minutes:first},
+   {activity:i===6?'Haftalık deneme':'Günün kısa tekrarı',route:i===6?'exam':'practice',minutes:p.minutes-first}
+  ]}));
+ }
  const focus=p.focus==='grammar'?'Gramer':p.focus==='speaking'?'Konuşma':p.focus==='vocabulary'?'Kelime':p.focus==='listening'?'Dinleme':p.focus==='writing'?'Yazma':'Karma tekrar';
  const first=Math.max(5,Math.round(p.minutes*.4)),second=p.minutes-first;
  return weekdays.map((_,i)=>({topic:[focus,'Yeni ders','Kelime ve tekrar','Konuşma alıştırması','Gramer ve uygulama','Okuma / dinleme','Haftalık tekrar'][i],tasks:[{activity:i===6?'Haftalık öğrendiklerini tekrar et':'Seviyene uygun Almanca dersini çalış',minutes:first},{activity:i===6?'Yanlışlarını gözden geçir':'Kelime ve gramer alıştırmalarını yap',minutes:second}]}));

@@ -4,7 +4,7 @@ const evidence=(id,mark=false)=>window.MayaCafe.evidence(window.deutschaiStore,'
 let focused;
 function remember(e){
  const card=e.target.closest?.('#questions .question');
- if(card)focused=card;
+ if(card){focused=card;if(!card.dataset.done)window.mayaSavePractice?.(card);}
 }
 for(const name of ['focusin','pointerdown','click'])document.addEventListener(name,remember,true);
 function target(n){

@@ -782,6 +782,7 @@ window.mayaRestoreItem=item=>{
  const card=document.getElementById('q-'+pos);
  if(!card||card.dataset.exercise!==item.id)return {success:false};
  card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'center'});
+ window.mayaSavePractice(card,item.phase,item.result);
  if(item.phase==='board')return MayaBoard.act('open',pos+1);
  if(item.phase==='result')card.querySelector('.feedback').textContent='Önceki deneme · '+(item.result?'Doğru':'Yanlış')+(item.assisted?' · Destekli':'');
  return {success:true,number:pos+1};

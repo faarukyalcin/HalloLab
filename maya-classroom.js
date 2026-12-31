@@ -59,8 +59,9 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
   window.addEventListener('hashchange',onRoute);
   d.onclose=()=>{stop();window.removeEventListener('hashchange',onRoute);d.remove();if(root.isConnected)refresh();};
   function frame(title,body,subtitle='',mood=''){
-   stop();d.classList.remove('quiz-mode');
-   d.innerHTML='<header>'+window.MayaGuide.face+'<div><small>'+esc(subtitle||level+' · Maya ile sınıf')+'</small><h2 tabindex="-1">'+esc(title)+'</h2></div>'+btn('close','Kapat')+'</header><main>'+body+'</main><p role="status"></p><footer>'+btn('map','Ders yolum')+btn('notes','Defterim')+btn('speed',slow?'Hız · Yavaş':'Hız · Normal')+btn('stop','Sesi durdur')+'</footer>';
+   stop();d.classList.remove('quiz-mode');delete d.dataset.intro;
+   d.innerHTML='<header>'+window.MayaGuide.face+'<div><small>'+esc(subtitle||level+' · Maya ile sınıf')+'</small><h2 tabindex="-1">'+esc(title)+'</h2></div>'+btn('close','Kapat')+'</header><main>'+body+'</main><p role="status"></p><footer>'+btn('map','Ders yolum')+btn('notes','Defterim')+btn('speed',slow?'Hız · Yavaş':'Hız · Normal')+btn('stop','Sesi durdur')+'<button type="button" data-mc="voice" data-maya-route="live"><span data-maya-voice-label>Sesli konuş</span></button></footer>';
+   window.DeutschAI?.refreshVoiceControls?.();
    d.dataset.mood=mood;d.scrollTop=0;d.querySelector('h2').focus({preventScroll:true});
   }
   const status=msg=>{const p=d.querySelector('[role=status]');if(p)p.textContent=msg;};
@@ -75,14 +76,14 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
   function intro(){
    MayaActions.remember('classroom',{phase:'intro',step:db.intro.phase,assisted:!!db.intro.help});
    const a=db.intro, name=String(window.DeutschAI?.user?.firstName||'').trim().split(/\s+/)[0];
-   if(a.done&&a.due<=Date.now()){a.phase=3;a.done=false;a.retry=true;a.draft='';a.help=false;save();}
+   if(a.done&&a.due<=Date.now()){a.phase=3;a.done=false;a.retry=true;a.draft='';a.help=!!a.helpAt&&Date.now()-a.helpAt<12*3600000;save();}
    const nextBtn=btn('first-next','Birlikte deneyelim','mc-primary');
    const pages=[
     ['Nasıl çalışacağız?','<p>Önce dinle veya oku. Sonra örneği incele, örneği kapat ve kendin yaz. Yarın yardım almadan tekrar deneyeceğiz.</p><p><b>Hallo!</b> · Merhaba<br><b>Danke!</b> · Teşekkürler</p>'+btn('first-play','Maya’dan dinle')+'<p>Bir arkadaşınla karşılaştın. Hangisiyle selam verirsin?</p>'+btn('first-hi','Hallo')+btn('first-thanks','Danke')],
     ['Tahtada tanışma','<div class="mc-board"><strong lang="de">Ich → heiße → Eda.</strong><p>Ben → adım → Eda</p></div><p>Ich heiße Eda. “Benim adım Eda.” Sonuna kendi adını koyabilirsin.</p>'+btn('first-play','Örneği dinle')+nextBtn],
     ['Birlikte yazalım','<p>Eda kendini tanıtıyor. Boşluğu tamamla.</p><p lang="de">Ich ___ Eda.</p>'+btn('first-wrong','heißt')+btn('first-right','heiße')],
     [a.retry?'Dünkü dersi hatırla':'Şimdi sen','<p>Birine kendini Almanca tanıt. Kendi adını kullan.</p><form data-intro><input aria-label="Kendini tanıt" maxlength="90" autocomplete="off" value="'+esc(a.draft||'')+'"><button class="mc-primary">Kontrol et</button></form>'+btn('first-help','İpucu')+(a.help?'<p>Ich heiße … · Yardımlı deneme</p>':'')],
-    ['Bugünkü tanışma bitti','<p>'+ (a.help?'Destekli doğru. Yarın örneksiz dene.':'Kendi adınla yardımsız doğru söyledin.')+'</p><p>Sonraki tekrar · '+new Date(a.due).toLocaleDateString('tr-TR')+'</p>'+btn('first-continue','Sıradaki ders','mc-primary')]
+    ['Bugünkü tanışma bitti','<p>'+ (a.help?'Destekli doğru. Yarın örneksiz dene.':'Adını yardımsız doğru yazdın.')+'</p><p>Sonraki tekrar · '+new Date(a.due).toLocaleDateString('tr-TR')+'</p>'+btn('first-continue','Sıradaki ders','mc-primary')]
    ];
    frame(...pages[a.phase],'İlk ders · '+(a.phase+1)+' / 5');
    d.dataset.intro=String(a.phase);
@@ -93,7 +94,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
      e.preventDefault();if(a.done)return;
      const value=norm(form.querySelector('input').value);
      const match=/^(?:ich hei(?:ß|ss)e|mein name ist|ich bin) (.+)$/u.exec(value);
-     const same=match&&name&&match[1].toLocaleLowerCase('tr-TR')===name.toLocaleLowerCase('tr-TR');
+     const same=match&&name&&match[1]===norm(name);
      const ok=!!(match&&(same||(!name&&/^[\p{L}'-]+$/u.test(match[1]))));
      const at=Date.now(),assisted=!!a.help;
      const event={id:'intro:'+at,questionKey:'intro:de:name',topic:'Kendini tanıtma',level:'A1',skill:'writing',correct:ok,assisted};
@@ -101,7 +102,7 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
      if(ok){
       const due=new Date(at);due.setDate(due.getDate()+(a.retry&&!assisted?3:1));due.setHours(0,0,0,0);
       Object.assign(a,{phase:4,done:true,due:+due,draft:''});
-     }else{a.help=true;a.mistakes=(a.mistakes||0)+1;}
+     }else{a.help=true;a.helpAt=at;a.mistakes=(a.mistakes||0)+1;}
      save();onAnswer(event);intro();
      if(!ok)status(match?'Örnekteki adı kendi profilindeki adınla değiştir.':'Ich ile fiilin sonu -e olur. Sonuna adını ekle.');
     };
@@ -222,12 +223,13 @@ function mount(root,{level,goal,onAnswer,refresh,ask}){
    const b=e.target.closest('button[data-mc]');if(!b)return;
    const k=b.dataset.mc,j=Number(k.split(':')[1]);
    if(k==='close')return close();
+   if(k==='voice')return window.DeutschAI?.openFelkan();
    if(k.startsWith('first-')){
     const a=db.intro;
     if(k==='first-play')return speak(a.phase?'Ich heiße Eda.':'Hallo! Danke!');
     if(k==='first-thanks'||k==='first-wrong')return status(a.phase===0?'Danke teşekkür etmek için. Selam vermeyi dene.':'Heißt, du ile kullanılır. Ich için -e ile biten fiili bul.');
     if(k==='first-continue'){delete d.dataset.intro;return begin(next);}
-    if(k==='first-help')a.help=true;else a.phase++;
+    if(k==='first-help'){a.help=true;a.helpAt=Date.now();}else a.phase++;
     save();return intro();
    }
    if(k==='again'){game=null;return duo();}
