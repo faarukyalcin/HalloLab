@@ -224,10 +224,10 @@
       event.preventDefault();
       const question=input.value.trim();
       if(!question||mayaChat.pending)return;
-      const destination=window.MayaBoard?.route(question);
+      const destination=window.MayaActions.parse(question);
       if(destination){
         mayaChat.draft='';input.value='';
-        if(!window.MayaBoard.navigate(destination).success)hlNotice('Bu bölüm şu anda açılamadı.');
+        try{const result=await MayaActions.run(destination);if(!result?.success)hlNotice(result?.error||'Bu bölüm şu anda açılamadı.');}catch{hlNotice('İşlem tamamlanamadı. Tekrar dene.');}
         return;
       }
       if(!window.DeutschAI?.ready){
@@ -246,6 +246,7 @@
         const cafe=window.MayaCafe.turn(window.deutschaiStore,core,question,pending);
         if(cafe){
           reply=cafe.reply;
+          if(MayaCafe.active(window.deutschaiStore))MayaActions.remember('cafe',{phase:'order'});else if(cafe.event)MayaActions.remember('classroom',{phase:'next'});
           const event=cafe.event;
           if(event&&learningEngine?.record(event)!==false){
             state.attempts.push({id:event.id,skill:event.skill,level:event.level,ok:event.correct,assisted:event.assisted,at:event.at});
@@ -335,9 +336,18 @@
     const week=Array.from({length:7},(_,i)=>({date:dateAt(i-today),tasks:weekly?.days?.[i]?.tasks||[]}));
     const cafeDue=window.MayaCafe.summary(window.deutschaiStore).filter(x=>x.ready);
     if(cafeDue.length)week[today].tasks=[{cafe:true,route:'practice',activity:'Kafe tekrarı · '+cafeDue.length+' sipariş'},...week[today].tasks];
+    const completedOrders=MayaCafe.completed(window.deutschaiStore);
+    const todayList=week[today].tasks=[...week[today].tasks];
+    if(!todayList.some(t=>!t.done)){
+      todayList.unshift({resume:true,route:'lessons',activity:'Sıradaki ders · '+(window.MayaClassroom.introDue()?'İlk tanışma':nextLesson?.title||'Ders yolum'),minutes:Math.max(0,goal-stats.today)});
+    }
+    if(completedOrders)todayList.push({done:true,history:true,route:'practice',activity:'Kafe tekrarı · '+completedOrders+' sipariş'});
     const startTask=(day,index)=>{
+      const selected=week[day].tasks[index];
+      if(selected?.resume)return window.MayaBoard.navigate('resume').success;
+      if(selected?.history)return window.MayaBoard.navigate('notes').success;
       if(week[day].tasks[index]?.cafe){window.mayaReviewCafe();return true;}
-      return window.deutschaiStartWeeklyTask?.(day,index-(day===today&&cafeDue.length?1:0));
+      return window.deutschaiStartWeeklyTask?.(day,index-(day===today&&(cafeDue.length||todayList[0]?.resume)?1:0));
     };
     const compactDate=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short'});
     const chart=Array.from({length:4},(_,w)=>{
@@ -842,7 +852,7 @@
   window.aiRefreshDaily=()=>{dailyPack=null;window.deutschaiStore.removeItem('deutschai-ai-daily-v1');ask('daily','Bugünkü planı son cevaplarım ve yanlışlarıma göre yeniden düzenle.')};
 
   const liveScenarios={vorstellen:'Kendini tanıt',einkaufen:'Marketten alışveriş',restaurant:'Restoranda sipariş',arzt:'Doktordan randevu',weg:'Yol tarifi sor'};
-  const liveVoices=['Kore','Puck','Charon','Zephyr','Aoede','Leda','Orus','Fenrir','Callirrhoe','Autonoe','Enceladus','Iapetus','Umbriel','Algieba','Despina','Erinome','Algenib','Rasalgethi','Laomedeia','Achernar','Alnilam','Schedar','Gacrux','Pulcherrima','Achird','Zubenelgenubi','Vindemiatrix','Sadachbia','Sadaltager','Sulafat'];
+  const liveVoices=['Kore'];
   let liveSocket=null,liveStream=null,liveContext=null,liveProcessor=null,liveSource=null,liveMute=null,liveActive=false,liveConnecting=false,liveGreetingPending=false,liveToolPending=false,liveNextPlay=0,liveSounds=new Set(),liveEntries=[],liveUserDraft='',liveAIDraft='';
   function liveStatus(text,active=liveActive){const el=document.querySelector('#ai-live-status');if(el)el.textContent=text;const led=document.querySelector('#ai-live-led');if(led)led.classList.toggle('on',active);document.querySelector('#ai-live-orb')?.classList.toggle('on',active);const start=document.querySelector('#ai-live-start');if(start){start.disabled=liveConnecting||liveActive;start.setAttribute('aria-label',liveConnecting?'Gemini Live bağlanıyor':active?'Canlı konuşma açık':'Gemini Live ile konuşmayı başlat')}const trigger=document.querySelector('#ai-live-trigger');if(trigger){trigger.disabled=liveConnecting;trigger.innerHTML=active?'<span class="trigger-icon">■</span> Konuşmayı bitir <span class="trigger-arrow">×</span>':liveConnecting?'<span class="trigger-icon spin">◌</span> Bağlanıyor…':'<span class="trigger-icon">🎙</span> Maya ile çalışmaya başla <span class="trigger-arrow">→</span>'}const stop=document.querySelector('#ai-live-stop');if(stop)stop.hidden=!liveActive;const input=document.querySelector('#ai-live-typed'),send=document.querySelector('#ai-live-send');if(input)input.disabled=!liveActive;if(send)send.disabled=!liveActive;}
   function livePaint(){const box=document.querySelector('#ai-live-transcript');if(!box)return;box.innerHTML='';if(!liveEntries.length&&!liveUserDraft&&!liveAIDraft){box.innerHTML='<p class="muted">Başlatınca öğretmen Almanca selam verir ve seçtiğin senaryoyla konuşmaya başlar.</p>';return;}for(const e of liveEntries){const row=document.createElement('div');row.className='ai-live-message '+e.role;row.textContent=e.text;box.appendChild(row)}if(liveUserDraft){const row=document.createElement('div');row.className='ai-live-message user';row.textContent=liveUserDraft;box.appendChild(row)}if(liveAIDraft){const row=document.createElement('div');row.className='ai-live-message assistant';row.textContent=liveAIDraft;box.appendChild(row)}box.scrollTop=box.scrollHeight;}

@@ -29,6 +29,22 @@ function summary(store,now=Date.now(),db=load(store)){
   return [{word,due:db.due[i],ready:db.due[i]<=now,status:!result.correct?'Yeniden dene':result.assisted?'Destekli':'Bağımsız'}];
  });
 }
+// A request is a communicative task. Exact translations keep their own rubric.
+function assess(raw,index,requireArticle=false){
+ const text=raw.trim().normalize().toLocaleLowerCase('de').replace(/[,!.]+/g,' ').replace(/\s+/g,' ').trim();
+ const match=/^(?:bitte )?(?:ich (?:möchte|nehme|hätte gern|bestelle) )?(?:bitte )?(?:(ein|eine|einen|der|die|das|den) )?(?:(glas|tasse) )?(wasser|kaffee|tee)(?: bitte(?: schön)?)?$/.exec(text);
+ if(!match)return 'unclear';
+ const [,article,unit,drink]=match;
+ if(items[index][0].toLowerCase()!==drink)return 'word';
+ if(unit&&!((index===0&&unit==='glas')||(index!==0&&unit==='tasse')))return 'unclear';
+ if(!article)return unit||requireArticle?'missing':'correct';
+ const valid=unit==='tasse'?['eine','die']:index===0?['ein','das']:['einen','den'];
+ return valid.includes(article)?'correct':'article';
+}
+function completed(store,now=Date.now()){
+ const today=new Date(now).toDateString();
+ return new Set(load(store).logs.filter(e=>e.correct&&e.mode==='recall'&&new Date(e.at).toDateString()===today).map(e=>e.item)).size;
+}
 function turn(store,core,raw,pending,now=Date.now()){
  const db=load(store),text=raw.trim().toLocaleLowerCase('tr-TR');
  const mark=i=>evidence(store,'cafe:'+i,now,true);
@@ -60,10 +76,13 @@ function turn(store,core,raw,pending,now=Date.now()){
  if(/başka örnek/.test(text))return save('Garson siparişini bekliyor. '+prompt());
  if(solo)return save(prompt());
  if(/ipucu|anlamadım|bilmiyorum|yardım/.test(text)){mark(i);db.help=true;return save(rule+' '+prompt());}
- if(!/^(ein\w* |bitte |ich |das |der |die |wasser\b|kaffee\b|tee\b)/i.test(raw.trim())||raw.length>100)return leave();
- const correct=core.checkTranslation({answers:[answer]},raw)==='correct';
- if(!correct&&!/(wasser|kaffee|tee)/i.test(raw))return leave();
- if(!correct&&!/^(?:ich\s+(?:möchte|nehme|hätte gern)\s+)?(?:(?:ein|eine|einen|der|die|das)\s+)?(?:glas\s+)?(?:wasser|kaffee|tee)(?:,?\s+bitte)?[.!]?$/i.test(raw.trim()))return save('Bu ifadeyi kesin değerlendiremedim. '+prompt());
+ if(!/(wasser|kaffee|tee)/i.test(raw)){
+  if(/^(ich |ein|bitte )/i.test(raw.trim()))return save('Hangi içeceği istediğini tek bir cümleyle yaz. '+prompt());
+  return leave();
+ }
+ const result=assess(raw,i);
+ const correct=result==='correct'||core.checkTranslation({answers:[answer]},raw)==='correct';
+ if(!correct&&['missing','unclear'].includes(result))return save('Tek bir içecek iste. Cümleni başka türlü söyleyebilir misin? '+prompt());
  const assisted=evidence(store,'cafe:'+i,now);
  const stage=correct&&db.review&&!assisted?Math.min(2,(db.stage[i]||0)+1):0;
  const date=new Date(now);date.setDate(date.getDate()+[1,3,7][stage]);date.setHours(0,0,0,0);
@@ -82,5 +101,5 @@ function turn(store,core,raw,pending,now=Date.now()){
  }
  return save(reply+'Kafe çalışman defterinde. Tekrar planın:\n'+dates(),event);
 }
-const api={turn,summary,evidence,active:store=>load(store).queue.length>0};root.MayaCafe=api;if(typeof module!=='undefined')module.exports=api;
+const api={assess,completed,turn,summary,evidence,active:store=>load(store).queue.length>0};root.MayaCafe=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

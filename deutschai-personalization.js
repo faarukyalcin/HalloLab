@@ -47,6 +47,13 @@ window.deutschaiSaveLearningGoal=async input=>{
  store().setItem(SETTINGS,JSON.stringify(pref));
  window.deutschaiApplyLearningGoal?.(goal);
  window.dispatchEvent(new CustomEvent('deutschai:learning-goal-changed',{detail:goal}));
+ if(input.localSchedule===true){
+  const days=fallbackWeek(pref,state());
+  const plan={week:weekStart(),minutes,goal:type,focus:pref.focus,learningGoalRevision:goal.updatedAt,days,done:{},fallback:true};
+  store().setItem(PLAN,JSON.stringify(plan));
+  const host=document.getElementById('da-study-program');if(host)renderProgram(host,state());
+  return {success:!!window.deutschaiWeeklyContext(),goal};
+ }
  const plan=await buildWeek(pref,true,null,true);
  return {success:true,goal,weeklyPlanReady:!!plan&&!plan.fallback,weeklyPlan:window.deutschaiWeeklyContext?.()||null,message:plan&&!plan.fallback?'Hedef kaydedildi ve haftalık plan hazır.':'Hedef kaydedildi; yapay zekâ planı hazır değil. Program bölümünden yeniden oluştur.'};
 };
@@ -118,6 +125,7 @@ function drawWeek(host,plan){
  slot.querySelector('.da-refresh-plan').onclick=()=>buildWeek(preferences(),true,host);
  };draw();
 }
+window.mayaSetMinutes=minutes=>window.deutschaiSaveLearningGoal({...read(GOAL),type:read(GOAL)?.type||'general',dailyMinutes:minutes,localSchedule:true});
 function fallbackWeek(p,s){
  const focus=p.focus==='grammar'?'Gramer':p.focus==='speaking'?'Konuşma':p.focus==='vocabulary'?'Kelime':p.focus==='listening'?'Dinleme':p.focus==='writing'?'Yazma':'Karma tekrar';
  const first=Math.max(5,Math.round(p.minutes*.4)),second=p.minutes-first;

@@ -28,13 +28,12 @@ const levelOptions=selected=>levels.map(x=>'<option '+(selected===x?'selected':'
 const button=(key,label,active=false)=>'<button type="button" data-guide="'+key+'" '+(active?'aria-pressed="true"':'')+'>'+escape(label)+'</button>';
 const choices=(list,chosen)=>'<div class="mg-grid">'+Object.entries(list).map(([k,v])=>button(k,v,k===chosen)).join('')+'</div>';
 const normal=s=>s.normalize('NFC').trim().toLocaleLowerCase('de').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
-function silence(){window.speechSynthesis?.cancel();}
-function hear(text,host){
- silence();const status=host.querySelector('[role=status]'),head=host.querySelector('.mg-face');
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){status.textContent='Bu cihazda ses yok. Metinle devam edebilirsin.';return;}
- const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=.85;
- u.onstart=()=>head?.classList.add('talk');u.onend=()=>head?.classList.remove('talk');
- u.onerror=e=>{head?.classList.remove('talk');if(!['interrupted','canceled'].includes(e.error))status.textContent='Ses açılamadı. Metinle devam edebilirsin.';};speechSynthesis.speak(u);
+function silence(){window.MayaSpeech?.stop();}
+async function hear(text,host){
+ const status=host.querySelector('[role=status]'),face=host.querySelector('.mg-face');
+ try{face?.classList.add('talk');await window.MayaSpeech.speak(text,{pace:'slow'});}
+ catch{status.textContent='Maya sesi şu anda kullanılamıyor. Tekrar deneyebilir veya metinle devam edebilirsin.';}
+ finally{face?.classList.remove('talk');}
 }
 function lesson(host,row,path,finish,exit,roleplay){
  const [title,ask,tr,reply,meaning,word,other,why]=row;

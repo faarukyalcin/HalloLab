@@ -88,6 +88,7 @@ function setPage(p){
   window.MayaSpeech?.stop();
   trackTime();
   page=next;
+  if(['grammar','writing'].includes(page))MayaActions.remember(page);
   renderNav();
   render();
   resetStudyScroll();
@@ -145,7 +146,7 @@ function syncPersistentDock(active,shortcuts){
 persistentDockHost.addEventListener('click',event=>{
   const trigger=event.target.closest('[data-maya-menu],[data-maya-route]');
   if(!trigger)return;
-  if(trigger.dataset.mayaRoute==='maya'&&window.DeutschAI?.toggleActiveVoice?.())return;
+  if(trigger.dataset.mayaRoute==='maya'){window.DeutschAI?.openFelkan();return;}
   if(trigger.hasAttribute('data-maya-menu'))toggleMobileMore();
   else setPage(trigger.dataset.mayaRoute);
 });
@@ -378,7 +379,7 @@ function reviewBox(label='Günün kelime tekrarı'){const ws=dailyWords();return
 let currentLessonId;
 window.mayaRouteState=()=>({page,lessonId:currentLessonId});
 window.mayaLessonExists=id=>DATA.lessons.some(l=>l.id===id);
-function openLesson(id){window.MayaSpeech?.stop();restoreOverviewTools();currentLessonId=id;trackTime();lastStudyInput=performance.now();const l=DATA.lessons.find(x=>x.id===id);if(!l)return;page='lesson';renderNav();const examples=(l.examples||[]).map(e=>`<div class="example"><b>${escapeHtml(e.de)}</b><span>${escapeHtml(e.tr)}</span></div>`).join('');document.querySelector('#view').innerHTML=`<header class="top"><div><div class="eyebrow">${l.level} · DERS</div><h1>${escapeHtml(l.title)}</h1></div><button class="btn ghost" onclick="setPage('lessons')">← Derslere dön</button></header>${reviewBox('Ders başı · kelime ısınması')}<article class="card lesson"><h3>Konu özeti</h3><p>${escapeHtml(l.intro_tr||'')}</p>${l.points?.length?`<ul>${l.points.map(p=>`<li>${escapeHtml(p)}</li>`).join('')}</ul>`:''}<h3>Örnekler</h3>${examples}<div class="study-shortcuts"><button class="btn ghost" onclick="showLessonPractice('${id}')">Ders alıştırmaları</button><button class="btn" onclick="completeLesson('${id}')">Dersi tamamla</button></div><div id="lesson-practice"></div></article>`}
+function openLesson(id){window.MayaSpeech?.stop();restoreOverviewTools();currentLessonId=id;MayaActions.remember('lesson',{id});trackTime();lastStudyInput=performance.now();const l=DATA.lessons.find(x=>x.id===id);if(!l)return;page='lesson';renderNav();const examples=(l.examples||[]).map(e=>`<div class="example"><b>${escapeHtml(e.de)}</b><span>${escapeHtml(e.tr)}</span></div>`).join('');document.querySelector('#view').innerHTML=`<header class="top"><div><div class="eyebrow">${l.level} · DERS</div><h1>${escapeHtml(l.title)}</h1></div><button class="btn ghost" onclick="setPage('lessons')">← Derslere dön</button></header>${reviewBox('Ders başı · kelime ısınması')}<article class="card lesson"><h3>Konu özeti</h3><p>${escapeHtml(l.intro_tr||'')}</p>${l.points?.length?`<ul>${l.points.map(p=>`<li>${escapeHtml(p)}</li>`).join('')}</ul>`:''}<h3>Örnekler</h3>${examples}<div class="study-shortcuts"><button class="btn ghost" onclick="showLessonPractice('${id}')">Ders alıştırmaları</button><button class="btn" onclick="completeLesson('${id}')">Dersi tamamla</button></div><div id="lesson-practice"></div></article>`}
 function completeLesson(id){trackTime();if(!state.completed.includes(id)){state.completed.push(id);awardStudy('lesson:'+id,15);}save();const l=DATA.lessons.find(x=>x.id===id);if(l){state.grammarDone[l.id]=new Date().toISOString().slice(0,10);save()}page='lesson-end';renderNav();document.querySelector('#view').innerHTML=`<header class="top"><div><div class="eyebrow">DERS TAMAMLANDI</div><h1>Sehr gut! ✓</h1></div><button class="btn ghost" onclick="setPage('lessons')">Derslere dön</button></header>${reviewBox('Ders sonu · kelime pekiştirme')}<section class="card"><h2>Bir sonraki adım</h2><p class="muted">${l?.title?escapeHtml(l.title)+' tamamlandı.':'Ders tamamlandı.'} Şimdi yeni kelimeleri gözden geçir veya birkaç alıştırma çöz.</p><button class="btn" onclick="setPage('practice')">Alıştırmaya geç →</button></section>`}
 /* Offline extensions: level and schedule controls, theme, review queues and writing/speaking prompts. */
 function revealWord(index, button) {
@@ -693,6 +694,7 @@ function paintWordCard(){
   const ids=filteredWordIds();
   if(!ids.length){host.innerHTML='<div class="empty">Bu listede tekrar edilecek kelime yok.</div>';return;}
   wordIndex=((wordIndex%ids.length)+ids.length)%ids.length;
+  MayaActions.remember('words',{id:ids[wordIndex],phase:wordBack?'back':'front'});
   const index=ids[wordIndex],w=DATA.vocabulary[index],de=[w.article,w.de].filter(Boolean).join(' ');
   const ratings=[['again','Unuttum','10 dk sonra'],['hard','Zor','Kısa aralık'],['good','İyi','Normal aralık'],['easy','Kolay','Uzun aralık']];
   host.innerHTML=`<p class="muted">${wordIndex+1} / ${ids.length} · ${escapeHtml(w.category)}</p>`+
@@ -761,6 +763,29 @@ function currentPracticeItems(){
 window.deutschaiPracticeItems=()=>page==='practice'&&document.getElementById('questions')?
  Array.from(document.querySelectorAll('#questions .question'),card=>exerciseById.get(card.dataset.exercise)):null;
 window.mayaReviewWrong=()=>{practiceKind='wrong';practice();};
+window.mayaSavePractice=(card,phase='question',result=null)=>{
+ if(page==='practice'&&card)MayaActions.remember('practice',{id:card.dataset.exercise,phase,kind:practiceKind,level:practiceLevel,assisted:MayaBoard.helped(card.dataset.exercise),result});
+};
+window.mayaRestoreItem=item=>{
+ if(item.activity==='words'){
+  if(!DATA.vocabulary[item.id])return {success:false};
+  wordSearchId=item.id;wordIndex=0;wordBack=item.phase==='back';wordMode='kart';
+  if(page==='words')words();else setPage('words');
+  return {success:!!document.querySelector('#maya-word-card')};
+ }
+ if(!Object.hasOwn(PRACTICE_LABELS,item.kind))return {success:false};
+ practiceKind=item.kind;practiceLevel=CEFR.includes(item.level)?item.level:'';
+ if(page==='practice')practice();else setPage('practice');
+ const pos=currentPracticeItems().findIndex(q=>q.id===item.id);
+ if(pos<0)return {success:false};
+ for(let i=15;i<=pos;i+=15)document.querySelector('#more-questions')?.click();
+ const card=document.getElementById('q-'+pos);
+ if(!card||card.dataset.exercise!==item.id)return {success:false};
+ card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'center'});
+ if(item.phase==='board')return MayaBoard.act('open',pos+1);
+ if(item.phase==='result')card.querySelector('.feedback').textContent='Önceki deneme · '+(item.result?'Doğru':'Yanlış')+(item.assisted?' · Destekli':'');
+ return {success:true,number:pos+1};
+};
 function practice(){
   const level=practiceLevel||state.level;
   const items=currentPracticeItems();
@@ -820,6 +845,7 @@ function checkQuestion(button){
   if(assisted)box.querySelector('.feedback').textContent+=' · Destekli çalışma';
   if(ok&&!assisted){state.reviewQuestions=state.reviewQuestions.filter(id=>id!==q.id);awardStudy('question:'+q.id,5);}
   else if(!ok){ if(!state.reviewQuestions.includes(q.id))state.reviewQuestions.push(q.id); awardStudy('question-attempt:'+q.id,0); }
+  window.mayaSavePractice(box,'result',ok);
   state.attempts.push({ok,assisted,id:q.id,skill:q.skill,level:q.level,at:Date.now()});
   save();
 }

@@ -512,12 +512,13 @@
       }
       dialog.hidden=true;dialog.innerHTML='';
       if(replay||status==='skipped')return;
+      if(path==='zero'){sessionStorage.removeItem(entryKey);window.MayaClassroom.start();return;}
       if(draft){sessionStorage.removeItem(entryKey);window.setPage?.(draft.path==='quiet'?'maya':path==='zero'?'lessons':draft.path==='known'?'home':'placement');}
       else window.setPage?.(path==='zero'?'lessons':'placement');
     };
     if(draft){
       goal=draft.goal;dailyMinutes=draft.minutes;targetLevel=MayaGuide.levels.includes(draft.target)?draft.target:'';deadline=draft.deadline||'';
-      path=['zero','few'].includes(draft.path)||(draft.path==='unsure'&&draft.score<=2)?'zero':'experienced';
+      path=draft.path==='zero'?'zero':'experienced';
       void finish('done');return true;
     }
     const render=()=>{
@@ -773,7 +774,8 @@ const editMemoryKey='deutschai-edit-memory-v1';
     const text=mayaVoiceState==='audio-blocked'?'Sesi aç':active?'Duraklat':mayaVoiceState==='paused'?'Devam et':'Sesli konuş';
     const center=document.querySelector('.maya-persistent-dock [data-maya-route="maya"]');
     if(center){
-      const title=active||mayaVoiceState==='paused'?text:'Maya AI';
+      const title=active||mayaVoiceState==='paused'?text:mayaVoiceState==='error'?'Tekrar dene':'Maya AI';
+      center.dataset.voice=mayaVoiceState;center.setAttribute('aria-pressed',String(active));
       center.title=title;
       center.setAttribute('aria-label',title);
       const label=center.querySelector('.maya-nav-label');
@@ -804,14 +806,14 @@ const editMemoryKey='deutschai-edit-memory-v1';
     mayaVoiceState=state;
     mayaVoiceMessage=message;
     const panel=document.getElementById('maya-voice-panel');
-    if(state==='idle'){
+    if(state==='idle'||state==='paused'){
       if(panel&&!panel.hidden){
         animateMayaHologram(panel,false);
         if(previous!==state||!mayaHologramHideTimer){
           clearTimeout(mayaHologramHideTimer);
           panel.dataset.motion='sink';
-          const delay=previous==='connecting'||matchMedia('(prefers-reduced-motion:reduce)').matches?0:460;
-          mayaHologramHideTimer=setTimeout(()=>{mayaHologramHideTimer=0;if(mayaVoiceState==='idle'){panel.hidden=true;panel.dataset.state=state;delete panel.dataset.motion}},delay);
+          const delay=state==='paused'||previous==='connecting'||matchMedia('(prefers-reduced-motion:reduce)').matches?0:460;
+          mayaHologramHideTimer=setTimeout(()=>{mayaHologramHideTimer=0;if(['idle','paused'].includes(mayaVoiceState)){panel.hidden=true;panel.dataset.state=state;delete panel.dataset.motion}},delay);
         }
       }
     }else if(mayaHologramRequested){
@@ -841,7 +843,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     iframe.allow='microphone; autoplay';
     iframe.tabIndex=-1;
     iframe.setAttribute('aria-hidden','true');
-    iframe.src='./felkan.html?compact=1&v=voice-19';
+    iframe.src='./felkan.html?compact=1&v=voice-20';
     iframe.addEventListener('load',()=>{
       felcanReady=true;
       window.deutschaiApplyTheme?.();
@@ -919,7 +921,7 @@ const editMemoryKey='deutschai-edit-memory-v1';
     setInterval(()=>{if(felcanReady&&document.visibilityState==='visible')sendFelcanContext()},5000);
   }
   window.deutschaiStore=store;
-  window.DeutschAI={api:request,store,showWelcomeTour:()=>showWelcomeTour(true),getEditMemory:editMemory,saveEditMemory,readTeachingLedger,saveTeachingLedger,openCommunity:community,get user(){return auth?.user||null;},get ready(){return !!origin && !!auth;},logout,showAdmin:admin,openFelkan:felkan,toggleActiveVoice(){
+  window.DeutschAI={api:request,store,showWelcomeTour:()=>showWelcomeTour(true),getEditMemory:editMemory,saveEditMemory,readTeachingLedger,saveTeachingLedger,openCommunity:community,get user(){return auth?.user||null;},get ready(){return !!origin && !!auth;},logout,showAdmin:admin,openFelkan:felkan,pauseVoice(){if(activeVoiceStates.includes(mayaVoiceState))felcanFrame()?.contentWindow?.FelcanVoiceControl?.pause();},toggleActiveVoice(){
       if(!auth||!(activeVoiceStates.includes(mayaVoiceState)||mayaVoiceState==='paused'))return false;
       felkan();return true;
     },refreshVoiceControls,openStudySection:editOpenSection,getLearningSummary:()=>auth?editLearningSummary():null,getStudyContext:number=>auth?felcanScreenContext(number):null};
